@@ -50,6 +50,7 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [authEnabled, setAuthEnabled] = useState<boolean>(true);
   const [isStaticHost, setIsStaticHost] = useState<boolean>(false);
+  const [userEmail, setUserEmail] = useState<string | undefined>(undefined);
 
   const checkAuth = useCallback(async () => {
     setAuthChecking(true);
@@ -57,7 +58,8 @@ export default function App() {
       const status = await fetchAuthStatus();
       setAuthEnabled(status.authEnabled);
       setIsAuthenticated(status.authenticated);
-      setIsStaticHost(status.mode === 'static');
+      setIsStaticHost(!status.hasLocalRunner);
+      setUserEmail(status.userEmail);
     } finally {
       setAuthChecking(false);
     }
@@ -70,6 +72,7 @@ export default function App() {
   const handleLockDashboard = useCallback(async () => {
     await logoutDashboard();
     setIsAuthenticated(false);
+    setUserEmail(undefined);
     setDataset(null);
   }, []);
 
@@ -334,8 +337,11 @@ export default function App() {
       <LoginScreen
         darkMode={darkMode}
         onToggleDarkMode={handleToggleDarkMode}
-        onAuthenticated={() => {
+        onAuthenticated={(email) => {
           setIsAuthenticated(true);
+          if (email) {
+            setUserEmail(email);
+          }
         }}
       />
     );
@@ -348,6 +354,7 @@ export default function App() {
         darkMode={darkMode}
         onToggleDarkMode={handleToggleDarkMode}
         onLockDashboard={authEnabled ? handleLockDashboard : undefined}
+        userEmail={userEmail}
         onRunAllTests={() => handleTriggerAction('all')}
         onAbortTest={handleAbortTest}
         onOpenSuiteControls={() => setIsTestRunnerOpen(true)}

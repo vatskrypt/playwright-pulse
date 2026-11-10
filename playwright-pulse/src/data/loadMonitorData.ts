@@ -5,14 +5,19 @@ import {
   MonitorHistoryReport,
   MonitorIndex,
   MonitorPageReport,
-} from '../types/monitor';
+} from "../types/monitor";
+import {
+  getSupabaseClient,
+  getSupabaseStorageUrl,
+  isSupabaseConfigured,
+} from './supabaseClient';
 
 export type MonitorLoadErrorKind =
-  | 'missing_file'
-  | 'invalid_json'
-  | 'schema_mismatch'
-  | 'network_error'
-  | 'invalid_contract';
+  | "missing_file"
+  | "invalid_json"
+  | "schema_mismatch"
+  | "network_error"
+  | "invalid_contract";
 
 export class MonitorLoadError extends Error {
   public readonly kind: MonitorLoadErrorKind;
@@ -28,7 +33,7 @@ export class MonitorLoadError extends Error {
     actualSchemaVersion?: unknown;
   }) {
     super(options.message);
-    this.name = 'MonitorLoadError';
+    this.name = "MonitorLoadError";
     this.kind = options.kind;
     this.file = options.file;
     this.expectedSchemaVersion = options.expectedSchemaVersion;
@@ -37,17 +42,17 @@ export class MonitorLoadError extends Error {
 }
 
 export function isDemoMode(): boolean {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return false;
   }
   const params = new URLSearchParams(window.location.search);
-  return params.get('demo') === '1';
+  return params.get("demo") === "1";
 }
 
 function assertSchemaVersion(data: unknown, file: string): void {
-  if (typeof data !== 'object' || data === null) {
+  if (typeof data !== "object" || data === null) {
     throw new MonitorLoadError({
-      kind: 'invalid_contract',
+      kind: "invalid_contract",
       file,
       message: `Invalid contract payload in ${file}: expected a JSON object.`,
     });
@@ -56,12 +61,12 @@ function assertSchemaVersion(data: unknown, file: string): void {
   const actual = (data as { schemaVersion?: unknown }).schemaVersion;
   if (actual !== EXPECTED_SCHEMA_VERSION) {
     throw new MonitorLoadError({
-      kind: 'schema_mismatch',
+      kind: "schema_mismatch",
       file,
       expectedSchemaVersion: EXPECTED_SCHEMA_VERSION,
       actualSchemaVersion: actual,
       message: `Schema version mismatch in ${file}: expected schemaVersion ${EXPECTED_SCHEMA_VERSION}, received ${
-        actual === undefined ? 'undefined' : JSON.stringify(actual)
+        actual === undefined ? "undefined" : JSON.stringify(actual)
       }.`,
     });
   }
@@ -71,14 +76,14 @@ async function fetchJsonFile(url: string): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(url, {
-      cache: 'no-store',
+      cache: "no-store",
       headers: {
-        Accept: 'application/json',
+        Accept: "application/json",
       },
     });
   } catch (err) {
     throw new MonitorLoadError({
-      kind: 'network_error',
+      kind: "network_error",
       file: url,
       message: `Network error while fetching ${url}: ${
         err instanceof Error ? err.message : String(err)
@@ -88,15 +93,15 @@ async function fetchJsonFile(url: string): Promise<unknown> {
 
   if (response.status === 404) {
     throw new MonitorLoadError({
-      kind: 'missing_file',
+      kind: "missing_file",
       file: url,
-      message: `Missing monitor data file: ${url} (HTTP 404). Run "bun run sync-data" to copy reports/dashboard/* into public/data/.`,
+      message: `Missing monitor data file: ${url} (HTTP 404). Run "npm run sync-data" or "npm run upload-supabase".`,
     });
   }
 
   if (!response.ok) {
     throw new MonitorLoadError({
-      kind: 'network_error',
+      kind: "network_error",
       file: url,
       message: `Failed to fetch ${url} (HTTP ${response.status} ${response.statusText}).`,
     });
@@ -107,14 +112,14 @@ async function fetchJsonFile(url: string): Promise<unknown> {
 
   // Vite dev server SPA fallback serves index.html with 200 OK when a file in public/data/ is missing.
   if (
-    trimmed.startsWith('<!DOCTYPE') ||
-    trimmed.startsWith('<!doctype') ||
-    trimmed.startsWith('<html')
+    trimmed.startsWith("<!DOCTYPE") ||
+    trimmed.startsWith("<!doctype") ||
+    trimmed.startsWith("<html")
   ) {
     throw new MonitorLoadError({
-      kind: 'missing_file',
+      kind: "missing_file",
       file: url,
-      message: `Missing monitor data file: ${url} (received HTML fallback instead of JSON). Run "bun run sync-data" to copy reports/dashboard/* into public/data/.`,
+      message: `Missing monitor data file: ${url} (received HTML fallback instead of JSON). Run "npm run sync-data" or "npm run upload-supabase".`,
     });
   }
 
@@ -122,7 +127,7 @@ async function fetchJsonFile(url: string): Promise<unknown> {
     return JSON.parse(rawText);
   } catch (err) {
     throw new MonitorLoadError({
-      kind: 'invalid_json',
+      kind: "invalid_json",
       file: url,
       message: `Invalid JSON in ${url}: ${
         err instanceof Error ? err.message : String(err)
@@ -134,13 +139,13 @@ async function fetchJsonFile(url: string): Promise<unknown> {
 function normalizeHistoryReport(
   raw: unknown,
   pageId: string,
-  file: string
+  file: string,
 ): MonitorHistoryReport {
   if (Array.isArray(raw)) {
     return {
       schemaVersion: EXPECTED_SCHEMA_VERSION,
       pageId,
-      status: raw.length > 0 ? 'measured' : 'not_measured',
+      status: raw.length > 0 ? "measured" : "not_measured",
       points: raw as MonitorHistoryPoint[],
     };
   }
@@ -149,7 +154,7 @@ function normalizeHistoryReport(
   const obj = raw as Partial<MonitorHistoryReport>;
   if (!Array.isArray(obj.points)) {
     throw new MonitorLoadError({
-      kind: 'invalid_contract',
+      kind: "invalid_contract",
       file,
       message: `Invalid history payload in ${file}: expected "points" array.`,
     });
@@ -165,17 +170,134 @@ function normalizeHistoryReport(
   };
 }
 
+function rewritePageReportAssetUrlsForSupabase(
+  pageReport: MonitorPageReport
+): MonitorPageReport {
+  if (!pageReport.browsers || typeof pageReport.browsers !== 'object') {
+    return pageReport;
+  }
+
+  const clonedBrowsers: Record<string, any> = {};
+  for (const [browserKey, browserReport] of Object.entries(pageReport.browsers)) {
+    if (!browserReport) continue;
+    const relPath =
+      browserReport.vitals?.lcp?.lcpAttribution?.screenshotRelPath;
+    if (
+      typeof relPath === 'string' &&
+      relPath.length > 0 &&
+      !/^https?:\/\//i.test(relPath)
+    ) {
+      clonedBrowsers[browserKey] = {
+        ...browserReport,
+        vitals: {
+          ...browserReport.vitals,
+          lcp: {
+            ...browserReport.vitals.lcp,
+            lcpAttribution: {
+              ...browserReport.vitals.lcp.lcpAttribution,
+              screenshotRelPath: getSupabaseStorageUrl(relPath),
+            },
+          },
+        },
+      };
+    } else {
+      clonedBrowsers[browserKey] = browserReport;
+    }
+  }
+
+  return {
+    ...pageReport,
+    browsers: clonedBrowsers as MonitorPageReport['browsers'],
+  };
+}
+
+async function loadMonitorDataFromSupabase(): Promise<MonitorDataset | null> {
+  const sb = getSupabaseClient();
+  if (!sb || !isSupabaseConfigured()) {
+    return null;
+  }
+
+  const { data, error } = await sb
+    .from('monitor_snapshots')
+    .select('index_payload, pages_payload, history_payload')
+    .eq('id', 'latest')
+    .maybeSingle();
+
+  if (error) {
+    throw new MonitorLoadError({
+      kind: 'network_error',
+      file: 'supabase:public.monitor_snapshots',
+      message: `Supabase query failed: ${error.message}. Make sure you ran playwright-pulse/supabase/schema.sql in the Supabase SQL Editor.`,
+    });
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  const rawIndex = data.index_payload;
+  assertSchemaVersion(rawIndex, 'supabase:monitor_snapshots.index_payload');
+  const index = rawIndex as MonitorIndex;
+
+  const rawPagesMap = (data.pages_payload || {}) as Record<string, unknown>;
+  const rawHistoryMap = (data.history_payload || {}) as Record<string, unknown>;
+
+  const pages: Record<string, MonitorPageReport> = {};
+  const history: Record<string, MonitorHistoryReport> = {};
+
+  for (const pageEntry of index.pages) {
+    const rawPage = rawPagesMap[pageEntry.id];
+    const rawHistory = rawHistoryMap[pageEntry.id] ?? [];
+
+    if (!rawPage) {
+      throw new MonitorLoadError({
+        kind: 'invalid_contract',
+        file: `supabase:monitor_snapshots.pages_payload.${pageEntry.id}`,
+        message: `Missing page report for "${pageEntry.id}" in Supabase snapshot.`,
+      });
+    }
+
+    assertSchemaVersion(
+      rawPage,
+      `supabase:monitor_snapshots.pages_payload.${pageEntry.id}`
+    );
+    pages[pageEntry.id] = rewritePageReportAssetUrlsForSupabase(
+      rawPage as MonitorPageReport
+    );
+    history[pageEntry.id] = normalizeHistoryReport(
+      rawHistory,
+      pageEntry.id,
+      `supabase:monitor_snapshots.history_payload.${pageEntry.id}`
+    );
+  }
+
+  return {
+    index,
+    pages,
+    history,
+  };
+}
+
 export function getDefaultDataBaseUrl(): string {
   const configured = (import.meta as any)?.env?.VITE_DATA_BASE_URL;
-  if (typeof configured === 'string' && configured.trim().length > 0) {
-    return configured.trim().replace(/\/+$/, '');
+  if (typeof configured === "string" && configured.trim().length > 0) {
+    return configured.trim().replace(/\/+$/, "");
   }
-  return '/data';
+  return "/data";
 }
 
 export async function loadMonitorData(
-  baseUrl = getDefaultDataBaseUrl()
+  baseUrl = getDefaultDataBaseUrl(),
 ): Promise<MonitorDataset> {
+  // 1. Try Supabase Postgres first when configured
+  if (isSupabaseConfigured()) {
+    const sbDataset = await loadMonitorDataFromSupabase();
+    if (sbDataset) {
+      return sbDataset;
+    }
+  }
+
+  // 2. Fallback to static / local /data/*.json files
   const indexUrl = `${baseUrl}/index.json`;
   const rawIndex = await fetchJsonFile(indexUrl);
   assertSchemaVersion(rawIndex, indexUrl);
@@ -183,7 +305,7 @@ export async function loadMonitorData(
   const index = rawIndex as MonitorIndex;
   if (!Array.isArray(index.pages) || !Array.isArray(index.browsers)) {
     throw new MonitorLoadError({
-      kind: 'invalid_contract',
+      kind: "invalid_contract",
       file: indexUrl,
       message: `Invalid index.json in ${indexUrl}: expected "pages" and "browsers" arrays.`,
     });
@@ -205,11 +327,11 @@ export async function loadMonitorData(
       assertSchemaVersion(rawPage, pageUrl);
       const pageReport = rawPage as MonitorPageReport;
       if (
-        typeof pageReport.browsers !== 'object' ||
+        typeof pageReport.browsers !== "object" ||
         pageReport.browsers === null
       ) {
         throw new MonitorLoadError({
-          kind: 'invalid_contract',
+          kind: "invalid_contract",
           file: pageUrl,
           message: `Invalid page report in ${pageUrl}: missing "browsers" map.`,
         });
@@ -219,9 +341,9 @@ export async function loadMonitorData(
       history[pageEntry.id] = normalizeHistoryReport(
         rawHistory,
         pageEntry.id,
-        historyUrl
+        historyUrl,
       );
-    })
+    }),
   );
 
   return {

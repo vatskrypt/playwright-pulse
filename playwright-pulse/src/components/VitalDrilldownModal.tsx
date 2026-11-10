@@ -193,7 +193,9 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
     const isRealElement = Boolean(lcpAttribution?.target || lcpAttribution?.tagName);
 
     const screenshotUrl = lcpAttribution?.screenshotRelPath
-      ? `${getDefaultDataBaseUrl()}/${lcpAttribution.screenshotRelPath}`
+      ? /^https?:\/\//i.test(lcpAttribution.screenshotRelPath)
+        ? lcpAttribution.screenshotRelPath
+        : `${getDefaultDataBaseUrl()}/${lcpAttribution.screenshotRelPath}`
       : null;
     const rect = lcpAttribution?.rect;
 

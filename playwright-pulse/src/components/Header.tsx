@@ -16,6 +16,7 @@ interface HeaderProps {
   darkMode: boolean;
   onToggleDarkMode: () => void;
   onLockDashboard?: () => void;
+  userEmail?: string;
   onRunAllTests: () => void;
   onAbortTest?: () => void;
   onOpenSuiteControls: () => void;
@@ -34,6 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   onToggleDarkMode,
   onLockDashboard,
+  userEmail,
   onRunAllTests,
   onAbortTest,
   onOpenSuiteControls,
@@ -165,7 +167,11 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onLockDashboard}
-                title="Lock Dashboard (Sign Out)"
+                title={
+                  userEmail
+                    ? `Signed in as ${userEmail} — Click to Sign Out`
+                    : 'Lock Dashboard (Sign Out)'
+                }
                 aria-label="Lock Dashboard"
                 className="p-1.5 sm:p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >

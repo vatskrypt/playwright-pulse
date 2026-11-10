@@ -1,0 +1,54 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const rawUrl = (import.meta as any).env.VITE_SUPABASE_URL;
+const rawAnonKey = (import.meta as any).env.VITE_SUPABASE_ANON_KEY;
+
+function normalizeSupabaseProjectUrl(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  return input
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/(rest|auth|storage)\/v1$/i, '');
+}
+
+export const SUPABASE_URL = normalizeSupabaseProjectUrl(rawUrl);
+export const SUPABASE_ANON_KEY =
+  typeof rawAnonKey === 'string' ? rawAnonKey.trim() : '';
+
+export const MONITOR_ASSETS_BUCKET = 'monitor-assets';
+
+let clientInstance: SupabaseClient | null = null;
+
+export function isSupabaseConfigured(): boolean {
+  return SUPABASE_URL.length > 0 && SUPABASE_ANON_KEY.length > 0;
+}
+
+export function getSupabaseClient(): SupabaseClient | null {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+  if (!clientInstance) {
+    clientInstance = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    });
+  }
+  return clientInstance;
+}
+
+/**
+ * Converts a relative asset path like "assets/lcp-vest-call-chromium.png"
+ * into a public URL from the Supabase Storage "monitor-assets" bucket.
+ */
+export function getSupabaseStorageUrl(relPath: string): string {
+  const cleanPath = relPath.replace(/^\/+/, '');
+  const sb = getSupabaseClient();
+  if (!sb) {
+    return cleanPath;
+  }
+  const { data } = sb.storage.from(MONITOR_ASSETS_BUCKET).getPublicUrl(cleanPath);
+  return data.publicUrl;
+}

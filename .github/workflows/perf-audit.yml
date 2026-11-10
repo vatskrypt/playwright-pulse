@@ -4,18 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       page:
-        description: 'Target page ID (leave empty for all pages, e.g. vest-call, vest-home)'
+        description: "Target page ID (leave empty for all pages, e.g. vest-call, vest-home)"
         required: false
-        default: ''
+        default: ""
       runs:
-        description: 'Performance runs per browser'
+        description: "Performance runs per browser"
         required: false
-        default: '5'
+        default: "5"
       project:
-        description: 'Browser project'
+        description: "Browser project"
         required: false
         type: choice
-        default: 'chromium'
+        default: "chromium"
         options:
           - chromium
           - all
@@ -24,10 +24,14 @@ on:
           - webkit
   schedule:
     # Daily run at 02:00 UTC (07:30 IST)
-    - cron: '0 2 * * *'
+    - cron: "0 2 * * *"
 
 permissions:
   contents: write
+
+concurrency:
+  group: playwright-perf-audit
+  cancel-in-progress: false
 
 jobs:
   audit-and-deploy:
@@ -42,7 +46,7 @@ jobs:
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
 
       # 1. Restore previous raw results from orphan "dashboard-data" branch for trend deltas & history
       - name: Restore historical runs from dashboard-data branch
@@ -178,14 +182,23 @@ jobs:
             echo "No changes to push to dashboard-data."
           fi
 
-      # 7. Sync /data/ and build playwright-pulse static bundle
-      - name: Install, Sync & Build playwright-pulse static bundle
+      # 7. Sync /data/, upload to Supabase (if configured), and build playwright-pulse static bundle
+      - name: Install, Sync, Upload to Supabase & Build playwright-pulse static bundle
         working-directory: playwright-pulse
         env:
           VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           npm install --force --no-audit --no-fund
           npm run sync-data
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            npm run upload-supabase
+          else
+            echo "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set; skipping Supabase DB upload."
+          fi
           npm run build
 
       - name: Upload playwright-pulse dist artifact
