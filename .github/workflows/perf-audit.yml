@@ -12,9 +12,16 @@ on:
         required: false
         default: '5'
       project:
-        description: 'Browser project (all, chromium, chromium-unthrottled, firefox, webkit)'
+        description: 'Browser project'
         required: false
+        type: choice
         default: 'chromium'
+        options:
+          - chromium
+          - all
+          - chromium-unthrottled
+          - firefox
+          - webkit
   schedule:
     # Daily run at 02:00 UTC (07:30 IST)
     - cron: '0 2 * * *'
@@ -26,7 +33,7 @@ jobs:
   audit-and-deploy:
     name: Run Playwright Suite, Persist History & Publish for Render
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -45,7 +52,7 @@ jobs:
             git clone --depth=1 --branch dashboard-data "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$TMP_HIST"
             if [ -d "$TMP_HIST/raw-results" ]; then
               mkdir -p playwright-perf/results
-              cp -r "$TMP_HIST/raw-results"/* playwright-perf/results/ || true
+              cp -r "$TMP_HIST/raw-results"/. playwright-perf/results/ || true
               echo "Restored previous batches from dashboard-data branch."
             fi
           else
@@ -60,7 +67,17 @@ jobs:
 
       - name: Install Playwright browsers & system deps
         working-directory: playwright-perf
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: |
+          PROJECT="${{ inputs.project }}"
+          if [ "$PROJECT" = "chromium" ] || [ "$PROJECT" = "chromium-unthrottled" ]; then
+            npx playwright install --with-deps chromium
+          elif [ "$PROJECT" = "firefox" ]; then
+            npx playwright install --with-deps firefox
+          elif [ "$PROJECT" = "webkit" ]; then
+            npx playwright install --with-deps webkit
+          else
+            npx playwright install --with-deps chromium firefox webkit
+          fi
 
       # 3. Optional VestMind Auth for vest-studio / vest-monitor
       - name: Build VestMind auth state (if VEST_TOKEN secret is configured)
@@ -68,10 +85,12 @@ jobs:
         working-directory: playwright-perf
         env:
           VEST_TOKEN: ${{ secrets.VEST_TOKEN }}
+          VEST_USER: ${{ secrets.VEST_USER }}
         run: npm run auth:build
 
-      # 4. Execute Playwright Monitoring Stages
+      # 4. Execute Playwright Monitoring Stages (failures are recorded in results rather than aborting reporting)
       - name: Probe browser capabilities
+        if: ${{ inputs.project != 'chromium-unthrottled' }}
         working-directory: playwright-perf
         run: |
           PROJECT_ARG=""
@@ -81,6 +100,7 @@ jobs:
           npx playwright test tests/capabilities.spec.ts $PROJECT_ARG || true
 
       - name: Run Element Baseline checks
+        if: ${{ inputs.project != 'chromium-unthrottled' }}
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
@@ -104,6 +124,7 @@ jobs:
           npx playwright test tests/performance.spec.ts $PROJECT_ARG || true
 
       - name: Run Accessibility Audits
+        if: ${{ inputs.project != 'chromium-unthrottled' }}
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
@@ -136,18 +157,22 @@ jobs:
         run: |
           TMP_REPO=$(mktemp -d)
           mkdir -p "$TMP_REPO/dashboard" "$TMP_REPO/raw-results"
-          cp -r playwright-perf/reports/dashboard/* "$TMP_REPO/dashboard/"
+          cp -r playwright-perf/reports/dashboard/. "$TMP_REPO/dashboard/"
           if [ -d "playwright-perf/results" ]; then
-            cp -r playwright-perf/results/* "$TMP_REPO/raw-results/" || true
+            cp -r playwright-perf/results/. "$TMP_REPO/raw-results/" || true
           fi
           cd "$TMP_REPO"
           git init -b dashboard-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "chore(metrics): update performance batches [skip ci]"
-          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          git push --force origin dashboard-data
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(metrics): update performance batches [skip ci]"
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git push --force origin dashboard-data
+          else
+            echo "No changes to push to dashboard-data."
+          fi
 
       # 7. Sync /data/ and build playwright-pulse static bundle
       - name: Install, Sync & Build playwright-pulse static bundle
@@ -169,15 +194,19 @@ jobs:
       - name: Publish built dashboard to render-deploy branch
         run: |
           TMP_RENDER=$(mktemp -d)
-          cp -r playwright-pulse/dist/* "$TMP_RENDER/"
+          cp -r playwright-pulse/dist/. "$TMP_RENDER/"
           cd "$TMP_RENDER"
           git init -b render-deploy
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "chore(deploy): publish dashboard bundle with latest metrics [skip ci]"
-          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          git push --force origin render-deploy
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deploy): publish dashboard bundle with latest metrics [skip ci]"
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git push --force origin render-deploy
+          else
+            echo "No changes to push to render-deploy."
+          fi
 
       # 9. Optional: Trigger Render Deploy Hook explicitly (if Auto-Deploy is disabled in Render)
       - name: Trigger Render Deploy Hook (optional)
