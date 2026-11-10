@@ -61,6 +61,7 @@ interface DiscoveryViewerProps {
   onRunScan?: (pageId: string) => void;
   onRunElements?: (pageId: string) => void;
   isTestRunning?: boolean;
+  isStaticHost?: boolean;
 }
 
 export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
@@ -69,6 +70,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   onRunScan,
   onRunElements,
   isTestRunning = false,
+  isStaticHost = false,
 }) => {
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [selectedPageId, setSelectedPageId] = useState<string>(initialPageId);
@@ -101,6 +103,18 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   };
 
   const fetchPages = useCallback(async () => {
+    if (isStaticHost) {
+      setPages([
+        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
+        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+      ]);
+      return;
+    }
+
     try {
       const res = await fetch('/api/pages');
       const data = await res.json();
@@ -113,16 +127,22 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     } catch {
       // Fallback default pages
       setPages([
-        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: true, elementCount: 16, hasInteractions: true, hasDiscoveryReport: true },
-        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio', requiresAuth: true, elementCount: 19, hasInteractions: true, hasDiscoveryReport: true },
-        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/vest-studio', requiresAuth: true, elementCount: 22, hasInteractions: true, hasDiscoveryReport: true },
-        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, elementCount: 21, hasInteractions: true, hasDiscoveryReport: false },
-        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-calculator', requiresAuth: false, elementCount: 18, hasInteractions: true, hasDiscoveryReport: false },
+        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
+        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
       ]);
     }
-  }, [selectedPageId]);
+  }, [selectedPageId, isStaticHost]);
 
   const fetchDiscoveryData = useCallback(async (pageId: string) => {
+    if (isStaticHost) {
+      setStatusData(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`/api/discovery/${pageId}`);
@@ -140,7 +160,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isStaticHost]);
 
   useEffect(() => {
     void fetchPages();
@@ -294,6 +314,21 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
             <AlertCircle className="w-5 h-5 text-rose-400" />
           )}
           <span>{toastMessage.text}</span>
+        </div>
+      )}
+
+      {/* Static Hosted Notice */}
+      {isStaticHost && (
+        <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/80 text-xs text-indigo-900 dark:text-indigo-200 flex items-start gap-3">
+          <AlertCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="font-semibold">
+              DOM Discovery Requires Local Development Server
+            </div>
+            <p className="text-[11px] opacity-90">
+              Live DOM scans and approving new selectors into <code className="font-mono">config/pages.json</code> require filesystem and local browser access via <code className="font-mono">npm run dev</code>. Run <code className="font-mono">npm run discover</code> locally, commit changes, and push to sync updates.
+            </p>
+          </div>
         </div>
       )}
 

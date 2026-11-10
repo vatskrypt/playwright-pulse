@@ -23,8 +23,8 @@ permissions:
   contents: write
 
 jobs:
-  audit-and-build-dashboard:
-    name: Run Playwright Suite & Emit Dashboard
+  audit-and-deploy:
+    name: Run Playwright Suite, Persist History & Deploy to Vercel
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -37,7 +37,22 @@ jobs:
         with:
           node-version: '22'
 
-      # 1. Install playwright-perf & Playwright browsers
+      # 1. Restore previous raw results from orphan "dashboard-data" branch for trend deltas & history
+      - name: Restore historical runs from dashboard-data branch
+        run: |
+          if git ls-remote --exit-code --heads origin dashboard-data >/dev/null 2>&1; then
+            TMP_HIST=$(mktemp -d)
+            git clone --depth=1 --branch dashboard-data "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$TMP_HIST"
+            if [ -d "$TMP_HIST/raw-results" ]; then
+              mkdir -p playwright-perf/results
+              cp -r "$TMP_HIST/raw-results"/* playwright-perf/results/ || true
+              echo "Restored previous batches from dashboard-data branch."
+            fi
+          else
+            echo "No dashboard-data branch yet; starting fresh history."
+          fi
+
+      # 2. Install playwright-perf & Playwright browsers
       - name: Install playwright-perf dependencies
         working-directory: playwright-perf
         # --force allows npm to handle win32-only optional bindings on ubuntu-latest
@@ -47,7 +62,7 @@ jobs:
         working-directory: playwright-perf
         run: npx playwright install --with-deps chromium firefox webkit
 
-      # 2. Optional VestMind Auth for vest-studio / vest-monitor
+      # 3. Optional VestMind Auth for vest-studio / vest-monitor
       - name: Build VestMind auth state (if VEST_TOKEN secret is configured)
         if: ${{ secrets.VEST_TOKEN != '' }}
         working-directory: playwright-perf
@@ -55,7 +70,7 @@ jobs:
           VEST_TOKEN: ${{ secrets.VEST_TOKEN }}
         run: npm run auth:build
 
-      # 3. Execute Playwright Monitoring Stages
+      # 4. Execute Playwright Monitoring Stages
       - name: Probe browser capabilities
         working-directory: playwright-perf
         run: |
@@ -99,14 +114,14 @@ jobs:
           fi
           npx playwright test tests/accessibility.spec.ts $PROJECT_ARG || true
 
-      # 4. Aggregate JSON & Render Reports
+      # 5. Aggregate JSON & Render Reports
       - name: Aggregate results and emit dashboard contract
         working-directory: playwright-perf
         run: |
           npm run emit-dashboard
           npm run report
 
-      - name: Upload summary reports & raw results
+      - name: Upload summary reports & dashboard JSON
         uses: actions/upload-artifact@v4
         with:
           name: perf-audit-reports
@@ -116,33 +131,50 @@ jobs:
             playwright-perf/reports/aggregated.json
             playwright-perf/reports/dashboard/
 
-      # 5. Build static frontend bundle (with bundled /data fallback)
-      - name: Install & Build playwright-pulse static bundle
-        working-directory: playwright-pulse
-        env:
-          VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
-          VITE_DATA_BASE_URL: ${{ vars.VITE_DATA_BASE_URL || '' }}
-        run: |
-          npm install --force --no-audit --no-fund
-          npm run sync-data
-          npm run build
-
-      - name: Upload playwright-pulse dist artifact (ready for Vercel / Netlify / Pages)
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-pulse-dist
-          path: playwright-pulse/dist/
-
-      # 6. Publish reports/dashboard/*.json to orphan "dashboard-data" branch (for live VITE_DATA_BASE_URL fetches)
-      - name: Publish dashboard JSON to dashboard-data branch
+      # 6. Persist raw results + dashboard JSON to private "dashboard-data" branch
+      - name: Persist history & dashboard JSON to dashboard-data branch
         run: |
           TMP_REPO=$(mktemp -d)
-          cp -r playwright-perf/reports/dashboard/* "$TMP_REPO/"
+          mkdir -p "$TMP_REPO/dashboard" "$TMP_REPO/raw-results"
+          cp -r playwright-perf/reports/dashboard/* "$TMP_REPO/dashboard/"
+          if [ -d "playwright-perf/results" ]; then
+            cp -r playwright-perf/results/* "$TMP_REPO/raw-results/" || true
+          fi
           cd "$TMP_REPO"
           git init -b dashboard-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "chore(metrics): update dashboard data [skip ci]"
+          git commit -m "chore(metrics): update performance batches [skip ci]"
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push --force origin dashboard-data
+
+      # 7. Sync /data/ and build playwright-pulse static bundle
+      - name: Install, Sync & Build playwright-pulse static bundle
+        working-directory: playwright-pulse
+        env:
+          VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
+        run: |
+          npm install --force --no-audit --no-fund
+          npm run sync-data
+          npm run build
+
+      - name: Upload playwright-pulse dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-pulse-dist
+          path: playwright-pulse/dist/
+
+      # 8. Deploy baked dashboard + data straight to Vercel (Private-repo safe)
+      - name: Deploy prebuilt dashboard + data to Vercel
+        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
+        working-directory: playwright-pulse
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"

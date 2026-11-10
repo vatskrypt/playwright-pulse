@@ -618,6 +618,7 @@ export default function App() {
                 onRunScan={() => handleTriggerAction('discover')}
                 onRunElements={() => handleTriggerAction('elements')}
                 isTestRunning={Boolean(runnerStatus?.isRunning)}
+                isStaticHost={isStaticHost}
               />
             )}
           </main>
