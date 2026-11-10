@@ -74,9 +74,15 @@ export async function createRuntimeCollector(page: Page): Promise<RuntimeCollect
     const failure = request.failure();
     const errorText = failure ? failure.errorText : 'Request failed';
     const resourceType = request.resourceType();
+    const sanitizedUrl = request
+      .url()
+      .replace(
+        /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+        '[REDACTED_JWT]'
+      );
 
     failedRequests.push({
-      url: request.url(),
+      url: sanitizedUrl,
       resourceType,
       method: request.method(),
       errorText,
@@ -87,7 +93,7 @@ export async function createRuntimeCollector(page: Page): Promise<RuntimeCollect
     // Also register in apiCalls if it was xhr or fetch
     if (resourceType === 'xhr' || resourceType === 'fetch') {
       apiCalls.push({
-        url: request.url(),
+        url: sanitizedUrl,
         method: request.method(),
         resourceType,
         status: null,
@@ -142,25 +148,39 @@ export async function createRuntimeCollector(page: Page): Promise<RuntimeCollect
         // ignore
       }
 
-      // Request body payload (e.g. POST JSON)
+      // Request body payload (e.g. POST JSON) — redact any embedded JWTs or secret tokens
       let postData: string | null = null;
       try {
         const rawBody = request.postData();
         if (rawBody) {
-          postData = rawBody.length > 2000 ? `${rawBody.slice(0, 2000)}... (truncated)` : rawBody;
+          const sanitizedBody = rawBody.replace(
+            /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+            '[REDACTED_JWT]'
+          );
+          postData =
+            sanitizedBody.length > 2000
+              ? `${sanitizedBody.slice(0, 2000)}... (truncated)`
+              : sanitizedBody;
         }
       } catch (_) {
         postData = null;
       }
 
-      // Query params
+      // Query params & sanitized URL
       const queryParams: Record<string, string> = {};
+      let sanitizedUrl = request.url();
       try {
-        const parsedUrl = new URL(request.url());
+        const parsedUrl = new URL(sanitizedUrl);
         for (const [k, v] of parsedUrl.searchParams.entries()) {
-          const isSecret = /token|auth|password|secret|key|jwt|session/i.test(k);
+          const isSecret =
+            /token|auth|password|secret|key|jwt|session/i.test(k) ||
+            /^eyJ[A-Za-z0-9_-]{10,}\./.test(v);
           queryParams[k] = isSecret ? '[REDACTED]' : v;
+          if (isSecret) {
+            parsedUrl.searchParams.set(k, '[REDACTED]');
+          }
         }
+        sanitizedUrl = parsedUrl.toString();
       } catch (_) {
         // ignore
       }
@@ -232,7 +252,7 @@ export async function createRuntimeCollector(page: Page): Promise<RuntimeCollect
       const isFailed = status === null || status >= 400;
 
       apiCalls.push({
-        url: request.url(),
+        url: sanitizedUrl,
         method: request.method(),
         resourceType,
         status,

@@ -160,29 +160,7 @@ jobs:
             playwright-perf/reports/aggregated.json
             playwright-perf/reports/dashboard/
 
-      # 6. Persist raw results + dashboard JSON to private "dashboard-data" branch
-      - name: Persist history & dashboard JSON to dashboard-data branch
-        run: |
-          TMP_REPO=$(mktemp -d)
-          mkdir -p "$TMP_REPO/dashboard" "$TMP_REPO/raw-results"
-          cp -r playwright-perf/reports/dashboard/. "$TMP_REPO/dashboard/"
-          if [ -d "playwright-perf/results" ]; then
-            cp -r playwright-perf/results/. "$TMP_REPO/raw-results/" || true
-          fi
-          cd "$TMP_REPO"
-          git init -b dashboard-data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(metrics): update performance batches [skip ci]"
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git push --force origin dashboard-data
-          else
-            echo "No changes to push to dashboard-data."
-          fi
-
-      # 7. Sync /data/, upload to Supabase (if configured), and build playwright-pulse static bundle
+      # 6. Sync /data/, upload to Supabase (primary DB), and build playwright-pulse static bundle
       - name: Install, Sync, Upload to Supabase & Build playwright-pulse static bundle
         working-directory: playwright-pulse
         env:
@@ -207,25 +185,33 @@ jobs:
           name: playwright-pulse-dist
           path: playwright-pulse/dist/
 
-      # 8. Publish built static site + /data/ directly to "render-deploy" branch for Render Static Site
+      # 7. Publish built static site to "render-deploy" branch for Render Static Site
       - name: Publish built dashboard to render-deploy branch
         run: |
           TMP_RENDER=$(mktemp -d)
+          REMOTE_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$REMOTE_URL" render-deploy >/dev/null 2>&1; then
+            git clone --depth=1 --branch render-deploy "$REMOTE_URL" "$TMP_RENDER"
+            find "$TMP_RENDER" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          else
+            cd "$TMP_RENDER"
+            git init -b render-deploy
+            git remote add origin "$REMOTE_URL"
+            cd - >/dev/null
+          fi
           cp -r playwright-pulse/dist/. "$TMP_RENDER/"
           cd "$TMP_RENDER"
-          git init -b render-deploy
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "chore(deploy): publish dashboard bundle with latest metrics [skip ci]"
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git push --force origin render-deploy
+            git push origin render-deploy || (sleep 3 && git push --force origin render-deploy)
           else
             echo "No changes to push to render-deploy."
           fi
 
-      # 9. Optional: Trigger Render Deploy Hook explicitly (if Auto-Deploy is disabled in Render)
+      # 8. Optional: Trigger Render Deploy Hook explicitly (if Auto-Deploy is disabled in Render)
       - name: Trigger Render Deploy Hook (optional)
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -234,4 +220,35 @@ jobs:
             curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
           else
             echo "RENDER_DEPLOY_HOOK_URL not set; Render will auto-deploy from render-deploy branch."
+          fi
+
+      # 9. Persist raw JSON results to "dashboard-data" branch for future trend deltas
+      - name: Persist raw history to dashboard-data branch
+        run: |
+          TMP_REPO=$(mktemp -d)
+          REMOTE_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$REMOTE_URL" dashboard-data >/dev/null 2>&1; then
+            git clone --depth=1 --branch dashboard-data "$REMOTE_URL" "$TMP_REPO"
+          else
+            cd "$TMP_REPO"
+            git init -b dashboard-data
+            git remote add origin "$REMOTE_URL"
+            cd - >/dev/null
+          fi
+          mkdir -p "$TMP_REPO/dashboard" "$TMP_REPO/raw-results"
+          cp -r playwright-perf/reports/dashboard/. "$TMP_REPO/dashboard/"
+          rm -rf "$TMP_REPO/dashboard/assets"
+          if [ -d "playwright-perf/results" ]; then
+            cp -r playwright-perf/results/. "$TMP_REPO/raw-results/" || true
+            find "$TMP_REPO/raw-results" -type f -name "*.png" -delete || true
+          fi
+          cd "$TMP_REPO"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(metrics): update performance batches [skip ci]"
+            git push origin dashboard-data || (sleep 3 && git push origin dashboard-data) || echo "Warning: dashboard-data push rejected by remote rules; primary snapshot is already saved in Supabase."
+          else
+            echo "No changes to push to dashboard-data."
           fi
