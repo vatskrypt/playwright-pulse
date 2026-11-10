@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   audit-and-deploy:
-    name: Run Playwright Suite, Persist History & Deploy to Vercel
+    name: Run Playwright Suite, Persist History & Publish for Render
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -165,16 +165,22 @@ jobs:
           name: playwright-pulse-dist
           path: playwright-pulse/dist/
 
-      # 8. Deploy baked dashboard + data straight to Vercel (Private-repo safe)
-      - name: Deploy prebuilt dashboard + data to Vercel
-        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
-        working-directory: playwright-pulse
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
+      # 8. Publish built static site + /data/ directly to "render-deploy" branch for Render Static Site
+      - name: Publish built dashboard to render-deploy branch
         run: |
-          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+          TMP_RENDER=$(mktemp -d)
+          cp -r playwright-pulse/dist/* "$TMP_RENDER/"
+          cd "$TMP_RENDER"
+          git init -b render-deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(deploy): publish dashboard bundle with latest metrics [skip ci]"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin render-deploy
+
+      # 9. Optional: Trigger Render Deploy Hook explicitly (if Auto-Deploy is disabled in Render)
+      - name: Trigger Render Deploy Hook (optional)
+        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+        run: |
+          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
