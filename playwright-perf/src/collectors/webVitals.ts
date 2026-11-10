@@ -1,0 +1,479 @@
+/**
+ * @file src/collectors/webVitals.ts
+ * Core Web Vitals collector using injected web-vitals bundle via page.addInitScript.
+ *
+ * Implements strict capability detection rules from AGENTS.md:
+ * 1. Checks PerformanceObserver.supportedEntryTypes directly:
+ *    - largest-contentful-paint -> LCP
+ *    - layout-shift -> CLS
+ *    - event -> INP
+ *    - paint -> FCP
+ *    If an entry type is unsupported, status is set to "unavailable" naming the missing
+ *    entry type and browser version. A missing callback is NEVER used as the signal.
+ * 2. Cross-checks TTFB and FCP against Navigation Timing and paint entries across all engines.
+ * 3. Never falls back or fakes data: if no interactions exist, INP = status "not_measured".
+ * 4. Applies Core Web Vitals rating labels: 'good' | 'needs-improvement' | 'poor' (labels only).
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+import type {
+  WebVitalMetric,
+  WebVitalsMetrics,
+  VitalRating,
+  LcpAttributionRecord,
+} from '../results.ts';
+
+// Prefer web-vitals attribution bundle so LCP captures real element target & 4 sub-parts
+const WEB_VITALS_ATTR_PATH = path.resolve(
+  process.cwd(),
+  'node_modules/web-vitals/dist/web-vitals.attribution.iife.js'
+);
+const WEB_VITALS_BUNDLE_PATH = fs.existsSync(WEB_VITALS_ATTR_PATH)
+  ? WEB_VITALS_ATTR_PATH
+  : path.resolve(process.cwd(), 'node_modules/web-vitals/dist/web-vitals.iife.js');
+const webVitalsCode = fs.readFileSync(WEB_VITALS_BUNDLE_PATH, 'utf-8');
+
+/**
+ * Determines Core Web Vitals threshold rating label.
+ */
+export function getVitalRating(metricName: string, value: number | null): VitalRating | undefined {
+  if (value === null || value < 0) return undefined;
+  switch (metricName.toLowerCase()) {
+    case 'lcp':
+      return value <= 2500 ? 'good' : value <= 4000 ? 'needs-improvement' : 'poor';
+    case 'inp':
+      return value <= 200 ? 'good' : value <= 500 ? 'needs-improvement' : 'poor';
+    case 'cls':
+      return value <= 0.1 ? 'good' : value <= 0.25 ? 'needs-improvement' : 'poor';
+    case 'fcp':
+      return value <= 1800 ? 'good' : value <= 3000 ? 'needs-improvement' : 'poor';
+    case 'ttfb':
+      return value <= 800 ? 'good' : value <= 1800 ? 'needs-improvement' : 'poor';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Injects web-vitals bundle into page before page scripts run via addInitScript.
+ */
+export async function injectWebVitals(page: Page): Promise<void> {
+  await page.addInitScript(`
+    ${webVitalsCode}
+    if (typeof webVitals !== 'undefined') {
+      window.webVitals = webVitals;
+    }
+    window.__vitals = {
+      cls: null,
+      fcp: null,
+      inp: null,
+      lcp: null,
+      lcpAttribution: null,
+      nativeLcpEntry: null,
+      ttfb: null,
+    };
+
+    try {
+      if (
+        typeof PerformanceObserver !== 'undefined' &&
+        Array.isArray(PerformanceObserver.supportedEntryTypes) &&
+        PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')
+      ) {
+        const lcpPo = new PerformanceObserver((list) => {
+          const entries = list.getEntries();
+          if (entries.length > 0) {
+            window.__vitals.nativeLcpEntry = entries[entries.length - 1];
+          }
+        });
+        lcpPo.observe({ type: 'largest-contentful-paint', buffered: true });
+      }
+    } catch (_) {}
+
+    if (window.webVitals) {
+      const opts = { reportAllChanges: true };
+      try { window.webVitals.onCLS((m) => { window.__vitals.cls = m.value; }, opts); } catch (_) {}
+      try { window.webVitals.onFCP((m) => { window.__vitals.fcp = m.value; }, opts); } catch (_) {}
+      try { window.webVitals.onINP((m) => { window.__vitals.inp = m.value; }, opts); } catch (_) {}
+      try {
+        window.webVitals.onLCP((m) => {
+          window.__vitals.lcp = m.value;
+          if (m && m.attribution) {
+            const a = m.attribution;
+            if (a.lcpEntry) {
+              window.__vitals.nativeLcpEntry = a.lcpEntry;
+            }
+            window.__vitals.lcpAttribution = {
+              target: a.target || undefined,
+              url: a.url || undefined,
+              timeToFirstByte: typeof a.timeToFirstByte === 'number' ? a.timeToFirstByte : null,
+              resourceLoadDelay: typeof a.resourceLoadDelay === 'number' ? a.resourceLoadDelay : null,
+              resourceLoadDuration: typeof a.resourceLoadDuration === 'number' ? a.resourceLoadDuration : null,
+              elementRenderDelay: typeof a.elementRenderDelay === 'number' ? a.elementRenderDelay : null,
+            };
+          }
+        }, opts);
+      } catch (_) {}
+      try { window.webVitals.onTTFB((m) => { window.__vitals.ttfb = m.value; }, opts); } catch (_) {}
+    }
+  `);
+}
+
+/**
+ * Reads LCP candidate before any user interactions are performed.
+ * (The browser stops observing LCP candidates upon first user input).
+ */
+export async function readLCP(
+  page: Page,
+  browserName: string,
+  browserVersion: string
+): Promise<WebVitalMetric> {
+  const probe = await page.evaluate(() => {
+    const supported =
+      typeof PerformanceObserver !== 'undefined' && Array.isArray(PerformanceObserver.supportedEntryTypes)
+        ? Array.from(PerformanceObserver.supportedEntryTypes)
+        : [];
+    const vitals = (window as any).__vitals || {};
+
+    const buildSelector = (el: Element): string => {
+      try {
+        const parts: string[] = [];
+        let cur: Element | null = el;
+        while (cur && cur.nodeType === 1 && parts.length < 4) {
+          let sel = cur.tagName.toLowerCase();
+          if (cur.id) {
+            sel += `#${cur.id}`;
+            parts.unshift(sel);
+            break;
+          }
+          if (typeof cur.className === 'string' && cur.className.trim()) {
+            const cls = cur.className
+              .trim()
+              .split(/\s+/)
+              .filter((c) => c && !c.includes(':') && !c.includes('['))
+              .slice(0, 2);
+            if (cls.length > 0) sel += `.${cls.join('.')}`;
+          }
+          parts.unshift(sel);
+          cur = cur.parentElement;
+        }
+        return parts.join(' > ');
+      } catch {
+        return el.tagName?.toLowerCase() || 'unknown';
+      }
+    };
+
+    let nativeLcp: number | null = null;
+    let attribution: LcpAttributionRecord | undefined = undefined;
+
+    if (supported.includes('largest-contentful-paint')) {
+      const entries = performance.getEntriesByType('largest-contentful-paint') as any[];
+      const lastEntry =
+        vitals.nativeLcpEntry || (entries.length > 0 ? entries[entries.length - 1] : null);
+      if (lastEntry) {
+        nativeLcp = lastEntry.startTime;
+      }
+
+      const lcpMs = vitals.lcp ?? nativeLcp;
+      if (lcpMs !== null && lcpMs !== undefined) {
+        const attr = vitals.lcpAttribution || {};
+        let el: Element | null = lastEntry?.element || null;
+        if (!el && attr.target) {
+          try {
+            el = document.querySelector(attr.target);
+          } catch {
+            el = null;
+          }
+        }
+
+        let rect: { x: number; y: number; width: number; height: number } | undefined = undefined;
+        let tagName: string | undefined = undefined;
+        let textSnippet: string | undefined = undefined;
+        let target: string | undefined = attr.target;
+
+        if (el) {
+          tagName = el.tagName ? el.tagName.toLowerCase() : undefined;
+          if (!target) {
+            target = buildSelector(el);
+          }
+          const rawText = ((el as HTMLElement).innerText || el.textContent || '')
+            .trim()
+            .replace(/\s+/g, ' ');
+          if (rawText) {
+            textSnippet = rawText.length > 120 ? `${rawText.slice(0, 120)}...` : rawText;
+          }
+          try {
+            const r = el.getBoundingClientRect();
+            if (r && r.width > 0 && r.height > 0) {
+              rect = {
+                x: Math.round(r.x),
+                y: Math.round(r.y),
+                width: Math.round(r.width),
+                height: Math.round(r.height),
+              };
+            }
+          } catch {
+            // ignore detached element rect
+          }
+        }
+
+        const resourceUrl: string | undefined = attr.url || lastEntry?.url || undefined;
+        const size: number | undefined =
+          typeof lastEntry?.size === 'number' && lastEntry.size > 0 ? lastEntry.size : undefined;
+
+        let subParts: LcpAttributionRecord['subParts'] = undefined;
+        if (
+          typeof attr.timeToFirstByte === 'number' &&
+          typeof attr.resourceLoadDelay === 'number' &&
+          typeof attr.resourceLoadDuration === 'number' &&
+          typeof attr.elementRenderDelay === 'number'
+        ) {
+          subParts = {
+            ttfbMs: Number(Math.max(0, attr.timeToFirstByte).toFixed(2)),
+            loadDelayMs: Number(Math.max(0, attr.resourceLoadDelay).toFixed(2)),
+            loadDurationMs: Number(Math.max(0, attr.resourceLoadDuration).toFixed(2)),
+            renderDelayMs: Number(Math.max(0, attr.elementRenderDelay).toFixed(2)),
+          };
+        } else if (lastEntry) {
+          const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+          const nav = navEntries.length > 0 ? navEntries[0] : null;
+          const ttfb = nav && nav.responseStart >= 0 ? nav.responseStart : 0;
+          if (!resourceUrl) {
+            subParts = {
+              ttfbMs: Number(ttfb.toFixed(2)),
+              loadDelayMs: 0,
+              loadDurationMs: 0,
+              renderDelayMs: Number(Math.max(0, lcpMs - ttfb).toFixed(2)),
+            };
+          } else {
+            const resEntries = performance.getEntriesByName(resourceUrl) as PerformanceResourceTiming[];
+            const resEntry = resEntries.length > 0 ? resEntries[resEntries.length - 1] : null;
+            if (resEntry && resEntry.startTime > 0) {
+              const loadDelay = Math.max(0, resEntry.startTime - ttfb);
+              const loadEnd = resEntry.responseEnd > 0 ? resEntry.responseEnd : lastEntry.loadTime || resEntry.startTime;
+              const loadDuration = Math.max(0, loadEnd - resEntry.startTime);
+              const renderDelay = Math.max(0, lcpMs - loadEnd);
+              subParts = {
+                ttfbMs: Number(ttfb.toFixed(2)),
+                loadDelayMs: Number(loadDelay.toFixed(2)),
+                loadDurationMs: Number(loadDuration.toFixed(2)),
+                renderDelayMs: Number(renderDelay.toFixed(2)),
+              };
+            } else {
+              const loadEnd = lastEntry.loadTime > ttfb ? lastEntry.loadTime : ttfb;
+              subParts = {
+                ttfbMs: Number(ttfb.toFixed(2)),
+                loadDelayMs: 0,
+                loadDurationMs: Number(Math.max(0, loadEnd - ttfb).toFixed(2)),
+                renderDelayMs: Number(Math.max(0, lcpMs - loadEnd).toFixed(2)),
+              };
+            }
+          }
+        }
+
+        attribution = {
+          ...(target ? { target } : {}),
+          ...(tagName ? { tagName } : {}),
+          ...(textSnippet ? { textSnippet } : {}),
+          ...(resourceUrl ? { resourceUrl } : {}),
+          ...(size !== undefined ? { size } : {}),
+          ...(rect ? { rect } : {}),
+          ...(subParts ? { subParts } : {}),
+        };
+      }
+    }
+
+    return {
+      supported,
+      lcp: vitals.lcp ?? nativeLcp,
+      attribution,
+    };
+  });
+
+  const supportsLcp = probe.supported.includes('largest-contentful-paint');
+  if (!supportsLcp) {
+    return {
+      value: null,
+      unit: 'ms',
+      status: 'unavailable',
+      reason: `Entry type 'largest-contentful-paint' not supported by ${browserName} ${browserVersion}`,
+    };
+  }
+
+  if (probe.lcp !== null && probe.lcp !== undefined) {
+    const val = Number(Number(probe.lcp).toFixed(2));
+    return {
+      value: val,
+      unit: 'ms',
+      status: 'measured',
+      rating: getVitalRating('lcp', val),
+      ...(probe.attribution ? { lcpAttribution: probe.attribution } : {}),
+    };
+  }
+
+  return {
+    value: null,
+    unit: 'ms',
+    status: 'not_measured',
+    reason: 'No LCP candidate observed by engine before interactions',
+  };
+}
+
+/**
+ * Collects remaining Core Web Vitals (INP, CLS, FCP, TTFB) after interactions have completed.
+ */
+export async function collectRemainingWebVitals(
+  page: Page,
+  browserName: string,
+  browserVersion: string,
+  options: {
+    lcpMetric: WebVitalMetric;
+    hasInteractions: boolean;
+  }
+): Promise<WebVitalsMetrics> {
+  const { lcpMetric, hasInteractions } = options;
+
+  const data = await page.evaluate(() => {
+    const supported =
+      typeof PerformanceObserver !== 'undefined' && Array.isArray(PerformanceObserver.supportedEntryTypes)
+        ? Array.from(PerformanceObserver.supportedEntryTypes)
+        : [];
+    const vitals = (window as any).__vitals || {};
+
+    // Cross-check: Navigation Timing responseStart for TTFB
+    const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    const navTtfb = navEntries.length > 0 ? navEntries[0].responseStart : null;
+
+    // Cross-check: paint entry for FCP
+    const paintEntries = performance.getEntriesByType('paint');
+    const fcpEntry = paintEntries.find((p) => p.name === 'first-contentful-paint');
+    const paintFcp = fcpEntry ? fcpEntry.startTime : null;
+
+    return {
+      supported,
+      cls: vitals.cls ?? null,
+      inp: vitals.inp ?? null,
+      fcp: vitals.fcp ?? null,
+      ttfb: vitals.ttfb ?? null,
+      crossCheck: {
+        ttfb: navTtfb,
+        fcp: paintFcp,
+      },
+    };
+  });
+
+  // 1. CLS (Cumulative Layout Shift)
+  let clsMetric: WebVitalMetric;
+  const supportsCls = data.supported.includes('layout-shift');
+  if (!supportsCls) {
+    clsMetric = {
+      value: null,
+      unit: '',
+      status: 'unavailable',
+      reason: `Entry type 'layout-shift' not supported by ${browserName} ${browserVersion}`,
+    };
+  } else {
+    const clsVal = data.cls !== null && data.cls !== undefined ? Number(Number(data.cls).toFixed(4)) : 0;
+    clsMetric = {
+      value: clsVal,
+      unit: '',
+      status: 'measured',
+      rating: getVitalRating('cls', clsVal),
+    };
+  }
+
+  // 2. INP (Interaction to Next Paint)
+  let inpMetric: WebVitalMetric;
+  const supportsEventTiming = data.supported.includes('event');
+  if (!supportsEventTiming) {
+    inpMetric = {
+      value: null,
+      unit: 'ms',
+      status: 'unavailable',
+      reason: `Entry type 'event' not supported by ${browserName} ${browserVersion}`,
+    };
+  } else if (!hasInteractions) {
+    inpMetric = {
+      value: null,
+      unit: 'ms',
+      status: 'not_measured',
+      reason: 'No scripted interactions configured in pages.json for this page',
+    };
+  } else if (data.inp !== null && data.inp !== undefined) {
+    const inpVal = Number(Number(data.inp).toFixed(2));
+    inpMetric = {
+      value: inpVal,
+      unit: 'ms',
+      status: 'measured',
+      rating: getVitalRating('inp', inpVal),
+    };
+  } else {
+    inpMetric = {
+      value: null,
+      unit: 'ms',
+      status: 'not_measured',
+      reason: 'No interaction events recorded by Event Timing observer during scripted interactions',
+    };
+  }
+
+  // 3. FCP (First Contentful Paint) - cross-checked with paint entries
+  let fcpMetric: WebVitalMetric;
+  const supportsPaint = data.supported.includes('paint');
+  if (!supportsPaint) {
+    fcpMetric = {
+      value: null,
+      unit: 'ms',
+      status: 'unavailable',
+      reason: `Entry type 'paint' not supported by ${browserName} ${browserVersion}`,
+    };
+  } else {
+    const fcpVal = data.fcp !== null ? data.fcp : data.crossCheck.fcp;
+    if (fcpVal !== null && fcpVal !== undefined) {
+      const val = Number(Number(fcpVal).toFixed(2));
+      fcpMetric = {
+        value: val,
+        unit: 'ms',
+        status: 'measured',
+        rating: getVitalRating('fcp', val),
+        crossCheckedValue: data.crossCheck.fcp ? Number(data.crossCheck.fcp.toFixed(2)) : undefined,
+      };
+    } else {
+      fcpMetric = {
+        value: null,
+        unit: 'ms',
+        status: 'not_measured',
+        reason: 'first-contentful-paint entry not emitted',
+      };
+    }
+  }
+
+  // 4. TTFB (Time to First Byte) - cross-checked with Navigation Timing
+  let ttfbMetric: WebVitalMetric;
+  const ttfbVal = data.ttfb !== null ? data.ttfb : data.crossCheck.ttfb;
+  if (ttfbVal !== null && ttfbVal !== undefined) {
+    const val = Number(Number(ttfbVal).toFixed(2));
+    ttfbMetric = {
+      value: val,
+      unit: 'ms',
+      status: 'measured',
+      rating: getVitalRating('ttfb', val),
+      crossCheckedValue: data.crossCheck.ttfb ? Number(data.crossCheck.ttfb.toFixed(2)) : undefined,
+    };
+  } else {
+    ttfbMetric = {
+      value: null,
+      unit: 'ms',
+      status: 'unavailable',
+      reason: 'Navigation Timing responseStart unavailable',
+    };
+  }
+
+  return {
+    lcp: lcpMetric,
+    inp: inpMetric,
+    cls: clsMetric,
+    fcp: fcpMetric,
+    ttfb: ttfbMetric,
+  };
+}

@@ -1,0 +1,27 @@
+{
+  "runs": 5,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "timeouts": {
+    "navigationMs": 30000,
+    "defaultElementMs": 10000,
+    "testTimeoutMs": 60000
+  },
+  "slowRequestMs": 1000,
+  "slowRequestThresholdMs": 1000,
+  "axe": {
+    "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
+  },
+  "throttling": {
+    "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+    "cpuThrottlingRate": 4,
+    "network": {
+      "offline": false,
+      "downloadThroughput": 1638400,
+      "uploadThroughput": 768000,
+      "latency": 40
+    }
+  }
+}

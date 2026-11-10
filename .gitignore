@@ -1,0 +1,28 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.aistudio/
+.backup/
+
+# Environment & credentials (never commit secrets)
+.env
+.env*
+!.env.example
+
+# Playwright Monitoring Suite artifacts & auth sessions
+.auth/
+results/
+reports/
+test-results/
+playwright-report/
+blob-report/
+
+# Synced static dashboard JSON (populated dynamically or during CI build)
+playwright-pulse/public/data/

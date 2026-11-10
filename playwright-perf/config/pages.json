@@ -1,0 +1,1071 @@
+[
+  {
+    "id": "vest-studio",
+    "name": "VestStudio",
+    "description": "Portfolio Studio interactive management view",
+    "url": "https://vestmind.in/portfolio-studio",
+    "requiresAuth": true,
+    "storageState": ".auth/vest.json",
+    "elements": [
+      {
+        "name": "Authenticated primary header",
+        "selector": "header.primary-menu--authenticated",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main product navigation",
+        "selector": "nav#primary-navigation",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Active VestStudio link",
+        "selector": "nav#primary-navigation a[data-vm-nav=\"veststudio\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "SSO user widget",
+        "selector": "div#sso-widget",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "User profile menu badge",
+        "selector": "button#user-badge",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "User display name",
+        "selector": "strong#user-name",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "User email address",
+        "selector": "small#user-email",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Priority notifications button",
+        "selector": "button[aria-label*=\"priority\"]",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar landmark",
+        "selector": "aside#vm-sidebar",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sections navigation",
+        "selector": "nav[aria-label=\"Sections\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar General section",
+        "selector": "section.vm-sidebar__section--general",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar Products section",
+        "selector": "section.vm-sidebar__section--products",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar Profile section",
+        "selector": "section.vm-sidebar__section--profile",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Investor Memory navigation button",
+        "selector": "button[data-vm-nav=\"investor-memory\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Investor Passport navigation button",
+        "selector": "button[data-vm-nav=\"investor-passport\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Portfolio Health Scores button",
+        "selector": "button[data-vm-nav=\"portfolio-health\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Your Plan navigation button",
+        "selector": "button[data-vm-nav=\"your-plan\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Workspace container",
+        "selector": "div#workspace-container",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "VestStudio interactive iframe",
+        "selector": "iframe#frame-master",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Footer resources landmark",
+        "selector": "footer#resources",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      }
+    ],
+    "watchedContainer": "body",
+    "interactions": []
+  },
+  {
+    "id": "vest-monitor",
+    "name": "VestMonitor",
+    "description": "Portfolio Monitor real-time tracking view",
+    "url": "https://vestmind.in/portfolio-monitor",
+    "requiresAuth": true,
+    "storageState": ".auth/vest.json",
+    "elements": [
+      {
+        "name": "Authenticated primary header",
+        "selector": "header.primary-menu--authenticated",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Products navigation",
+        "selector": "nav#primary-navigation",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Active VestMonitor product link",
+        "selector": "#primary-navigation a[data-vm-nav=\"vestmonitor\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "SSO user widget",
+        "selector": "div#sso-widget",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "User profile menu button",
+        "selector": "button#user-badge",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "User display name",
+        "selector": "strong#user-name",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "User email address",
+        "selector": "small#user-email",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Priority notifications button",
+        "selector": "button[aria-label*=\"priority\"]",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar navigation landmark",
+        "selector": "aside#vm-sidebar",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sections navigation",
+        "selector": "nav[aria-label=\"Sections\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Active VestMonitor sidebar link",
+        "selector": "nav[aria-label=\"Sections\"] a[data-vm-nav=\"vestmonitor\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar General section",
+        "selector": "section.vm-sidebar__section--general",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar Products section",
+        "selector": "section.vm-sidebar__section--products",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Sidebar Profile section",
+        "selector": "section.vm-sidebar__section--profile",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Investor Memory navigation button",
+        "selector": "button[data-vm-nav=\"investor-memory\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Investor Passport navigation button",
+        "selector": "button[data-vm-nav=\"investor-passport\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Portfolio Health Scores button",
+        "selector": "button[data-vm-nav=\"portfolio-health\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Your Plan navigation button",
+        "selector": "button[data-vm-nav=\"your-plan\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Workspace container",
+        "selector": "div#workspace-container",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "VestMonitor pulse iframe",
+        "selector": "iframe#frame-pulse",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Footer resources landmark",
+        "selector": "footer#resources",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      }
+    ],
+    "watchedContainer": "body",
+    "interactions": []
+  },
+  {
+    "id": "vest-call",
+    "name": "VestCall",
+    "description": "Stock Intel and market intelligence analysis view",
+    "url": "https://vestmind.in/stock-intel",
+    "requiresAuth": false,
+    "elements": [
+      {
+        "name": "Public top header",
+        "selector": "header.primary-menu--public",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main navigation",
+        "selector": "nav#primary-navigation",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Stock Intel menu link",
+        "selector": "header a[href=\"/stock-intel\"]",
+        "check": "attached",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Login navigation button",
+        "selector": "header.primary-menu a:has-text(\"Login here\"), header.primary-menu button:has-text(\"Login here\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main content landmark",
+        "selector": "main",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Hero section",
+        "selector": "section#si-hero",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Hero banner copy container",
+        "selector": "div.si-hero-copy",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Hero lede description",
+        "selector": "p.si-hero-lede",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Search form",
+        "selector": "form#si-search-form",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Stock search input",
+        "selector": "input#si-query",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Analyse submit button",
+        "selector": "button#si-search-submit",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Search suggestions container",
+        "selector": "div#si-suggestions",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Stock suggestion buttons",
+        "selector": "div#si-suggestions button",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Decision preview panels",
+        "selector": "div.pb-phone__panel",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Floating hero note card",
+        "selector": "div.si-hero-note",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Stock preview section",
+        "selector": "section#si-preview",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Analysis feature article cards",
+        "selector": "section#si-preview article",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Plan CTA banner container",
+        "selector": "plan-cta#si-footer-plan-cta",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Plan CTA title",
+        "selector": "h2#si-footer-plan-cta-title",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "About VestCall section",
+        "selector": "section#about-vestcall",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Analysis steps container",
+        "selector": "section.vxp-steps-wrap",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "VestCall FAQ section",
+        "selector": "section#vestcall-questions",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "More questions navigation",
+        "selector": "nav[aria-label=\"More about VestCall\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Footer resources landmark",
+        "selector": "footer#resources",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      }
+    ],
+    "watchedContainer": "body",
+    "interactions": [
+      {
+        "name": "Type stock search into combobox",
+        "action": "type",
+        "selector": "role=combobox[name=\"Search a company or ticker\"]",
+        "value": "Indian oil",
+        "waitMs": 400
+      },
+      {
+        "name": "Select Indian Oil from dropdown",
+        "action": "click",
+        "selector": "role=option[name*=\"INDIAN OIL\"]",
+        "waitMs": 1500
+      },
+      {
+        "name": "Expand boundaries explanation",
+        "action": "click",
+        "selector": "button:has-text(\"How every one of these\")",
+        "waitMs": 500
+      },
+      {
+        "name": "Toggle coverage notes",
+        "action": "click",
+        "selector": "button:has-text(\"Coverage notes\")",
+        "waitMs": 500
+      }
+    ]
+  },
+  {
+    "id": "vest-folio",
+    "name": "VestFolio",
+    "description": "Portfolio Analysis and risk diagnostics view",
+    "url": "https://vestmind.in/portfolio-analysis#overview",
+    "requiresAuth": false,
+    "elements": [
+      {
+        "name": "Public top header",
+        "selector": "header.primary-menu--public",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main navigation",
+        "selector": "nav#primary-navigation",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Portfolio Analysis menu link",
+        "selector": "header a[href*=\"/portfolio-analysis\"]",
+        "check": "attached",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Login navigation button",
+        "selector": "header.primary-menu a:has-text(\"Login here\"), header.primary-menu button:has-text(\"Login here\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main content landmark",
+        "selector": "main",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Connect portfolio section",
+        "selector": "section#pa-connect",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Connect hero banner",
+        "selector": "div.pa-connect-hero",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Hero lede description",
+        "selector": "p.pa-hero-lede",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Hero brokers bar",
+        "selector": "div.pa-hero-brokers",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Broker quick buttons",
+        "selector": "div.pa-hero-brokers button",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Allocation preview phone panel",
+        "selector": "div.pb-phone__panel",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Floating hero note card",
+        "selector": "div.pa-hero-note",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Portfolio sources container",
+        "selector": "div#pa-sources",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Connect Zerodha button",
+        "selector": "button:has-text(\"Connect Zerodha\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Connect Angel One button",
+        "selector": "button:has-text(\"Connect Angel One\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Connect Groww button",
+        "selector": "button:has-text(\"Connect Groww\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Upload CAS button",
+        "selector": "button:has-text(\"Upload CAS\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Read-only security reassurance card",
+        "selector": "div#pa-reassurance",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Privacy policy note",
+        "selector": "span#pa-privacy-note",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Feature diagnosis cards",
+        "selector": "div.pa-preview article",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Plan CTA banner container",
+        "selector": "plan-cta#pa-footer-plan-cta",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "About VestFolio section",
+        "selector": "section#about-vestfolio",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Portfolio analysis steps container",
+        "selector": "section.vxp-steps-wrap",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "VestFolio FAQ section",
+        "selector": "section#vestfolio-questions",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "More questions navigation",
+        "selector": "nav[aria-label=\"More about VestFolio\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Upload statement button",
+        "selector": "button:has-text(\"Upload statement\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Footer resources landmark",
+        "selector": "footer#resources",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      }
+    ],
+    "watchedContainer": "body",
+    "interactions": []
+  },
+  {
+    "id": "vest-fire",
+    "name": "VestFire",
+    "description": "FIRE Number financial independence calculator view",
+    "url": "https://vestmind.in/fire-number",
+    "requiresAuth": false,
+    "elements": [
+      {
+        "name": "Public top header",
+        "selector": "header.primary-menu--public",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main navigation",
+        "selector": "nav#primary-navigation",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "FIRE Calculator menu link",
+        "selector": "header a[href=\"/fire-number\"]",
+        "check": "attached",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Login navigation button",
+        "selector": "header.primary-menu a:has-text(\"Login here\"), header.primary-menu button:has-text(\"Login here\")",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Main content landmark",
+        "selector": "main.vf-main",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Hero banner section",
+        "selector": "section.vf-hero",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Hero banner copy container",
+        "selector": "div.vf-hero-copy",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Interactive preview phone panels",
+        "selector": "div.pb-phone__panel",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Floating hero note card",
+        "selector": "div.vf-hero-note",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "How this works step navigation",
+        "selector": "nav[aria-label=\"How this works\"]",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Calculator section",
+        "selector": "section#calculator",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Quick estimate form",
+        "selector": "form#vf-quick-form",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Form card lede instructions",
+        "selector": "p.vf-card-lede",
+        "check": "visible",
+        "multiple": true,
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Current age input",
+        "selector": "input#vf-age",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Desired FIRE age input",
+        "selector": "input#vf-fire-age",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Monthly spending input",
+        "selector": "input#vf-spend",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Current investments input",
+        "selector": "input#vf-invested",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Calculate FIRE button",
+        "selector": "button#vf-quick-submit",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Result card container",
+        "selector": "div#vf-result",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Empty result state placeholder",
+        "selector": "div#vf-result-empty",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Calculation methodology section",
+        "selector": "section#methodology",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Calculation breakdown table",
+        "selector": "table.vf-table",
+        "check": "attached",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Frequently asked questions heading",
+        "selector": "h2#faq",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Plan CTA banner container",
+        "selector": "plan-cta#vf-footer-plan-cta",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Footer resources landmark",
+        "selector": "footer#resources",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      }
+    ],
+    "watchedContainer": "body",
+    "interactions": [
+      {
+        "name": "Enter current age",
+        "action": "type",
+        "selector": "input#vf-age",
+        "value": "30",
+        "waitMs": 200
+      },
+      {
+        "name": "Enter desired FIRE age",
+        "action": "type",
+        "selector": "input#vf-fire-age",
+        "value": "50",
+        "waitMs": 200
+      },
+      {
+        "name": "Enter monthly spending",
+        "action": "type",
+        "selector": "input#vf-spend",
+        "value": "50000",
+        "waitMs": 200
+      },
+      {
+        "name": "Click Calculate button",
+        "action": "click",
+        "selector": "button#vf-quick-submit",
+        "waitMs": 500
+      }
+    ]
+  },
+  {
+    "id": "vest-home",
+    "name": "VestMind Home",
+    "description": "Public VestMind landing page and intelligence platform overview",
+    "url": "https://vestmind.in/",
+    "requiresAuth": false,
+    "elements": [
+      {
+        "name": "Public top navigation header",
+        "selector": "header.primary-menu",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Primary navigation bar",
+        "selector": "nav#primary-navigation",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Login get started button",
+        "selector": "button.get-started",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Institutions inquiry button",
+        "selector": "button.for-institutions",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Ask investments chat query input",
+        "selector": "input#advance-chat-input",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Advance chat send button",
+        "selector": "button.advance-chat-send",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "VestMind Lens section",
+        "selector": "section#vestmind-lens",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Lens tab: News story",
+        "selector": "button#lens-source-news",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Lens tab: Results filing",
+        "selector": "button#lens-source-results",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Lens tab: Chart",
+        "selector": "button#lens-source-chart",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Lens tab: Video",
+        "selector": "button#lens-source-video",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "VestMind explained section",
+        "selector": "section#vestmind-explained",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      },
+      {
+        "name": "Newsletter subscription email input",
+        "selector": "input#newsletter-email",
+        "check": "visible",
+        "optional": false,
+        "expectText": false
+      },
+      {
+        "name": "Footer resources landmark",
+        "selector": "footer#resources",
+        "check": "visible",
+        "optional": false,
+        "expectText": true
+      }
+    ],
+    "watchedContainer": "body",
+    "interactions": [
+      {
+        "name": "Click Lens results filing tab",
+        "action": "click",
+        "selector": "button#lens-source-results",
+        "waitMs": 300
+      },
+      {
+        "name": "Click Lens news tab",
+        "action": "click",
+        "selector": "button#lens-source-news",
+        "waitMs": 300
+      },
+      {
+        "name": "Type into advance chat search input",
+        "action": "type",
+        "selector": "input#advance-chat-input",
+        "value": "Nifty 50 overview",
+        "waitMs": 300
+      }
+    ]
+  }
+]

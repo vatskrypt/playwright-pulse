@@ -1,0 +1,58 @@
+import { defineConfig, devices } from '@playwright/test';
+import { getSettings } from './src/config.ts';
+
+const settings = getSettings();
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: false,
+  workers: 1,
+  timeout: settings.timeouts.testTimeoutMs || 60000,
+  expect: {
+    timeout: settings.timeouts.defaultElementMs || 10000,
+  },
+  reporter: [
+    ['list'],
+  ],
+  use: {
+    headless: process.env.HEADED === '1' ? false : undefined,
+    viewport: settings.viewport,
+    actionTimeout: 10000,
+    navigationTimeout: settings.timeouts.navigationMs || 30000,
+    trace: 'off',
+    video: 'off',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: settings.viewport,
+      },
+    },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        viewport: settings.viewport,
+      },
+    },
+    {
+      name: 'webkit',
+      use: {
+        ...devices['Desktop Safari'],
+        viewport: settings.viewport,
+      },
+    },
+    {
+      name: 'chromium-unthrottled',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: settings.viewport,
+      },
+      // Restricted exclusively to performance specs as a clean control group
+      testMatch: [/.*performance\.spec\.ts/],
+    },
+  ],
+});

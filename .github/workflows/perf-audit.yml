@@ -1,0 +1,148 @@
+name: Playwright Performance & Accessibility Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      page:
+        description: 'Target page ID (leave empty for all pages, e.g. vest-call, vest-home)'
+        required: false
+        default: ''
+      runs:
+        description: 'Performance runs per browser'
+        required: false
+        default: '5'
+      project:
+        description: 'Browser project (all, chromium, chromium-unthrottled, firefox, webkit)'
+        required: false
+        default: 'chromium'
+  schedule:
+    # Daily run at 02:00 UTC (07:30 IST)
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  audit-and-build-dashboard:
+    name: Run Playwright Suite & Emit Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 1. Install playwright-perf & Playwright browsers
+      - name: Install playwright-perf dependencies
+        working-directory: playwright-perf
+        # --force allows npm to handle win32-only optional bindings on ubuntu-latest
+        run: npm install --force --no-audit --no-fund
+
+      - name: Install Playwright browsers & system deps
+        working-directory: playwright-perf
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      # 2. Optional VestMind Auth for vest-studio / vest-monitor
+      - name: Build VestMind auth state (if VEST_TOKEN secret is configured)
+        if: ${{ secrets.VEST_TOKEN != '' }}
+        working-directory: playwright-perf
+        env:
+          VEST_TOKEN: ${{ secrets.VEST_TOKEN }}
+        run: npm run auth:build
+
+      # 3. Execute Playwright Monitoring Stages
+      - name: Probe browser capabilities
+        working-directory: playwright-perf
+        run: |
+          PROJECT_ARG=""
+          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
+            PROJECT_ARG="--project=${{ inputs.project }}"
+          fi
+          npx playwright test tests/capabilities.spec.ts $PROJECT_ARG || true
+
+      - name: Run Element Baseline checks
+        working-directory: playwright-perf
+        env:
+          PAGE: ${{ inputs.page }}
+        run: |
+          PROJECT_ARG=""
+          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
+            PROJECT_ARG="--project=${{ inputs.project }}"
+          fi
+          npx playwright test tests/elements $PROJECT_ARG || true
+
+      - name: Run Web Performance & CWV Benchmarks
+        working-directory: playwright-perf
+        env:
+          PAGE: ${{ inputs.page }}
+          RUNS: ${{ inputs.runs || '5' }}
+        run: |
+          PROJECT_ARG=""
+          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
+            PROJECT_ARG="--project=${{ inputs.project }}"
+          fi
+          npx playwright test tests/performance.spec.ts $PROJECT_ARG || true
+
+      - name: Run Accessibility Audits
+        working-directory: playwright-perf
+        env:
+          PAGE: ${{ inputs.page }}
+        run: |
+          PROJECT_ARG=""
+          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
+            PROJECT_ARG="--project=${{ inputs.project }}"
+          fi
+          npx playwright test tests/accessibility.spec.ts $PROJECT_ARG || true
+
+      # 4. Aggregate JSON & Render Reports
+      - name: Aggregate results and emit dashboard contract
+        working-directory: playwright-perf
+        run: |
+          npm run emit-dashboard
+          npm run report
+
+      - name: Upload summary reports & raw results
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-audit-reports
+          path: |
+            playwright-perf/reports/summary.html
+            playwright-perf/reports/summary.md
+            playwright-perf/reports/aggregated.json
+            playwright-perf/reports/dashboard/
+
+      # 5. Build static frontend bundle (with bundled /data fallback)
+      - name: Install & Build playwright-pulse static bundle
+        working-directory: playwright-pulse
+        env:
+          VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
+          VITE_DATA_BASE_URL: ${{ vars.VITE_DATA_BASE_URL || '' }}
+        run: |
+          npm install --force --no-audit --no-fund
+          npm run sync-data
+          npm run build
+
+      - name: Upload playwright-pulse dist artifact (ready for Vercel / Netlify / Pages)
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-pulse-dist
+          path: playwright-pulse/dist/
+
+      # 6. Publish reports/dashboard/*.json to orphan "dashboard-data" branch (for live VITE_DATA_BASE_URL fetches)
+      - name: Publish dashboard JSON to dashboard-data branch
+        run: |
+          TMP_REPO=$(mktemp -d)
+          cp -r playwright-perf/reports/dashboard/* "$TMP_REPO/"
+          cd "$TMP_REPO"
+          git init -b dashboard-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(metrics): update dashboard data [skip ci]"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin dashboard-data
