@@ -81,12 +81,16 @@ jobs:
 
       # 3. Optional VestMind Auth for vest-studio / vest-monitor
       - name: Build VestMind auth state (if VEST_TOKEN secret is configured)
-        if: ${{ secrets.VEST_TOKEN != '' }}
         working-directory: playwright-perf
         env:
           VEST_TOKEN: ${{ secrets.VEST_TOKEN }}
           VEST_USER: ${{ secrets.VEST_USER }}
-        run: npm run auth:build
+        run: |
+          if [ -n "$VEST_TOKEN" ]; then
+            npm run auth:build
+          else
+            echo "VEST_TOKEN secret not set; skipping auth state generation (auth pages will skip)."
+          fi
 
       # 4. Execute Playwright Monitoring Stages (failures are recorded in results rather than aborting reporting)
       - name: Probe browser capabilities
@@ -210,6 +214,11 @@ jobs:
 
       # 9. Optional: Trigger Render Deploy Hook explicitly (if Auto-Deploy is disabled in Render)
       - name: Trigger Render Deploy Hook (optional)
-        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          else
+            echo "RENDER_DEPLOY_HOOK_URL not set; Render will auto-deploy from render-deploy branch."
+          fi
