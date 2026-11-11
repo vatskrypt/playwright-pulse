@@ -83,14 +83,23 @@ jobs:
         run: |
           PROJECT="${{ inputs.project }}"
           if [ "$PROJECT" = "chromium" ] || [ "$PROJECT" = "chromium-unthrottled" ]; then
-            npx playwright install --with-deps chromium
+            TARGET="chromium"
           elif [ "$PROJECT" = "firefox" ]; then
-            npx playwright install --with-deps firefox
+            TARGET="firefox"
           elif [ "$PROJECT" = "webkit" ]; then
-            npx playwright install --with-deps webkit
+            TARGET="webkit"
           else
-            npx playwright install --with-deps chromium firefox webkit
+            TARGET="chromium firefox webkit"
           fi
+          echo "Installing browser binary: $TARGET"
+          npx playwright install $TARGET
+          echo "Installing system dependencies with retry..."
+          for i in 1 2 3; do
+            npx playwright install-deps $TARGET && break || {
+              echo "Apt dependency install attempt $i failed. Retrying in 10s..."
+              sleep 10
+            }
+          done
 
       # 3. Optional VestMind Auth for vest-studio / vest-monitor
       - name: Build VestMind auth state (if VEST_TOKEN secret is configured)
