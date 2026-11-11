@@ -7,6 +7,15 @@ on:
         description: "Target page ID (leave empty for all pages, e.g. vest-call, vest-home)"
         required: false
         default: ""
+      mode:
+        description: "Page Mode (public, auth, or all)"
+        required: false
+        type: choice
+        default: "all"
+        options:
+          - all
+          - public
+          - auth
       runs:
         description: "Performance runs per browser"
         required: false
@@ -23,8 +32,8 @@ on:
           - firefox
           - webkit
   schedule:
-    # Daily run at 02:00 UTC (07:30 IST)
-    - cron: "0 2 * * *"
+    # Run once every 3 days at 02:00 UTC (07:30 IST)
+    - cron: "0 2 */3 * *"
 
 permissions:
   contents: write
@@ -112,6 +121,7 @@ jobs:
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
+          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
         run: |
           PROJECT_ARG=""
           if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
@@ -123,6 +133,7 @@ jobs:
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
+          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
           RUNS: ${{ inputs.runs || '5' }}
         run: |
           PROJECT_ARG=""
@@ -136,6 +147,7 @@ jobs:
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
+          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
         run: |
           PROJECT_ARG=""
           if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
@@ -145,12 +157,14 @@ jobs:
 
       # 5. Aggregate JSON & Render Reports
       - name: Aggregate results and emit dashboard contract
+        if: always()
         working-directory: playwright-perf
         run: |
           npm run emit-dashboard
           npm run report
 
       - name: Upload summary reports & dashboard JSON
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: perf-audit-reports
@@ -159,9 +173,11 @@ jobs:
             playwright-perf/reports/summary.md
             playwright-perf/reports/aggregated.json
             playwright-perf/reports/dashboard/
+            playwright-perf/test-results/
 
       # 6. Sync /data/, upload to Supabase (primary DB), and build playwright-pulse static bundle
       - name: Install, Sync, Upload to Supabase & Build playwright-pulse static bundle
+        if: always()
         working-directory: playwright-pulse
         env:
           VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
@@ -225,6 +241,7 @@ jobs:
 
       # 9. Persist raw JSON results to "dashboard-data" branch for future trend deltas
       - name: Persist raw history to dashboard-data branch
+        continue-on-error: true
         run: |
           TMP_REPO=$(mktemp -d)
           REMOTE_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
