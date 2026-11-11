@@ -22,6 +22,8 @@ import {
   Copy,
   MapPin,
   FolderTree,
+  Zap,
+  Eye,
 } from 'lucide-react';
 import { stopDiscoverWatch } from '../data/testRunnerClient';
 
@@ -240,6 +242,9 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   const [viewerMode, setViewerMode] = useState<'public' | 'auth'>(activeMode);
   const [compareMode, setCompareMode] = useState<boolean>(false);
   const [watchMinutes, setWatchMinutes] = useState<number>(2);
+  const [scanType, setScanType] = useState<'watch' | 'quick'>('watch');
+  const [scanTypeDropdownOpen, setScanTypeDropdownOpen] = useState<boolean>(false);
+  const scanDropdownRef = useRef<HTMLDivElement | null>(null);
   const [stoppingWatch, setStoppingWatch] = useState<boolean>(false);
   const prevRunningRef = useRef<boolean>(isTestRunning);
   const [loading, setLoading] = useState<boolean>(false);
@@ -355,6 +360,24 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
       setFilterVariantOnly('all');
     }
   }, [compareMode, selectedPageId, effectiveMode]);
+
+  // Close scan dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        scanDropdownRef.current &&
+        !scanDropdownRef.current.contains(e.target as Node)
+      ) {
+        setScanTypeDropdownOpen(false);
+      }
+    };
+    if (scanTypeDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [scanTypeDropdownOpen]);
 
   const fetchDiscoveryData = useCallback(async (pageId: string, mode?: 'public' | 'auth') => {
     if (isStaticHost) {
@@ -699,9 +722,9 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
             </p>
           </div>
 
-          {/* Quick Actions (Run Scan / Interactive Watch / Check Elements) */}
+          {/* Quick Actions (Run Scan Split-Button / Check Elements) */}
           <div className="flex items-center gap-2 flex-wrap">
-            {isWatchRunning && (
+            {isWatchRunning ? (
               <button
                 type="button"
                 disabled={stoppingWatch}
@@ -713,7 +736,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                     setStoppingWatch(false);
                   }
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-colors shadow-xs animate-pulse"
                 title="Gracefully end watch session and save all captured elements"
               >
                 {stoppingWatch ? (
@@ -723,49 +746,136 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                 )}
                 <span>{stoppingWatch ? 'Saving Scan...' : 'Stop & Save Scan'}</span>
               </button>
-            )}
-
-            {onRunInteractiveWatch && (
-              <div className="inline-flex items-center rounded-lg overflow-hidden border border-teal-500/40 shadow-xs">
-                <button
-                  type="button"
-                  disabled={isTestRunning}
-                  onClick={() =>
-                    onRunInteractiveWatch(selectedPageId, effectiveMode, watchMinutes)
-                  }
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50 transition-colors"
-                  title="Open visible browser and poll every 0.5s up to chosen minutes; stop anytime to save"
+            ) : (
+              (onRunInteractiveWatch || onRunScan) && (
+                <div
+                  ref={scanDropdownRef}
+                  className="relative inline-flex items-center rounded-lg shadow-xs"
                 >
-                  <Compass className="w-3.5 h-3.5" />
-                  <span>Interactive Watch ({watchMinutes}m)</span>
-                </button>
-                <select
-                  aria-label="Interactive watch max minutes"
-                  disabled={isTestRunning}
-                  value={watchMinutes}
-                  onChange={(e) => setWatchMinutes(Number(e.target.value))}
-                  className="px-2 py-1.5 text-xs font-mono font-semibold bg-teal-700 hover:bg-teal-800 text-teal-50 border-l border-teal-500/50 focus:outline-none disabled:opacity-50 cursor-pointer"
-                  title="Max watch duration (1–10 minutes)"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => (
-                    <option key={m} value={m}>
-                      {m}m
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+                  {/* Left: Main Action Button */}
+                  <button
+                    type="button"
+                    data-testid="main-scan-btn"
+                    disabled={isTestRunning}
+                    onClick={() => {
+                      if (scanType === 'watch' && onRunInteractiveWatch) {
+                        onRunInteractiveWatch(selectedPageId, effectiveMode, watchMinutes);
+                      } else if (onRunScan) {
+                        onRunScan(selectedPageId, effectiveMode);
+                      }
+                    }}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-l-lg text-white disabled:opacity-50 transition-colors ${
+                      scanType === 'watch'
+                        ? 'bg-teal-600 hover:bg-teal-700'
+                        : 'bg-slate-700 hover:bg-slate-800'
+                    }`}
+                    title={
+                      scanType === 'watch'
+                        ? `Open visible browser & poll every 0.5s up to ${watchMinutes}m (headed)`
+                        : `Automated 15s mutation observer scan (headless)`
+                    }
+                  >
+                    {scanType === 'watch' ? (
+                      <Eye className="w-3.5 h-3.5" />
+                    ) : (
+                      <Zap className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {scanType === 'watch'
+                        ? `Interactive Watch (${watchMinutes}m)`
+                        : `Quick Scan (${effectiveMode === 'auth' ? 'Auth' : 'Public'})`}
+                    </span>
+                  </button>
 
-            {onRunScan && (
-              <button
-                type="button"
-                disabled={isTestRunning}
-                onClick={() => onRunScan(selectedPageId, effectiveMode)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-700 hover:bg-slate-800 text-white disabled:opacity-50 transition-colors shadow-xs"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Run {effectiveMode === 'auth' ? 'Auth' : 'Public'} DOM Scan</span>
-              </button>
+                  {/* Duration Selector when Interactive Watch is selected */}
+                  {scanType === 'watch' && onRunInteractiveWatch && (
+                    <select
+                      aria-label="Interactive watch max minutes"
+                      disabled={isTestRunning}
+                      value={watchMinutes}
+                      onChange={(e) => setWatchMinutes(Number(e.target.value))}
+                      className="px-1.5 py-1.5 text-xs font-mono font-semibold bg-teal-700 hover:bg-teal-800 text-teal-50 border-l border-teal-500/50 focus:outline-none disabled:opacity-50 cursor-pointer"
+                      title="Max watch duration (1–10 minutes)"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => (
+                        <option key={m} value={m}>
+                          {m}m
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  {/* Right: Dropdown Toggle to switch between Quick Scan & Interactive Watch */}
+                  <button
+                    type="button"
+                    disabled={isTestRunning}
+                    onClick={() => setScanTypeDropdownOpen((prev) => !prev)}
+                    className={`px-2 py-1.5 text-xs font-semibold rounded-r-lg border-l text-white disabled:opacity-50 transition-colors ${
+                      scanType === 'watch'
+                        ? 'bg-teal-700 hover:bg-teal-800 border-teal-500/50'
+                        : 'bg-slate-800 hover:bg-slate-900 border-slate-600'
+                    }`}
+                    title="Choose scan mode: Interactive Watch or Quick Scan"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+
+                  {/* Mode Dropdown Menu */}
+                  {scanTypeDropdownOpen && (
+                    <div
+                      data-testid="scan-mode-menu"
+                      className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden text-xs"
+                    >
+                      <div className="p-2 border-b border-slate-100 dark:border-slate-800 font-mono text-[10px] uppercase text-slate-400">
+                        Scan Mode
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="opt-watch-scan"
+                        onClick={() => {
+                          setScanType('watch');
+                          setScanTypeDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors ${
+                          scanType === 'watch'
+                            ? 'bg-teal-50/70 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 font-semibold'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <Eye className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="font-medium">Interactive Watch</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
+                            Headed browser, polls DOM every 0.5s for up to 10m. Stop anytime to save.
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="opt-quick-scan"
+                        onClick={() => {
+                          setScanType('quick');
+                          setScanTypeDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors ${
+                          scanType === 'quick'
+                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <Zap className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="font-medium">Quick Scan</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
+                            Automated 15s mutation observer scan (headless background).
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )
             )}
 
             {onRunElements && (
