@@ -1,43 +1,64 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-11T09:26:40.177Z",
-  "batchId": "batch-2026-11-11T09-26-40-177Z",
+  "generatedAt": "2026-11-11T13:49:52.736Z",
+  "batchId": "batch-2026-11-11T13-49-52-736Z",
   "pages": [
     {
       "id": "vest-studio",
       "name": "VestStudio",
       "url": "https://vestmind.in/portfolio-studio",
-      "requiresAuth": true
+      "requiresAuth": true,
+      "supportedModes": [
+        "auth"
+      ]
     },
     {
       "id": "vest-monitor",
       "name": "VestMonitor",
       "url": "https://vestmind.in/portfolio-monitor",
-      "requiresAuth": true
+      "requiresAuth": true,
+      "supportedModes": [
+        "auth"
+      ]
     },
     {
       "id": "vest-call",
       "name": "VestCall",
       "url": "https://vestmind.in/stock-intel",
-      "requiresAuth": false
+      "requiresAuth": false,
+      "supportedModes": [
+        "public",
+        "auth"
+      ]
     },
     {
       "id": "vest-folio",
       "name": "VestFolio",
       "url": "https://vestmind.in/portfolio-analysis#overview",
-      "requiresAuth": false
+      "requiresAuth": false,
+      "supportedModes": [
+        "public",
+        "auth"
+      ]
     },
     {
       "id": "vest-fire",
       "name": "VestFire",
       "url": "https://vestmind.in/fire-number",
-      "requiresAuth": false
+      "requiresAuth": false,
+      "supportedModes": [
+        "public",
+        "auth"
+      ]
     },
     {
       "id": "vest-home",
       "name": "VestMind Home",
       "url": "https://vestmind.in/",
-      "requiresAuth": false
+      "requiresAuth": false,
+      "supportedModes": [
+        "public"
+      ]
     }
   ],
   "browsers": [
@@ -48,6 +69,24 @@
   ],
   "runsPerPage": 5,
   "notes": [
+    "vest-studio (auth): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-studio (auth): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-monitor (auth): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-monitor (auth): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-call (public): no performance runs recorded on chromium, firefox, webkit",
+    "vest-call (public): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-call (auth): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-call (auth): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-folio (public): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-folio (public): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-folio (auth): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-folio (auth): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-fire (public): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-fire (public): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-fire (auth): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-fire (auth): no accessibility audit recorded on chromium, firefox, webkit",
+    "vest-home (public): no performance runs recorded on chromium, chromium-unthrottled, firefox, webkit",
+    "vest-home (public): no accessibility audit recorded on chromium, firefox, webkit",
     "chromium-unthrottled runs performance benchmarks only (control group for fair comparison with firefox/webkit); element and accessibility specs run on chromium, firefox, webkit."
   ]
 }
