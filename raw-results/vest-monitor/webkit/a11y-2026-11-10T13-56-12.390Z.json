@@ -113,8 +113,33 @@
         "firefox",
         "webkit"
       ],
-      "hasDiscrepancies": false,
-      "rules": []
+      "hasDiscrepancies": true,
+      "rules": [
+        {
+          "ruleId": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "presentInBrowsers": [
+            "firefox"
+          ],
+          "missingInBrowsers": [
+            "chromium",
+            "webkit"
+          ]
+        },
+        {
+          "ruleId": "list",
+          "impact": "serious",
+          "description": "Ensure that lists are structured correctly",
+          "presentInBrowsers": [
+            "firefox"
+          ],
+          "missingInBrowsers": [
+            "chromium",
+            "webkit"
+          ]
+        }
+      ]
     }
   }
 }
