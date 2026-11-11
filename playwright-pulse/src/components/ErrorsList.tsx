@@ -12,6 +12,10 @@ import {
   ShieldAlert,
   Bug,
   Square,
+  Image,
+  ExternalLink,
+  X,
+  Maximize2,
 } from 'lucide-react';
 import { PlaywrightErrorItem, BrowserType, ErrorSeverity } from '../types/playwright';
 
@@ -43,6 +47,7 @@ export const ErrorsList: React.FC<ErrorsListProps> = ({
   const [selectedBrowser, setSelectedBrowser] = useState<BrowserType | 'all'>('all');
   const [expandedStackId, setExpandedStackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
 
   // Grouping counts per INTEGRATION.md:
   // "ErrorsList: runtime.errors, accessibility.violations, elements.missing; group by type; show browser"
@@ -307,6 +312,12 @@ export const ErrorsList: React.FC<ErrorsListProps> = ({
                           count: {err.occurrenceCount}
                         </span>
                       )}
+                      {err.screenshotUrl && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded border bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800">
+                          <Image className="w-3 h-3" />
+                          <span>Failure Screenshot</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="text-xs font-mono text-slate-400 dark:text-slate-500">
@@ -331,11 +342,77 @@ export const ErrorsList: React.FC<ErrorsListProps> = ({
 
                   {/* Selectors / WCAG Tags (for a11y) or Missing Locator */}
                   {err.locator && (
-                    <div className="p-2.5 bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-mono overflow-x-auto mb-3">
-                      <div className="text-slate-500 text-[11px] mb-0.5">
-                        {err.category === 'element' ? 'Missing Element Name:' : 'Target Selector(s):'}
+                    <div className="p-2.5 bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-mono overflow-x-auto mb-3 space-y-1.5">
+                      <div>
+                        <div className="text-slate-500 text-[11px] mb-0.5">
+                          {err.category === 'element' ? 'Missing Element Name:' : 'Target Selector(s):'}
+                        </div>
+                        <div className="text-rose-600 dark:text-rose-400 font-semibold">{err.locator}</div>
                       </div>
-                      <div className="text-rose-600 dark:text-rose-400 font-semibold">{err.locator}</div>
+                      {err.targetSelector && (
+                        <div className="pt-1.5 border-t border-slate-200/70 dark:border-slate-800/80">
+                          <div className="text-slate-500 text-[11px] mb-0.5">
+                            Failed Selector in config/pages.json:
+                          </div>
+                          <code className="text-amber-700 dark:text-amber-300 break-all">
+                            {err.targetSelector}
+                          </code>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Failure Screenshot Preview */}
+                  {err.screenshotUrl && (
+                    <div
+                      data-testid="error-failure-screenshot"
+                      className="mb-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 overflow-hidden"
+                    >
+                      <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs font-mono">
+                        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-semibold">
+                          <Image className="w-3.5 h-3.5 text-rose-500" />
+                          <span>Playwright Failure Screenshot ({err.browser})</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxImage({
+                                url: err.screenshotUrl!,
+                                title: `${err.testTitle} (${err.browser})`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 text-[11px] transition-colors"
+                          >
+                            <Maximize2 className="w-3 h-3" />
+                            <span>Expand</span>
+                          </button>
+                          <a
+                            href={err.screenshotUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:underline text-[11px]"
+                          >
+                            <span>Open PNG</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+                      <div
+                        onClick={() =>
+                          setLightboxImage({
+                            url: err.screenshotUrl!,
+                            title: `${err.testTitle} (${err.browser})`,
+                          })
+                        }
+                        className="p-2 bg-slate-900/5 dark:bg-slate-950 cursor-zoom-in flex justify-center"
+                      >
+                        <img
+                          src={err.screenshotUrl}
+                          alt={`Failure screenshot for ${err.testTitle}`}
+                          className="max-h-64 w-auto rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs object-contain"
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -411,6 +488,51 @@ export const ErrorsList: React.FC<ErrorsListProps> = ({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Fullscreen Screenshot Lightbox Modal */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+          >
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 truncate">
+                <Image className="w-4 h-4 text-rose-500 shrink-0" />
+                <span className="truncate">{lightboxImage.title}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={lightboxImage.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-mono"
+                >
+                  <span>Open Original</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 overflow-auto flex items-center justify-center bg-slate-950">
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.title}
+                className="max-h-[80vh] w-auto rounded border border-slate-800 object-contain"
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

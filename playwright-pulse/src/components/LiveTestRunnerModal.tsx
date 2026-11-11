@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Play,
@@ -12,8 +12,6 @@ import {
   Trash2,
   KeyRound,
   FileText,
-  Flame,
-  Monitor,
   SlidersHorizontal,
   Square,
   AlertOctagon,
@@ -22,11 +20,25 @@ import {
   Copy,
   Check,
   Code2,
+  ChevronDown,
+  ChevronUp,
+  FolderOpen,
+  Download,
+  ArrowDown,
+  Minus,
+  Plus,
+  Clock,
+  AlertTriangle,
+  ExternalLink,
 } from 'lucide-react';
 import {
   TestRunRequest,
   TestRunStatus,
   TestRunnerActionType,
+  fetchResultsCount,
+  getReportFileUrl,
+  openReportFolder,
+  stopDiscoverWatch,
 } from '../data/testRunnerClient';
 import { SaveAuthGuideModal } from './SaveAuthGuideModal';
 
@@ -39,6 +51,7 @@ interface LiveTestRunnerModalProps {
   currentPageId: string;
   currentPageName?: string;
   selectedBrowser: string;
+  defaultMode?: 'public' | 'auth';
   availablePages?: { id: string; name: string }[];
   defaultRuns?: number;
   defaultWarmCache?: boolean;
@@ -47,6 +60,14 @@ interface LiveTestRunnerModalProps {
   onChangeWarmCache?: (warm: boolean) => void;
   onChangeHeaded?: (headed: boolean) => void;
   isStaticHost?: boolean;
+}
+
+interface ActionLastRun {
+  action: TestRunnerActionType;
+  label: string;
+  status: 'passed' | 'failed' | 'running';
+  timestamp: number;
+  durationMs?: number;
 }
 
 const DEFAULT_PAGES = [
@@ -67,6 +88,40 @@ const BROWSER_TARGETS = [
 ];
 
 const PROJECT_DIR = 'C:\\files\\apps\\vestmind-testing-dash\\playwright-perf';
+const LAST_RUNS_STORAGE_KEY = 'vm_runner_last_runs_v1';
+
+const ACTION_DISPLAY_NAMES: Record<TestRunnerActionType, string> = {
+  all: 'Run All Tests',
+  vitals: 'Performance Benchmark',
+  accessibility: 'A11y Audit',
+  elements: 'Element Check',
+  probe: 'Probe Capabilities',
+  page: 'Run All Stages',
+  discover: 'Discover Dynamic DOM',
+  'discover-fast': 'Fast Static Scan',
+  'discover-watch': 'Interactive DOM Watch',
+  'auth-build': 'Build Auth (.env)',
+  'auth-save': 'Save Auth (CDP 9222)',
+  'emit-dashboard': 'Refresh Dashboard Data',
+  'emit-sample': 'Load Mock Demo Data',
+  report: 'Generate HTML/MD Report',
+  'clean-results': 'Clear History / Results',
+  clean: 'Clean All Outputs',
+};
+
+const ALL_PAGES_ACTIONS = new Set<TestRunnerActionType>([
+  'all',
+  'probe',
+  'auth-build',
+  'emit-dashboard',
+  'emit-sample',
+  'report',
+  'clean-results',
+  'clean',
+]);
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900';
 
 /**
  * Builds copyable terminal commands with explicit "cd" into the test suite project directory.
@@ -78,6 +133,7 @@ function buildTerminalCommand(
     pageId: string;
     browser: string;
     runs: number;
+    watchMinutes?: number;
     warmCache: boolean;
     headed: boolean;
     shell: 'powershell' | 'bash';
@@ -88,6 +144,7 @@ function buildTerminalCommand(
   const page = options.pageId;
   const browser = options.browser;
   const runs = options.runs;
+  const watchMins = Math.max(1, Math.min(10, Math.round(options.watchMinutes ?? 2)));
   const warm = options.warmCache;
   const headed = options.headed;
   const isPw = options.shell === 'powershell';
@@ -132,6 +189,10 @@ function buildTerminalCommand(
         const p = page === 'all' ? 'vest-call' : page;
         return `${cdCmd}; npm run discover -- --page ${p} --allow-prod${headed ? ' --headed' : ''}`;
       }
+      case 'discover-watch': {
+        const p = page === 'all' ? 'vest-call' : page;
+        return `${cdCmd}; npm run discover -- --page ${p} --interactive --watch-mins ${watchMins} --allow-prod --headed`;
+      }
       case 'discover-fast': {
         const p = page === 'all' ? 'vest-call' : page;
         return `${cdCmd}; npm run discover -- --page ${p} --no-monitor --allow-prod${headed ? ' --headed' : ''}`;
@@ -153,7 +214,6 @@ function buildTerminalCommand(
         return `${cdCmd}; npm run emit-dashboard`;
     }
   } else {
-    // POSIX Bash / CMD style
     const cdCmd = `cd "${dir}"`;
     switch (action) {
       case 'all':
@@ -188,6 +248,10 @@ function buildTerminalCommand(
         const p = page === 'all' ? 'vest-call' : page;
         return `${cdCmd} && npm run discover -- --page ${p} --allow-prod${headed ? ' --headed' : ''}`;
       }
+      case 'discover-watch': {
+        const p = page === 'all' ? 'vest-call' : page;
+        return `${cdCmd} && npm run discover -- --page ${p} --interactive --watch-mins ${watchMins} --allow-prod --headed`;
+      }
       case 'discover-fast': {
         const p = page === 'all' ? 'vest-call' : page;
         return `${cdCmd} && npm run discover -- --page ${p} --no-monitor --allow-prod${headed ? ' --headed' : ''}`;
@@ -211,9 +275,42 @@ function buildTerminalCommand(
   }
 }
 
+function formatDurationMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '0.0s';
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  const totalSec = ms / 1000;
+  if (totalSec < 60) return `${totalSec.toFixed(1)}s`;
+  const mins = Math.floor(totalSec / 60);
+  const remSec = Math.round(totalSec % 60);
+  return `${mins}m ${remSec}s`;
+}
+
+function formatTimeAgo(ts: number, nowMs: number): string {
+  const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+  if (diffSec < 15) return 'just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d ago`;
+}
+
+function loadSavedRuns(): Record<string, ActionLastRun> {
+  try {
+    const raw = localStorage.getItem(LAST_RUNS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 /**
- * Reusable Hoverable Help Tooltip Component
- * Displays rich explanatory text immediately on hover without clicking or layout shift.
+ * Reusable Hoverable & Focusable Help Tooltip Component.
+ * Uses group/help so opening applies only when this trigger is hovered or focused.
  */
 interface HoverHelpTooltipProps {
   title: string;
@@ -229,21 +326,21 @@ const HoverHelpTooltip: React.FC<HoverHelpTooltipProps> = ({
   iconColor = 'text-sky-500',
 }) => {
   return (
-    <div className="relative group">
-      <div
-        className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-help"
-        aria-label={title}
+    <div className="relative group/help">
+      <button
+        type="button"
+        title="Explain command"
+        aria-label={`Explain command: ${title}`}
+        className={`p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-help ${FOCUS_RING}`}
       >
         <HelpCircle className="w-3.5 h-3.5" />
-      </div>
-      <div className="absolute right-0 top-full mt-1.5 z-50 w-72 sm:w-80 p-3.5 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl text-xs text-slate-300 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity duration-150 space-y-1.5 backdrop-blur-md">
+      </button>
+      <div className="absolute right-0 top-full mt-1.5 z-50 w-72 sm:w-80 p-3.5 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl text-xs text-slate-300 opacity-0 pointer-events-none group-hover/help:opacity-100 group-hover/help:pointer-events-auto group-focus-within/help:opacity-100 group-focus-within/help:pointer-events-auto transition-opacity duration-150 space-y-1.5 backdrop-blur-md">
         <div className="font-bold text-slate-100 flex items-center gap-1.5 pb-1 border-b border-slate-800">
           <HelpCircle className={`w-3.5 h-3.5 ${iconColor}`} />
           <span>{title}</span>
         </div>
-        <p className="leading-relaxed text-[11px] text-slate-300">
-          {description}
-        </p>
+        <p className="leading-relaxed text-[11px] text-slate-300">{description}</p>
         {points && points.length > 0 && (
           <ul className="list-disc list-inside space-y-0.5 text-[10px] text-slate-400">
             {points.map((pt, i) => (
@@ -256,6 +353,57 @@ const HoverHelpTooltip: React.FC<HoverHelpTooltipProps> = ({
   );
 };
 
+interface RowSecondaryActionsProps {
+  actionKey: string;
+  actionLabel: string;
+  tooltipTitle: string;
+  tooltipDescription: string;
+  tooltipPoints?: string[];
+  tooltipColor?: string;
+  copied: boolean;
+  onCopy: () => void;
+}
+
+const RowSecondaryActions: React.FC<RowSecondaryActionsProps> = ({
+  actionLabel,
+  tooltipTitle,
+  tooltipDescription,
+  tooltipPoints,
+  tooltipColor,
+  copied,
+  onCopy,
+}) => (
+  <div
+    className={`flex items-center gap-1 transition-opacity duration-150 ${
+      copied
+        ? 'opacity-100'
+        : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+    }`}
+  >
+    <HoverHelpTooltip
+      title={tooltipTitle}
+      description={tooltipDescription}
+      points={tooltipPoints}
+      iconColor={tooltipColor}
+    />
+    <button
+      type="button"
+      onClick={onCopy}
+      title="Copy command"
+      aria-label={`Copy command: ${actionLabel}`}
+      className={`p-2 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors ${FOCUS_RING}`}
+    >
+      {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  </div>
+);
+
+const LOG_REPORT_PATH_REGEX =
+  /((?:[A-Za-z]:\\[^\s"'<>]+?|(?:reports|test-results|results)[\\/][^\s"'<>]+?)\.(?:json|md|html|png))/gi;
+
+const LOG_PREFIX_REGEX =
+  /^(\[Runner WARN\]|\[Runner ERR\]|\[Runner\]|\[DOM Watch[^\]]*\]|\[DOM Discovery\]|\[STDERR\]|PS>|\$)\s*(.*)$/;
+
 export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   isOpen,
   onClose,
@@ -265,6 +413,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   currentPageId,
   currentPageName = 'Current Page',
   selectedBrowser,
+  defaultMode = 'public',
   availablePages = DEFAULT_PAGES,
   defaultRuns = 5,
   defaultWarmCache = false,
@@ -274,38 +423,91 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   onChangeHeaded,
   isStaticHost = false,
 }) => {
+  const logsContainerRef = useRef<HTMLDivElement | null>(null);
   const logsEndRef = useRef<HTMLDivElement | null>(null);
+  const group1Ref = useRef<HTMLDivElement | null>(null);
+  const group2Ref = useRef<HTMLDivElement | null>(null);
+  const group3Ref = useRef<HTMLDivElement | null>(null);
 
   const [targetPage, setTargetPage] = useState<string>(currentPageId);
   const [targetBrowser, setTargetBrowser] = useState<string>(selectedBrowser || 'chromium');
+  const [targetMode, setTargetMode] = useState<'public' | 'auth'>(defaultMode);
   const [runsCount, setRunsCount] = useState<number>(defaultRuns);
+  const [runsDraft, setRunsDraft] = useState<string>(String(defaultRuns));
+  const [runsValidationMsg, setRunsValidationMsg] = useState<string | null>(null);
   const [warmCache, setWarmCache] = useState<boolean>(defaultWarmCache);
   const [headedMode, setHeadedMode] = useState<boolean>(defaultHeaded);
+  const [watchMinutes, setWatchMinutes] = useState<number>(2);
+  const [stoppingWatch, setStoppingWatch] = useState<boolean>(false);
   const [isAuthGuideOpen, setIsAuthGuideOpen] = useState<boolean>(false);
 
   // Shell dialect for copied commands (default to PowerShell on Windows)
   const [shellType, setShellType] = useState<'powershell' | 'bash'>('powershell');
   // Tracks previewed action command in the terminal banner
   const [previewAction, setPreviewAction] = useState<TestRunnerActionType>('vitals');
-  // Copy state for main terminal header button
+  // Expandable terminal header command bar
+  const [isCmdExpanded, setIsCmdExpanded] = useState<boolean>(false);
+  // Copy states
   const [copiedTerminalCmd, setCopiedTerminalCmd] = useState<boolean>(false);
-  // Copy state for individual action buttons (stores action key)
+  const [copiedLogs, setCopiedLogs] = useState<boolean>(false);
   const [copiedActionKey, setCopiedActionKey] = useState<string | null>(null);
 
+  // Clear History confirmation dialog + existing file count
+  const [confirmClearOpen, setConfirmClearOpen] = useState<boolean>(false);
+  const [resultsCount, setResultsCount] = useState<number>(0);
+
+  // Terminal output state: clear offset & auto-scroll tracking
+  const [clearedLogCount, setClearedLogCount] = useState<number>(0);
+  const [autoScroll, setAutoScroll] = useState<boolean>(true);
+  const [isAtBottom, setIsAtBottom] = useState<boolean>(true);
+
+  // Left-panel section highlight
+  const [activeNavSection, setActiveNavSection] = useState<1 | 2 | 3>(1);
+
+  // Live clock for elapsed duration & "time ago" badges
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  // Last-run status history per action
+  const [lastRuns, setLastRuns] = useState<Record<string, ActionLastRun>>(() => loadSavedRuns());
+
   const isRunning = Boolean(status?.isRunning);
-  const logs = status?.logs || [];
-
-  // Sync defaults when modal opens or selected product/browser changes
-  useEffect(() => {
-    setTargetPage(currentPageId);
-  }, [currentPageId]);
+  const isDiscoverSessionRunning =
+    isRunning && (status?.type === 'discover-watch' || status?.type === 'discover');
+  const rawLogs = status?.logs || [];
 
   useEffect(() => {
-    setTargetBrowser(selectedBrowser || 'chromium');
-  }, [selectedBrowser]);
+    if (!isRunning) {
+      setStoppingWatch(false);
+    }
+  }, [isRunning]);
+
+  // Reset cleared offset if a fresh run replaced logs
+  useEffect(() => {
+    if (rawLogs.length < clearedLogCount) {
+      setClearedLogCount(0);
+    }
+  }, [rawLogs.length, clearedLogCount]);
+
+  useEffect(() => {
+    setClearedLogCount(0);
+  }, [status?.startedAt]);
+
+  const visibleLogs = useMemo(
+    () => rawLogs.slice(clearedLogCount),
+    [rawLogs, clearedLogCount]
+  );
+
+  // Sync defaults whenever modal opens or app selection/global mode changes (unless a run is active)
+  useEffect(() => {
+    if (isOpen && !isRunning) {
+      setTargetPage(currentPageId);
+      setTargetBrowser(selectedBrowser || 'chromium');
+      setTargetMode(defaultMode);
+    }
+  }, [isOpen, isRunning, currentPageId, selectedBrowser, defaultMode]);
 
   useEffect(() => {
     setRunsCount(defaultRuns);
+    setRunsDraft(String(defaultRuns));
   }, [defaultRuns]);
 
   useEffect(() => {
@@ -316,43 +518,140 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     setHeadedMode(defaultHeaded);
   }, [defaultHeaded]);
 
-  // Keep preview action in sync with active runner action if executing
+  // Keep preview action in sync with active runner action
   useEffect(() => {
     if (status?.type) {
       setPreviewAction(status.type);
     }
   }, [status?.type]);
 
+  // Fetch existing result file count on open and after runs finish
   useEffect(() => {
-    if (isOpen) {
-      logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [isOpen, status?.logs]);
-
-  // Keyboard shortcut: Ctrl+C (when no text selected) to abort running tests
-  useEffect(() => {
-    if (!isOpen || !isRunning) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-        const selection = window.getSelection()?.toString();
-        if (!selection) {
-          e.preventDefault();
-          onAbort?.();
-        }
-      }
+    if (!isOpen || isStaticHost) return;
+    let active = true;
+    fetchResultsCount().then((cnt) => {
+      if (active) setResultsCount(cnt);
+    });
+    return () => {
+      active = false;
     };
+  }, [isOpen, isRunning, status?.finishedAt, isStaticHost]);
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isRunning, onAbort]);
+  // Live ticker while modal is open (fast 250ms while running for duration, 15s when idle for "time ago")
+  useEffect(() => {
+    if (!isOpen) return;
+    setNowMs(Date.now());
+    const interval = setInterval(
+      () => setNowMs(Date.now()),
+      isRunning ? 250 : 15000
+    );
+    return () => clearInterval(interval);
+  }, [isOpen, isRunning]);
 
-  if (!isOpen) return null;
+  // Track last-run status history from live status transitions
+  useEffect(() => {
+    if (!status?.type) return;
+    const action = status.type;
+    const startedMs = status.startedAt ? new Date(status.startedAt).getTime() : Date.now();
+    const finishedMs = status.finishedAt ? new Date(status.finishedAt).getTime() : null;
 
-  const handleRunsChange = (val: number) => {
-    const clamped = Math.max(1, Math.min(10, val || 1));
+    setLastRuns((prev) => {
+      const nextStatus: ActionLastRun['status'] = status.isRunning
+        ? 'running'
+        : status.exitCode === 0 && !status.aborted
+        ? 'passed'
+        : 'failed';
+      const ts = finishedMs || startedMs || Date.now();
+      const durationMs =
+        finishedMs && startedMs ? Math.max(0, finishedMs - startedMs) : prev[action]?.durationMs;
+
+      const existing = prev[action];
+      if (
+        existing &&
+        existing.status === nextStatus &&
+        existing.timestamp === ts &&
+        existing.durationMs === durationMs
+      ) {
+        return prev;
+      }
+
+      const updated: Record<string, ActionLastRun> = {
+        ...prev,
+        [action]: {
+          action,
+          label: ACTION_DISPLAY_NAMES[action] || action,
+          status: nextStatus,
+          timestamp: ts,
+          durationMs,
+        },
+      };
+      try {
+        localStorage.setItem(LAST_RUNS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  }, [status?.type, status?.isRunning, status?.finishedAt, status?.exitCode, status?.aborted, status?.startedAt]);
+
+  // Auto-scroll terminal output when enabled
+  useEffect(() => {
+    if (isOpen && autoScroll) {
+      logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      setIsAtBottom(true);
+    }
+  }, [isOpen, visibleLogs.length, autoScroll]);
+
+  const handleLogsScroll = () => {
+    const el = logsContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom <= 36;
+    setIsAtBottom(nearBottom);
+    if (nearBottom && !autoScroll) {
+      setAutoScroll(true);
+    } else if (!nearBottom && autoScroll) {
+      setAutoScroll(false);
+    }
+  };
+
+  const jumpToLatestLogs = () => {
+    setAutoScroll(true);
+    setIsAtBottom(true);
+    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleRunsInput = (raw: string) => {
+    setRunsDraft(raw);
+    if (raw.trim() === '') {
+      setRunsValidationMsg('Enter 1–10');
+      return;
+    }
+    const parsed = Number(raw);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10) {
+      setRunsValidationMsg('Must be 1–10');
+      return;
+    }
+    setRunsValidationMsg(null);
+    setRunsCount(parsed);
+    onChangeRuns?.(parsed);
+  };
+
+  const commitRunsInput = () => {
+    const parsed = Number(runsDraft);
+    const clamped = Number.isFinite(parsed)
+      ? Math.max(1, Math.min(10, Math.round(parsed)))
+      : 1;
     setRunsCount(clamped);
+    setRunsDraft(String(clamped));
+    setRunsValidationMsg(null);
     onChangeRuns?.(clamped);
+  };
+
+  const stepRuns = (delta: number) => {
+    const next = Math.max(1, Math.min(10, runsCount + delta));
+    setRunsCount(next);
+    setRunsDraft(String(next));
+    setRunsValidationMsg(null);
+    onChangeRuns?.(next);
   };
 
   const handleWarmCacheToggle = () => {
@@ -361,19 +660,132 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     onChangeWarmCache?.(next);
   };
 
-  const triggerAction = (type: TestRunnerActionType, overridePage?: string) => {
+  const triggerAction = (
+    type: TestRunnerActionType,
+    overridePage?: string,
+    overrideWatchMinutes?: number
+  ) => {
     setPreviewAction(type);
+    const mins = overrideWatchMinutes ?? watchMinutes;
     onRunTest({
       type,
       pageId: overridePage !== undefined ? overridePage : targetPage,
       browser: targetBrowser,
+      mode: targetMode,
       runs: runsCount,
+      watchMinutes: type === 'discover-watch' ? mins : undefined,
       warmCache,
       headed: headedMode,
     });
   };
 
-  const copyTextToClipboard = async (text: string, actionKey?: string) => {
+  const handleStopAndSaveWatch = async () => {
+    if (stoppingWatch) return;
+    setStoppingWatch(true);
+    try {
+      await stopDiscoverWatch();
+    } catch {
+      setStoppingWatch(false);
+    }
+  };
+
+  const runPreviewedAction = () => {
+    if (isRunning || isAuthGuideOpen || confirmClearOpen) return;
+    if (previewAction === 'clean-results') {
+      setConfirmClearOpen(true);
+      return;
+    }
+    if (previewAction === 'auth-save') {
+      setIsAuthGuideOpen(true);
+      return;
+    }
+    if (
+      previewAction === 'discover' ||
+      previewAction === 'discover-fast' ||
+      previewAction === 'discover-watch'
+    ) {
+      triggerAction(previewAction, targetPage === 'all' ? currentPageId : targetPage);
+      return;
+    }
+    triggerAction(
+      previewAction,
+      ALL_PAGES_ACTIONS.has(previewAction) ? 'all' : undefined
+    );
+  };
+
+  // Global modal keyboard shortcuts: Ctrl+C (abort), Ctrl+Enter (run selected), Escape (close confirm/modal)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (confirmClearOpen) {
+          e.preventDefault();
+          setConfirmClearOpen(false);
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && isRunning) {
+        const selection = window.getSelection()?.toString();
+        if (!selection) {
+          e.preventDefault();
+          onAbort?.();
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runPreviewedAction();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
+  // Compute detected JSON & MD report URLs from logs with sensible fallbacks
+  const { jsonReportUrl, mdReportUrl } = useMemo(() => {
+    let foundJson: string | null = null;
+    let foundMd: string | null = null;
+
+    for (let i = rawLogs.length - 1; i >= 0; i--) {
+      const line = rawLogs[i];
+      const matches = line.match(LOG_REPORT_PATH_REGEX);
+      if (!matches) continue;
+      for (const m of matches) {
+        if (!foundJson && m.toLowerCase().endsWith('.json')) {
+          foundJson = m;
+        }
+        if (!foundMd && m.toLowerCase().endsWith('.md')) {
+          foundMd = m;
+        }
+      }
+      if (foundJson && foundMd) break;
+    }
+
+    return {
+      jsonReportUrl: isStaticHost
+        ? '/data/index.json'
+        : getReportFileUrl(foundJson || 'reports/aggregated.json'),
+      mdReportUrl: getReportFileUrl(foundMd || 'reports/summary.md'),
+    };
+  }, [rawLogs, isStaticHost]);
+
+  // Overall last run for left panel footer
+  const overallLastRun = useMemo(() => {
+    const entries = Object.values(lastRuns);
+    if (entries.length === 0) return null;
+    return entries.sort((a, b) => b.timestamp - a.timestamp)[0];
+  }, [lastRuns]);
+
+  if (!isOpen) return null;
+
+  const copyTextToClipboard = async (
+    text: string,
+    target: 'header' | 'logs' | string
+  ) => {
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
@@ -386,23 +798,46 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
         document.body.removeChild(textarea);
       }
 
-      if (actionKey) {
-        setCopiedActionKey(actionKey);
-        setTimeout(() => setCopiedActionKey(null), 2000);
-      } else {
+      if (target === 'header') {
         setCopiedTerminalCmd(true);
         setTimeout(() => setCopiedTerminalCmd(false), 2000);
+      } else if (target === 'logs') {
+        setCopiedLogs(true);
+        setTimeout(() => setCopiedLogs(false), 2000);
+      } else {
+        setCopiedActionKey(target);
+        setTimeout(() => setCopiedActionKey(null), 2000);
       }
     } catch (err) {
       console.error('Failed to copy to clipboard:', err);
     }
   };
 
-  const getCmdForAction = (action: TestRunnerActionType, overridePage?: string) => {
+  const handleSaveLog = () => {
+    if (visibleLogs.length === 0) return;
+    const blob = new Blob([visibleLogs.join('\n') + '\n'], {
+      type: 'text/plain;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vestmind-runner-${new Date().toISOString().replace(/[:.]/g, '-')}.log`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const getCmdForAction = (
+    action: TestRunnerActionType,
+    overridePage?: string,
+    overrideWatchMins?: number
+  ) => {
     return buildTerminalCommand(action, {
       pageId: overridePage !== undefined ? overridePage : targetPage,
       browser: targetBrowser,
       runs: runsCount,
+      watchMinutes: overrideWatchMins ?? watchMinutes,
       warmCache,
       headed: headedMode,
       shell: shellType,
@@ -416,25 +851,178 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
       ? `All ${availablePages.length} Pages`
       : resolvedPageObj?.name || currentPageName || targetPage;
 
-  // Currently displayed command in the terminal banner
   const activeTerminalCommand = getCmdForAction(
     status?.type || previewAction,
-    status?.pageId
+    status?.pageId,
+    status?.watchMinutes
   );
+
+  // Elapsed timing calculations
+  const startedMs = status?.startedAt ? new Date(status.startedAt).getTime() : null;
+  const finishedMs = status?.finishedAt ? new Date(status.finishedAt).getTime() : null;
+  const elapsedMs =
+    startedMs !== null
+      ? Math.max(0, (isRunning ? nowMs : finishedMs ?? nowMs) - startedMs)
+      : null;
+
+  const scrollToSection = (section: 1 | 2 | 3) => {
+    setActiveNavSection(section);
+    const ref = section === 1 ? group1Ref : section === 2 ? group2Ref : group3Ref;
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const renderLastRunBadge = (actionKey: TestRunnerActionType) => {
+    const info = lastRuns[actionKey];
+    if (!info) return null;
+
+    if (info.status === 'running' && isRunning && status?.type === actionKey) {
+      return (
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+          <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+          <span>Running</span>
+        </span>
+      );
+    }
+
+    const isPass = info.status === 'passed';
+    return (
+      <span
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium shrink-0 ${
+          isPass
+            ? 'bg-emerald-950/70 text-emerald-200 border border-emerald-700/60'
+            : 'bg-rose-950/70 text-rose-200 border border-rose-700/60'
+        }`}
+      >
+        <span
+          className={`w-1.5 h-1.5 rounded-full ${
+            isPass ? 'bg-emerald-400' : 'bg-rose-400'
+          }`}
+        />
+        <span>
+          {isPass ? 'Passed' : 'Failed'} {formatTimeAgo(info.timestamp, nowMs)}
+        </span>
+      </span>
+    );
+  };
+
+  const renderLogContentWithLinks = (text: string, keyPrefix: string) => {
+    if (isStaticHost) return text;
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    const regex = new RegExp(LOG_REPORT_PATH_REGEX.source, 'gi');
+    let match: RegExpExecArray | null;
+
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(text.slice(lastIndex, match.index));
+      }
+      const matchedPath = match[1];
+      parts.push(
+        <a
+          key={`${keyPrefix}-${match.index}`}
+          href={getReportFileUrl(matchedPath)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Open ${matchedPath} in new tab`}
+          className="inline-flex items-center gap-0.5 underline decoration-sky-400/70 underline-offset-2 text-sky-300 hover:text-sky-200 font-semibold"
+        >
+          <span>{matchedPath}</span>
+          <ExternalLink className="w-2.5 h-2.5 inline shrink-0" />
+        </a>
+      );
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      parts.push(text.slice(lastIndex));
+    }
+    return parts.length > 0 ? parts : text;
+  };
+
+  const renderLogLine = (line: string, idx: number) => {
+    const prefixMatch = line.match(LOG_PREFIX_REGEX);
+    const prefix = prefixMatch ? prefixMatch[1] : null;
+    const body = prefixMatch ? prefixMatch[2] : line;
+
+    const lower = line.toLowerCase();
+    const isErr =
+      prefix === '[STDERR]' ||
+      prefix === '[Runner ERR]' ||
+      lower.includes('aborted') ||
+      lower.includes('⛔') ||
+      lower.includes('failed') ||
+      lower.includes('error:') ||
+      /exit(?:ed with)? code [1-9]/i.test(line);
+
+    const isWarn =
+      !isErr &&
+      (prefix === '[Runner WARN]' ||
+        lower.includes('warn') ||
+        lower.includes('⚠') ||
+        lower.includes('deprecated') ||
+        lower.includes('skipped') ||
+        lower.includes('expired'));
+
+    const isSuccess =
+      !isErr &&
+      !isWarn &&
+      (lower.includes('passed') ||
+        lower.includes('✓') ||
+        lower.includes('completed') ||
+        lower.includes('successfully') ||
+        lower.includes('ok ') ||
+        /exit(?:ed with)? code 0/i.test(line));
+
+    const isWatchProgress =
+      !isErr && !isWarn && Boolean(prefix && prefix.startsWith('[DOM Watch'));
+
+    const bodyClass = isErr
+      ? 'text-rose-400 font-medium'
+      : isWarn
+      ? 'text-amber-300'
+      : isWatchProgress
+      ? 'text-teal-300 font-medium'
+      : isSuccess
+      ? 'text-emerald-400'
+      : 'text-slate-300';
+
+    const prefixClass =
+      prefix === '[STDERR]' || prefix === '[Runner ERR]'
+        ? 'text-rose-500/80 font-semibold mr-1.5'
+        : prefix === '[Runner WARN]'
+        ? 'text-amber-500/80 font-semibold mr-1.5'
+        : prefix && prefix.startsWith('[DOM Watch')
+        ? 'text-teal-400 font-semibold mr-1.5'
+        : 'text-slate-500 font-semibold mr-1.5 select-none';
+
+    return (
+      <div key={idx} className="leading-relaxed break-words">
+        {prefix && <span className={prefixClass}>{prefix}</span>}
+        <span className={bodyClass}>
+          {renderLogContentWithLinks(body, `line-${idx}`)}
+        </span>
+      </div>
+    );
+  };
+
+  const neutralRowClass = `flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`;
+  const neutralTagClass =
+    'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100 border border-slate-300 dark:border-slate-600 shrink-0';
+  const primaryTagClass =
+    'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-950/35 text-white border border-white/25 shrink-0';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-        
+      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* ========================================================
-            TOP HEADER: Title + Running Status + Close Button
+            TOP HEADER: Title + Live Run Status + Stop + Close
            ======================================================== */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`p-2 rounded-lg ${
+              className={`p-2 rounded-lg shrink-0 ${
                 isRunning
-                  ? 'bg-amber-600 animate-pulse text-white'
+                  ? 'bg-amber-600 text-white'
                   : 'bg-emerald-600 text-white'
               }`}
             >
@@ -444,52 +1032,88 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 <SlidersHorizontal className="w-4 h-4" />
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  VestMind Monitoring Suite — Control Center &amp; Terminal Runner
+                  VestMind Monitoring Suite — Control Center
                 </h3>
                 {isRunning ? (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold uppercase tracking-wider animate-pulse flex items-center gap-1">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-700 font-bold uppercase tracking-wider flex items-center gap-1.5">
                     <RefreshCw className="w-3 h-3 animate-spin" />
-                    <span>Running: {status?.type}</span>
+                    <span>
+                      Running: {status?.type}
+                      {elapsedMs !== null ? ` (${formatDurationMs(elapsedMs)})` : ''}
+                    </span>
                   </span>
                 ) : status?.aborted ? (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-semibold flex items-center gap-1">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-700 font-semibold flex items-center gap-1">
                     <AlertOctagon className="w-3 h-3" />
-                    <span>Run Aborted</span>
+                    <span>
+                      Stopped{elapsedMs !== null ? ` · ${formatDurationMs(elapsedMs)}` : ''}
+                    </span>
+                  </span>
+                ) : status?.finishedAt ? (
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold flex items-center gap-1 border ${
+                      (status.exitCode ?? 0) === 0
+                        ? 'bg-emerald-950 text-emerald-200 border-emerald-700'
+                        : 'bg-rose-950 text-rose-200 border-rose-700'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>
+                      {(status.exitCode ?? 0) === 0 ? 'Passed' : `Exit ${status.exitCode}`}
+                      {elapsedMs !== null ? ` · ${formatDurationMs(elapsedMs)}` : ''}
+                    </span>
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 font-semibold">
                     Ready
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 font-mono">
-                Working directory: <code className="text-slate-700 dark:text-slate-300 font-semibold">{PROJECT_DIR}</code>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                Workspace: <code className="text-slate-700 dark:text-slate-300 font-semibold">{PROJECT_DIR}</code>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Quick Abort button in top header if running */}
+          <div className="flex items-center gap-2 shrink-0">
+            {isDiscoverSessionRunning && (
+              <button
+                type="button"
+                disabled={stoppingWatch}
+                onClick={handleStopAndSaveWatch}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white shadow-xs transition-colors ${FOCUS_RING}`}
+                title="Gracefully end DOM watch and save all captured elements"
+              >
+                {stoppingWatch ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
+                <span>{stoppingWatch ? 'Saving...' : 'Stop & Save Scan'}</span>
+              </button>
+            )}
+
             {isRunning && onAbort && (
               <button
                 type="button"
                 onClick={onAbort}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors animate-pulse"
-                title="Abort running execution (Ctrl+C)"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors ${FOCUS_RING}`}
+                title="Stop running execution (Ctrl+C)"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Abort Run</span>
+                <span>Stop</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              title="Close Runner Window"
+              aria-label="Close Runner Window"
+              className={`p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${FOCUS_RING}`}
+              title="Close Runner Window (Esc)"
             >
               <X className="w-5 h-5" />
             </button>
@@ -497,25 +1121,26 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
         </div>
 
         {/* ========================================================
-            EXECUTION PARAMETERS BAR (Page, Browser, Runs, Cache, Headed)
+            EXECUTION PARAMETERS BAR (Plain-language labels + flags)
            ======================================================== */}
-        <div className="px-6 py-2.5 bg-slate-100/90 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center text-xs shrink-0">
-          {/* 1. Target Page Selector */}
-          <div className="flex flex-col gap-0.5">
+        <div className="px-6 py-2.5 bg-slate-100/90 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs shrink-0">
+          {/* 1. Target Page */}
+          <div className="flex flex-col gap-1">
             <label
               htmlFor="runner-page-select"
-              className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase"
+              className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200"
             >
-              Target Page (PAGE=)
+              <span>Target Page</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">PAGE=</span>
             </label>
             <select
               id="runner-page-select"
               disabled={isRunning}
               value={targetPage}
               onChange={(e) => setTargetPage(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className={`px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs ${FOCUS_RING}`}
             >
-              <option value="all">All {availablePages.length} Pages (Unset)</option>
+              <option value="all">All {availablePages.length} Pages</option>
               {availablePages.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.id})
@@ -524,20 +1149,21 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
             </select>
           </div>
 
-          {/* 2. Browser Target Dropdown (--project=) */}
-          <div className="flex flex-col gap-0.5">
+          {/* 2. Browser */}
+          <div className="flex flex-col gap-1">
             <label
               htmlFor="runner-browser-select"
-              className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase"
+              className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200"
             >
-              Browser Target (--project)
+              <span>Browser Engine</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">--project</span>
             </label>
             <select
               id="runner-browser-select"
               disabled={isRunning}
               value={targetBrowser}
               onChange={(e) => setTargetBrowser(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className={`px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs ${FOCUS_RING}`}
             >
               {BROWSER_TARGETS.map((b) => (
                 <option key={b.value} value={b.value}>
@@ -547,64 +1173,149 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
             </select>
           </div>
 
-          {/* 3. Run Count (RUNS=1..10) */}
-          <div className="flex flex-col gap-0.5">
-            <label
-              htmlFor="runner-runs-input"
-              className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase"
-            >
-              Run Count (RUNS=1–10)
-            </label>
-            <input
-              id="runner-runs-input"
-              type="number"
-              min={1}
-              max={10}
+          {/* 3. Auth Switch */}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+              <span>Auth Session</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                MODE={targetMode}
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={targetMode === 'auth'}
               disabled={isRunning}
-              value={runsCount}
-              onChange={(e) => handleRunsChange(Number(e.target.value))}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            />
+              onClick={() => setTargetMode((prev) => (prev === 'auth' ? 'public' : 'auth'))}
+              title={
+                targetMode === 'auth'
+                  ? 'Authenticated mode enabled (sends .auth/vest.json storageState)'
+                  : 'Public mode (clean context, no authentication state sent)'
+              }
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
+                targetMode === 'auth'
+                  ? 'bg-amber-950/50 border-amber-700 text-amber-100 font-semibold'
+                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium'
+              } ${FOCUS_RING}`}
+            >
+              <span>{targetMode === 'auth' ? 'Authenticated' : 'Public'}</span>
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  targetMode === 'auth' ? 'bg-amber-500' : 'bg-slate-400 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    targetMode === 'auth' ? 'translate-x-3.5' : 'translate-x-0.5'
+                  }`}
+                />
+              </span>
+            </button>
           </div>
 
-          {/* 4. Toggle Warm Cache (WARM_CACHE=1) */}
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase">
-              Cache Mode (WARM_CACHE)
-            </span>
+          {/* 4. Runs 1-10 Stepper with validation */}
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="runner-runs-input"
+              className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+            >
+              <span>Samples</span>
+              <span
+                className={`text-[10px] font-mono ${
+                  runsValidationMsg
+                    ? 'text-rose-400 font-semibold'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {runsValidationMsg || 'RUNS=1–10'}
+              </span>
+            </label>
+            <div
+              className={`flex items-center rounded-lg bg-white dark:bg-slate-950 border overflow-hidden ${
+                runsValidationMsg
+                  ? 'border-rose-500'
+                  : 'border-slate-300 dark:border-slate-700'
+              }`}
+            >
+              <button
+                type="button"
+                disabled={isRunning || runsCount <= 1}
+                onClick={() => stepRuns(-1)}
+                aria-label="Decrease runs"
+                title="Decrease run count"
+                className={`px-2 py-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <input
+                id="runner-runs-input"
+                type="number"
+                min={1}
+                max={10}
+                disabled={isRunning}
+                value={runsDraft}
+                onChange={(e) => handleRunsInput(e.target.value)}
+                onBlur={commitRunsInput}
+                aria-label="Number of runs between 1 and 10"
+                className="w-full text-center bg-transparent text-slate-900 dark:text-slate-100 font-mono text-xs py-1.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                disabled={isRunning || runsCount >= 10}
+                onClick={() => stepRuns(1)}
+                aria-label="Increase runs"
+                title="Increase run count"
+                className={`px-2 py-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* 5. Cache Switch (Cold Baseline vs Warm Cache) */}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+              <span>Warm Cache</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                WARM_CACHE={warmCache ? '1' : '0'}
+              </span>
+            </div>
             <button
               type="button"
               role="switch"
               aria-checked={warmCache}
               disabled={isRunning}
               onClick={handleWarmCacheToggle}
-              className={`flex items-center justify-between px-3 py-1.5 rounded-lg border font-mono text-xs transition-colors ${
+              title="Toggle between isolated Cold Baseline (Off) and Warm Cache (On)"
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
                 warmCache
-                  ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-semibold'
-                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-              }`}
+                  ? 'bg-amber-950/50 border-amber-700 text-amber-100 font-semibold'
+                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium'
+              } ${FOCUS_RING}`}
             >
-              <span className="flex items-center gap-1.5">
-                <Flame
-                  className={`w-3.5 h-3.5 ${
-                    warmCache ? 'text-amber-500 fill-amber-500' : 'text-slate-400'
+              <span>{warmCache ? 'Warm On' : 'Cold Baseline'}</span>
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  warmCache ? 'bg-amber-500' : 'bg-slate-400 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    warmCache ? 'translate-x-3.5' : 'translate-x-0.5'
                   }`}
                 />
-                <span>{warmCache ? 'WARM_CACHE=1' : 'Cold Baseline (0)'}</span>
               </span>
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  warmCache ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'
-                }`}
-              />
             </button>
           </div>
 
-          {/* 5. Toggle Headed Mode (--headed) */}
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase">
-              Visual Mode (--headed)
-            </span>
+          {/* 6. Headed Window Switch */}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+              <span>Headed Window</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                {headedMode ? '--headed' : 'headless'}
+              </span>
+            </div>
             <button
               type="button"
               role="switch"
@@ -615,726 +1326,742 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 setHeadedMode(next);
                 onChangeHeaded?.(next);
               }}
-              className={`flex items-center justify-between px-3 py-1.5 rounded-lg border font-mono text-xs transition-colors ${
+              title="Show visible browser window while running tests"
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
                 headedMode
-                  ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700 text-sky-800 dark:text-sky-200 font-semibold'
-                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-              }`}
+                  ? 'bg-sky-950/50 border-sky-700 text-sky-100 font-semibold'
+                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium'
+              } ${FOCUS_RING}`}
             >
-              <span className="flex items-center gap-1.5">
-                <Monitor
-                  className={`w-3.5 h-3.5 ${
-                    headedMode ? 'text-sky-500' : 'text-slate-400'
+              <span>{headedMode ? 'Visible' : 'Headless'}</span>
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  headedMode ? 'bg-sky-500' : 'bg-slate-400 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    headedMode ? 'translate-x-3.5' : 'translate-x-0.5'
                   }`}
                 />
-                <span>{headedMode ? 'Headed Window' : 'Headless'}</span>
               </span>
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  headedMode ? 'bg-sky-500' : 'bg-slate-300 dark:bg-slate-600'
-                }`}
-              />
             </button>
           </div>
         </div>
 
         {/* ========================================================
             SIDE-BY-SIDE MAIN VIEW:
-            LEFT: Action Buttons (Groups 1, 2, 3) - Full Height & Generous
-            RIGHT: Terminal Screen + Copy Command Banner + Abort / Close
+            LEFT: Sticky Nav + Command List + Summary Footer
+            RIGHT: Terminal Screen + Report Links
            ======================================================== */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
-          
-          {/* --------------------------------------------------------
-              LEFT COLUMN: 5 Columns (Generous, Non-collapsed button list)
-             -------------------------------------------------------- */}
-          <div className="lg:col-span-5 flex flex-col h-full overflow-y-auto p-4 gap-4 bg-slate-50 dark:bg-slate-950/70 border-r border-slate-200 dark:border-slate-800">
-            
-            {/* GROUP 1: Core Test & Audit Commands */}
-            <div className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Play className="w-3.5 h-3.5 text-emerald-500 fill-current" />
-                  <span>1. Core Test &amp; Audit ({resolvedPageLabel})</span>
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">6 Commands</span>
-              </div>
+          {/* LEFT COLUMN */}
+          <div className="lg:col-span-5 flex flex-col h-full min-h-0 bg-slate-50 dark:bg-slate-950/80 border-r border-slate-200 dark:border-slate-800">
+            {/* Sticky Section Jump Nav */}
+            <nav
+              aria-label="Command categories"
+              className="sticky top-0 z-10 flex items-center gap-1.5 px-4 py-2 bg-slate-100/95 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 shrink-0"
+            >
+              {(
+                [
+                  { id: 1, label: '1. Tests' },
+                  { id: 2, label: '2. Discovery & Auth' },
+                  { id: 3, label: '3. Maintenance' },
+                ] as const
+              ).map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => scrollToSection(sec.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                    activeNavSection === sec.id
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+                  } ${FOCUS_RING}`}
+                >
+                  {sec.label}
+                </button>
+              ))}
+            </nav>
 
-              <div className="flex flex-col gap-2">
-                {/* 1.1 Run All Tests */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('all', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Run All Tests (Full Suite)</span>
-                    </span>
-                    <span className="text-[10px] font-mono bg-emerald-700/80 px-1.5 py-0.5 rounded text-emerald-100">
-                      all stages
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Run All Tests (Full Suite)"
-                    description="Executes the entire end-to-end monitoring pipeline sequentially across all configured pages and browsers, compiling summary reports and updating dashboard indices."
-                    points={[
-                      'Phase 2: Capabilities Probe',
-                      'Phase 1: Element Baselines',
-                      'Phase 3: Core Web Vitals (INP, LCP, CLS)',
-                      'Phase 6: Accessibility Audits (WCAG)',
-                      'Phase 7: Dashboard JSON Aggregation',
-                    ]}
-                    iconColor="text-emerald-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('all');
-                      copyTextToClipboard(getCmdForAction('all', 'all'), 'all');
-                    }}
-                    title="Copy terminal command for Run All Tests"
-                    className="p-2 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'all' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+            {/* Scrollable Command Groups */}
+            <div className="flex-1 overflow-y-auto runner-scrollbar p-4 space-y-4 min-h-0">
+              {/* GROUP 1: Core Test & Audit Commands */}
+              <div
+                ref={group1Ref}
+                className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs scroll-mt-3"
+              >
+                <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Play className="w-3.5 h-3.5 text-emerald-500 fill-current" />
+                    <span>1. Core Test &amp; Audit ({resolvedPageLabel})</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">6 Commands</span>
                 </div>
 
-                {/* 1.2 Run Performance Benchmark */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('vitals')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>
-                        Run Performance Benchmark ({runsCount} {runsCount === 1 ? 'run' : 'runs'}
-                        {warmCache ? ', Warm' : ''})
+                <div className="flex flex-col gap-2">
+                  {/* 1.1 Run All Tests */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('all', 'all')}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                        <span className="truncate">Run All Tests</span>
+                        {renderLastRunBadge('all')}
                       </span>
-                    </span>
-                    <span className="text-[10px] font-mono bg-blue-700/80 px-1.5 py-0.5 rounded text-blue-100">
-                      INP · LCP · CLS
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Performance Benchmark (Web Vitals)"
-                    description="Runs isolated cold-cache browser sessions to measure Core Web Vitals, Navigation Timing breakdowns, and network footprint. Dispatches scripted interactions for genuine INP measurement."
-                    points={[
-                      'LCP, INP, CLS, TTFB, and FCP',
-                      'CDP Network & CPU throttling on Chromium',
-                      'Navigation timing waterfall (DNS, TCP, TLS, TTFB, DOM)',
-                      'Cold baseline vs optional WARM_CACHE=1 mode',
-                    ]}
-                    iconColor="text-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('vitals');
-                      copyTextToClipboard(getCmdForAction('vitals'), 'vitals');
-                    }}
-                    title="Copy terminal command for Performance Benchmark"
-                    className="p-2 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'vitals' ? (
-                      <Check className="w-3.5 h-3.5 text-blue-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                      <span className={primaryTagClass}>Full Suite</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="all"
+                      actionLabel="Run All Tests"
+                      tooltipTitle="Run All Tests (Full Suite)"
+                      tooltipDescription="Executes the entire monitoring pipeline sequentially across all configured pages and browsers, compiling summary reports and updating dashboard indices."
+                      tooltipPoints={[
+                        'Phase 2: Capabilities Probe',
+                        'Phase 1: Element Baselines',
+                        'Phase 3: Core Web Vitals (INP, LCP, CLS)',
+                        'Phase 6: Accessibility Audits (WCAG)',
+                        'Phase 7: Dashboard JSON Aggregation',
+                      ]}
+                      tooltipColor="text-emerald-400"
+                      copied={copiedActionKey === 'all'}
+                      onCopy={() => {
+                        setPreviewAction('all');
+                        copyTextToClipboard(getCmdForAction('all', 'all'), 'all');
+                      }}
+                    />
+                  </div>
+
+                  {/* 1.2 Run Performance Benchmark */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('vitals')}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                        <span className="truncate">
+                          Performance ({runsCount} {runsCount === 1 ? 'run' : 'runs'}
+                          {warmCache ? ', Warm' : ''})
+                        </span>
+                        {renderLastRunBadge('vitals')}
+                      </span>
+                      <span className={primaryTagClass}>Core Vitals</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="vitals"
+                      actionLabel="Performance Benchmark"
+                      tooltipTitle="Performance Benchmark (Web Vitals)"
+                      tooltipDescription="Runs isolated browser sessions to measure Core Web Vitals, Navigation Timing breakdowns, and network footprint with scripted INP interactions."
+                      tooltipPoints={[
+                        'LCP, INP, CLS, TTFB, and FCP',
+                        'CDP Network & CPU throttling on Chromium',
+                        'Navigation timing waterfall & payload bytes',
+                      ]}
+                      tooltipColor="text-blue-400"
+                      copied={copiedActionKey === 'vitals'}
+                      onCopy={() => {
+                        setPreviewAction('vitals');
+                        copyTextToClipboard(getCmdForAction('vitals'), 'vitals');
+                      }}
+                    />
+                  </div>
+
+                  {/* 1.3 Run A11y Audit */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('accessibility')}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Run A11y Audit</span>
+                        {renderLastRunBadge('accessibility')}
+                      </span>
+                      <span className={primaryTagClass}>WCAG Audit</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="accessibility"
+                      actionLabel="Run A11y Audit"
+                      tooltipTitle="Accessibility Audit (WCAG)"
+                      tooltipDescription="Scans the page using @axe-core/playwright on a clean load to detect WCAG 2.0 / 2.1 A and AA compliance issues without distorting performance metrics."
+                      tooltipPoints={[
+                        'Categorized by Critical, Serious, Moderate, and Minor',
+                        'Surfaces affected selectors and failure summaries',
+                      ]}
+                      tooltipColor="text-purple-400"
+                      copied={copiedActionKey === 'accessibility'}
+                      onCopy={() => {
+                        setPreviewAction('accessibility');
+                        copyTextToClipboard(getCmdForAction('accessibility'), 'accessibility');
+                      }}
+                    />
+                  </div>
+
+                  {/* 1.4 Run Element Check */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('elements')}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <CheckSquare className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Run Element Check</span>
+                        {renderLastRunBadge('elements')}
+                      </span>
+                      <span className={primaryTagClass}>DOM Baseline</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="elements"
+                      actionLabel="Run Element Check"
+                      tooltipTitle="Run Element Check (Phase 1 Baseline)"
+                      tooltipDescription="Verifies that all baseline DOM selectors defined in config/pages.json are present, visible, and interactable."
+                      tooltipPoints={[
+                        'Uses parallel soft assertions (expect.soft)',
+                        'Catches broken selectors and missing nodes in ~5–10s',
+                      ]}
+                      tooltipColor="text-rose-400"
+                      copied={copiedActionKey === 'elements'}
+                      onCopy={() => {
+                        setPreviewAction('elements');
+                        copyTextToClipboard(getCmdForAction('elements'), 'elements');
+                      }}
+                    />
+                  </div>
+
+                  {/* 1.5 Probe Browser Capabilities */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('probe', 'all')}
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Cpu className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <span className="truncate">Probe Browser Capabilities</span>
+                        {renderLastRunBadge('probe')}
+                      </span>
+                      <span className={neutralTagClass}>Engine Probe</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="probe"
+                      actionLabel="Probe Browser Capabilities"
+                      tooltipTitle="Probe Browser Capabilities"
+                      tooltipDescription="Boots Chromium, Firefox, and WebKit to feature-detect what APIs and speed meters each engine genuinely supports."
+                      tooltipPoints={[
+                        'Validates CDP throttling support',
+                        'Checks supported PerformanceObserver entry types',
+                      ]}
+                      tooltipColor="text-indigo-400"
+                      copied={copiedActionKey === 'probe'}
+                      onCopy={() => {
+                        setPreviewAction('probe');
+                        copyTextToClipboard(getCmdForAction('probe', 'all'), 'probe');
+                      }}
+                    />
+                  </div>
+
+                  {/* 1.6 Run All Stages for Target Page */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('page')}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-100 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Play className="w-3.5 h-3.5 text-emerald-500 fill-current shrink-0" />
+                        <span className="truncate">All Stages: {resolvedPageLabel}</span>
+                        {renderLastRunBadge('page')}
+                      </span>
+                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-200 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100 border border-emerald-400/40 shrink-0">
+                        Single Page
+                      </span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="page"
+                      actionLabel={`Run All Stages for ${resolvedPageLabel}`}
+                      tooltipTitle={`Run All Stages for ${resolvedPageLabel}`}
+                      tooltipDescription={`Executes Element Baseline verification, Performance Benchmarking, and Accessibility WCAG audit specifically for ${resolvedPageLabel}.`}
+                      tooltipPoints={[
+                        'Runs test:elements, test:perf, and test:a11y',
+                        'Refreshes dashboard JSON automatically',
+                      ]}
+                      tooltipColor="text-emerald-400"
+                      copied={copiedActionKey === 'page'}
+                      onCopy={() => {
+                        setPreviewAction('page');
+                        copyTextToClipboard(getCmdForAction('page'), 'page');
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* GROUP 2: Interactive DOM Discovery & Auth Session */}
+              <div
+                ref={group2Ref}
+                className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs scroll-mt-3"
+              >
+                <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Compass className="w-3.5 h-3.5 text-teal-400" />
+                    <span>2. DOM Discovery &amp; Auth Session</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">5 Commands</span>
                 </div>
 
-                {/* 1.3 Run A11y Audit */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('accessibility')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Run A11y Audit</span>
-                    </span>
-                    <span className="text-[10px] font-mono bg-purple-700/80 px-1.5 py-0.5 rounded text-purple-100">
-                      axe-core WCAG
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Accessibility Audit (WCAG)"
-                    description="Scans the page using @axe-core/playwright on a clean load to detect WCAG 2.0 / 2.1 A and AA compliance issues without distorting performance metrics."
-                    points={[
-                      'Categorized by Critical, Serious, Moderate, and Minor',
-                      'Surfaces affected selectors and failure summaries',
-                      'Runs in isolated fresh load to preserve timing accuracy',
-                    ]}
-                    iconColor="text-purple-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('accessibility');
-                      copyTextToClipboard(getCmdForAction('accessibility'), 'accessibility');
-                    }}
-                    title="Copy terminal command for A11y Audit"
-                    className="p-2 text-slate-500 hover:text-purple-600 dark:hover:text-purple-400 bg-slate-100 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'accessibility' ? (
-                      <Check className="w-3.5 h-3.5 text-purple-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                <div className="flex flex-col gap-2">
+                  {/* 2.0 Interactive Watch (Configurable 1–10m @ 0.5s polling, stops on command) */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() =>
+                        triggerAction(
+                          'discover-watch',
+                          targetPage === 'all' ? currentPageId : targetPage
+                        )
+                      }
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-teal-950 dark:text-teal-100 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/70 border border-teal-300 dark:border-teal-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Compass className="w-3.5 h-3.5 text-teal-500 dark:text-teal-400 shrink-0" />
+                        <span className="truncate">
+                          Interactive Watch (max {watchMinutes}m)
+                        </span>
+                        {renderLastRunBadge('discover-watch')}
+                      </span>
+                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-teal-200 text-teal-950 dark:bg-teal-900 dark:text-teal-100 border border-teal-400/40 shrink-0">
+                        0.5s Watch
+                      </span>
+                    </button>
+
+                    {/* Configurable max watch duration stepper (1–10m) */}
+                    <div
+                      className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 overflow-hidden shrink-0"
+                      title="Max interactive watch duration (1–10 minutes)"
+                    >
+                      <button
+                        type="button"
+                        disabled={isRunning || watchMinutes <= 1}
+                        onClick={() => setWatchMinutes((m) => Math.max(1, m - 1))}
+                        aria-label="Decrease watch minutes"
+                        title="Decrease watch duration"
+                        className={`px-1.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="px-1.5 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100 select-none">
+                        {watchMinutes}m
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isRunning || watchMinutes >= 10}
+                        onClick={() => setWatchMinutes((m) => Math.min(10, m + 1))}
+                        aria-label="Increase watch minutes"
+                        title="Increase watch duration"
+                        className={`px-1.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    <RowSecondaryActions
+                      actionKey="discover-watch"
+                      actionLabel="Interactive Watch"
+                      tooltipTitle="Interactive DOM Watch (Configurable 1–10m @ 0.5s)"
+                      tooltipDescription="Opens a visible browser window and scans for newly rendered elements, dropdowns, modals, and tabs every 0.5 seconds while you click around. Ends cleanly on your command and saves everything seen."
+                      tooltipPoints={[
+                        'Adjustable 1–10 minute max ceiling (default 2m)',
+                        'Scans DOM every 0.5s so closed mid-session overlays are kept',
+                        'Click "Stop & Save Scan", close browser, or Ctrl+C anytime',
+                      ]}
+                      tooltipColor="text-teal-400"
+                      copied={copiedActionKey === 'discover-watch'}
+                      onCopy={() => {
+                        setPreviewAction('discover-watch');
+                        copyTextToClipboard(
+                          getCmdForAction(
+                            'discover-watch',
+                            targetPage === 'all' ? currentPageId : targetPage
+                          ),
+                          'discover-watch'
+                        );
+                      }}
+                    />
+                  </div>
+
+                  {/* 2.1 Discover Dynamic DOM */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() =>
+                        triggerAction('discover', targetPage === 'all' ? currentPageId : targetPage)
+                      }
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Compass className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                        <span className="truncate">Discover Dynamic DOM</span>
+                        {renderLastRunBadge('discover')}
+                      </span>
+                      <span className={neutralTagClass}>15s Observer</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="discover"
+                      actionLabel="Discover Dynamic DOM"
+                      tooltipTitle="Discover Dynamic DOM (15s Mutation Observer)"
+                      tooltipDescription="Launches a browser session with a 15-second MutationObserver to detect interactive components and overlays rendered after hydration."
+                      tooltipPoints={[
+                        'Generates resilient locators & region metadata',
+                        'Saves candidate elements to approve in DOM Discovery',
+                      ]}
+                      tooltipColor="text-teal-400"
+                      copied={copiedActionKey === 'discover'}
+                      onCopy={() => {
+                        setPreviewAction('discover');
+                        copyTextToClipboard(
+                          getCmdForAction('discover', targetPage === 'all' ? currentPageId : targetPage),
+                          'discover'
+                        );
+                      }}
+                    />
+                  </div>
+
+                  {/* 2.2 Fast Static Scan */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() =>
+                        triggerAction(
+                          'discover-fast',
+                          targetPage === 'all' ? currentPageId : targetPage
+                        )
+                      }
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Compass className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        <span className="truncate">Fast Static Scan</span>
+                        {renderLastRunBadge('discover-fast')}
+                      </span>
+                      <span className={neutralTagClass}>Static Scan</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="discover-fast"
+                      actionLabel="Fast Static Scan"
+                      tooltipTitle="Fast Static Scan (--no-monitor)"
+                      tooltipDescription="Analyzes elements present at initial page load without waiting through the 15-second mutation window."
+                      tooltipPoints={[
+                        'Completes in under 3 seconds',
+                        'Skips delayed transitions and late-loading widgets',
+                      ]}
+                      tooltipColor="text-sky-400"
+                      copied={copiedActionKey === 'discover-fast'}
+                      onCopy={() => {
+                        setPreviewAction('discover-fast');
+                        copyTextToClipboard(
+                          getCmdForAction('discover-fast', targetPage === 'all' ? currentPageId : targetPage),
+                          'discover-fast'
+                        );
+                      }}
+                    />
+                  </div>
+
+                  {/* 2.3 Build Auth (.env) */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('auth-build', 'all')}
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span className="truncate">Build Auth (.env)</span>
+                        {renderLastRunBadge('auth-build')}
+                      </span>
+                      <span className={neutralTagClass}>Token Build</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="auth-build"
+                      actionLabel="Build Auth (.env)"
+                      tooltipTitle="Build Auth State (.env)"
+                      tooltipDescription="Generates .auth/vest.json containing vestmindSSOToken and portfolioPulseToken from your secret VEST_TOKEN env variable."
+                      tooltipPoints={[
+                        'Reads VEST_TOKEN safely without printing to logs',
+                        'Allows protected pages to run',
+                      ]}
+                      tooltipColor="text-amber-400"
+                      copied={copiedActionKey === 'auth-build'}
+                      onCopy={() => {
+                        setPreviewAction('auth-build');
+                        copyTextToClipboard(getCmdForAction('auth-build', 'all'), 'auth-build');
+                      }}
+                    />
+                  </div>
+
+                  {/* 2.4 Save Auth (CDP 9222) */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => {
+                        setPreviewAction('auth-save');
+                        setIsAuthGuideOpen(true);
+                      }}
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <KeyRound className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                        <span className="truncate">Save Auth (CDP 9222)</span>
+                        {renderLastRunBadge('auth-save')}
+                      </span>
+                      <span className={neutralTagClass}>Session Export</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="auth-save"
+                      actionLabel="Save Auth (CDP 9222)"
+                      tooltipTitle="Save Auth State via CDP (Port 9222)"
+                      tooltipDescription="Connects over Chrome DevTools Protocol to an existing browser logged into VestMind and exports .auth/vest.json."
+                      tooltipPoints={[
+                        'Respects Google sign-in and OTP security policies',
+                        'Opens step-by-step launch instructions modal',
+                      ]}
+                      tooltipColor="text-orange-400"
+                      copied={copiedActionKey === 'auth-save'}
+                      onCopy={() => {
+                        setPreviewAction('auth-save');
+                        copyTextToClipboard(getCmdForAction('auth-save', 'all'), 'auth-save');
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* GROUP 3: Dashboard Data & Maintenance */}
+              <div
+                ref={group3Ref}
+                className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs scroll-mt-3"
+              >
+                <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Database className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>3. Dashboard Data &amp; Maintenance</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">4 Commands</span>
                 </div>
 
-                {/* 1.4 Run Element Check */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('elements')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <CheckSquare className="w-3.5 h-3.5" />
-                      <span>Run Element Check</span>
-                    </span>
-                    <span className="text-[10px] font-mono bg-rose-700/80 px-1.5 py-0.5 rounded text-rose-100">
-                      Phase 1 baseline
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Run Element Check (Phase 1 Baseline)"
-                    description="Rapidly verifies that all baseline DOM selectors defined in config/pages.json are present, visible, and interactable on the page before running heavier tests."
-                    points={[
-                      'Uses parallel soft assertions (expect.soft)',
-                      'Catches broken selectors, missing nodes, and layout shifts',
-                      'Fast checkup: completes in ~5–10 seconds',
-                    ]}
-                    iconColor="text-rose-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('elements');
-                      copyTextToClipboard(getCmdForAction('elements'), 'elements');
-                    }}
-                    title="Copy terminal command for Element Check"
-                    className="p-2 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'elements' ? (
-                      <Check className="w-3.5 h-3.5 text-rose-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
+                <div className="flex flex-col gap-2">
+                  {/* 3.1 Refresh Dashboard Data */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('emit-dashboard', 'all')}
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <RefreshCw className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span className="truncate">Refresh Dashboard Data</span>
+                        {renderLastRunBadge('emit-dashboard')}
+                      </span>
+                      <span className={neutralTagClass}>Sync Metrics</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="emit-dashboard"
+                      actionLabel="Refresh Dashboard Data"
+                      tooltipTitle="Refresh Dashboard Data"
+                      tooltipDescription="Parses raw benchmark JSON files in results/, computes medians and deltas, and syncs index.json and page data into public/data/."
+                      tooltipColor="text-emerald-400"
+                      copied={copiedActionKey === 'emit-dashboard'}
+                      onCopy={() => {
+                        setPreviewAction('emit-dashboard');
+                        copyTextToClipboard(
+                          getCmdForAction('emit-dashboard', 'all'),
+                          'emit-dashboard'
+                        );
+                      }}
+                    />
+                  </div>
 
-                {/* 1.5 Probe Browser Capabilities */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('probe', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Cpu className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Probe Browser Capabilities</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      CDP + APIs
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Probe Browser Capabilities"
-                    description="Boots Chromium, Firefox, and WebKit in the background to feature-detect what APIs and speed meters each engine genuinely supports, ensuring metric honesty."
-                    points={[
-                      'Validates CDP network and CPU throttling',
-                      'Checks supported PerformanceObserver entry types',
-                      'Prevents faked metrics or false assumptions',
-                    ]}
-                    iconColor="text-indigo-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('probe');
-                      copyTextToClipboard(getCmdForAction('probe', 'all'), 'probe');
-                    }}
-                    title="Copy terminal command for Browser Capabilities"
-                    className="p-2 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'probe' ? (
-                      <Check className="w-3.5 h-3.5 text-indigo-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
+                  {/* 3.2 Load Mock Demo Data */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('emit-sample', 'all')}
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Database className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        <span className="truncate">Load Mock Demo Data</span>
+                        {renderLastRunBadge('emit-sample')}
+                      </span>
+                      <span className={neutralTagClass}>Demo Data</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="emit-sample"
+                      actionLabel="Load Mock Demo Data"
+                      tooltipTitle="Load Mock Demo Data"
+                      tooltipDescription="Generates realistic offline mock benchmark runs and history trends across all 6 pages."
+                      tooltipColor="text-sky-400"
+                      copied={copiedActionKey === 'emit-sample'}
+                      onCopy={() => {
+                        setPreviewAction('emit-sample');
+                        copyTextToClipboard(getCmdForAction('emit-sample', 'all'), 'emit-sample');
+                      }}
+                    />
+                  </div>
 
-                {/* 1.6 Run All Stages for Target Page */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('page')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Play className="w-3.5 h-3.5 text-emerald-500 fill-current" />
-                      <span>Run All Stages for {resolvedPageLabel}</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
-                      elements + perf + a11y
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title={`Run All Stages for ${resolvedPageLabel}`}
-                    description={`Executes the full test lifecycle specifically for ${resolvedPageLabel}: Element Baseline verification, Performance Benchmarking (with INP interactions), and Accessibility WCAG audit.`}
-                    points={[
-                      'Runs test:elements for selector stability',
-                      'Runs test:perf with interaction INP measurement',
-                      'Runs test:a11y with WCAG rule grouping',
-                      'Refreshes dashboard JSON automatically',
-                    ]}
-                    iconColor="text-emerald-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('page');
-                      copyTextToClipboard(getCmdForAction('page'), 'page');
-                    }}
-                    title="Copy terminal command for All Stages on page"
-                    className="p-2 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'page' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  {/* 3.3 Generate HTML/MD Report — consistent neutral fill, no selected tint */}
+                  <div className="group flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => triggerAction('report', 'all')}
+                      className={neutralRowClass}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <span className="truncate">Generate HTML/MD Report</span>
+                        {renderLastRunBadge('report')}
+                      </span>
+                      <span className={neutralTagClass}>HTML &amp; MD</span>
+                    </button>
+                    <RowSecondaryActions
+                      actionKey="report"
+                      actionLabel="Generate HTML/MD Report"
+                      tooltipTitle="Generate HTML & Markdown Reports"
+                      tooltipDescription="Compiles aggregated metrics into standalone human-readable reports: reports/summary.md and reports/summary.html."
+                      tooltipColor="text-indigo-400"
+                      copied={copiedActionKey === 'report'}
+                      onCopy={() => {
+                        setPreviewAction('report');
+                        copyTextToClipboard(getCmdForAction('report', 'all'), 'report');
+                      }}
+                    />
+                  </div>
+
+                  {/* 3.4 Clear History / Results — separated with extra spacing & confirm dialog */}
+                  <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800/90">
+                    <div className="group flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isRunning}
+                        onClick={() => {
+                          setPreviewAction('clean-results');
+                          setConfirmClearOpen(true);
+                        }}
+                        className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-800 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span className="truncate">
+                            Clear History / Results ({resultsCount})
+                          </span>
+                          {renderLastRunBadge('clean-results')}
+                        </span>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-200 text-rose-950 dark:bg-rose-900/90 dark:text-rose-100 border border-rose-400/40 shrink-0">
+                          Reset Data
+                        </span>
+                      </button>
+                      <RowSecondaryActions
+                        actionKey="clean-results"
+                        actionLabel="Clear History / Results"
+                        tooltipTitle="Clear History & Results"
+                        tooltipDescription="Deletes all raw test result JSON files in results/ and reports/ to reset benchmarks after confirmation."
+                        tooltipColor="text-rose-400"
+                        copied={copiedActionKey === 'clean-results'}
+                        onCopy={() => {
+                          setPreviewAction('clean-results');
+                          copyTextToClipboard(
+                            getCmdForAction('clean-results', 'all'),
+                            'clean-results'
+                          );
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* GROUP 2: Interactive DOM Discovery & Auth Session */}
-            <div className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Compass className="w-3.5 h-3.5 text-teal-500" />
-                  <span>2. DOM Discovery &amp; Auth Session</span>
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">4 Commands</span>
+            {/* Pinned Left-Panel Footer: Last-run Summary + Keyboard Hint */}
+            <div className="shrink-0 px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/95 flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300">
+                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                {overallLastRun ? (
+                  <span className="truncate">
+                    <span className="font-semibold">Last:</span> {overallLastRun.label} ·{' '}
+                    <span
+                      className={
+                        overallLastRun.status === 'passed'
+                          ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                          : overallLastRun.status === 'running'
+                          ? 'text-amber-500 font-semibold'
+                          : 'text-rose-500 dark:text-rose-400 font-semibold'
+                      }
+                    >
+                      {overallLastRun.status === 'passed'
+                        ? 'Passed'
+                        : overallLastRun.status === 'running'
+                        ? 'Running'
+                        : 'Failed'}
+                    </span>
+                    {overallLastRun.durationMs !== undefined
+                      ? ` (${formatDurationMs(overallLastRun.durationMs)})`
+                      : ''}{' '}
+                    · {formatTimeAgo(overallLastRun.timestamp, nowMs)}
+                  </span>
+                ) : (
+                  <span className="text-slate-500 dark:text-slate-400 truncate">
+                    No runs recorded yet in this browser
+                  </span>
+                )}
               </div>
-
-              <div className="flex flex-col gap-2">
-                {/* 2.1 Discover Dynamic DOM */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() =>
-                      triggerAction('discover', targetPage === 'all' ? currentPageId : targetPage)
-                    }
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Compass className="w-3.5 h-3.5 text-teal-500" />
-                      <span>Discover Dynamic DOM</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      15s Mutation Scan
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Discover Dynamic DOM (15s Mutation Observer)"
-                    description="Launches a live browser session with a 15-second DOM MutationObserver to detect interactive components rendered after client-side hydration or animations."
-                    points={[
-                      'Generates resilient locators (data-testid, ARIA roles, IDs)',
-                      'Evaluates locator uniqueness to prevent test flakiness',
-                      'Saves candidate elements to approve in the DOM Discovery tab',
-                    ]}
-                    iconColor="text-teal-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('discover');
-                      copyTextToClipboard(
-                        getCmdForAction('discover', targetPage === 'all' ? currentPageId : targetPage),
-                        'discover'
-                      );
-                    }}
-                    title="Copy terminal command for Discover Dynamic DOM"
-                    className="p-2 text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'discover' ? (
-                      <Check className="w-3.5 h-3.5 text-teal-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {/* 2.2 Fast Static Scan */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() =>
-                      triggerAction(
-                        'discover-fast',
-                        targetPage === 'all' ? currentPageId : targetPage
-                      )
-                    }
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Compass className="w-3.5 h-3.5 text-sky-500" />
-                      <span>Fast Static Scan (--no-monitor)</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      instant AST
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Fast Static Scan (--no-monitor)"
-                    description="Rapidly analyzes elements present at initial page load without waiting through the 15-second dynamic mutation monitoring window. Ideal for quick reviews."
-                    points={[
-                      'Completes in under 3 seconds',
-                      'Scans immediate landmarks, forms, and navigation buttons',
-                      'Skips delayed transitions and late-loading widgets',
-                    ]}
-                    iconColor="text-sky-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('discover-fast');
-                      copyTextToClipboard(
-                        getCmdForAction('discover-fast', targetPage === 'all' ? currentPageId : targetPage),
-                        'discover-fast'
-                      );
-                    }}
-                    title="Copy terminal command for Fast Static Scan"
-                    className="p-2 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'discover-fast' ? (
-                      <Check className="w-3.5 h-3.5 text-sky-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {/* 2.3 Build Auth (.env) */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('auth-build', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Build Auth (.env)</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      from VEST_TOKEN
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Build Auth State (.env)"
-                    description="Generates .auth/vest.json containing both vestmindSSOToken and portfolioPulseToken for https://vestmind.in from your secret VEST_TOKEN environment variable."
-                    points={[
-                      'Reads VEST_TOKEN safely without printing to logs',
-                      'Preflights expiration date before testing',
-                      'Allows protected pages (VestStudio/VestMonitor) to run',
-                    ]}
-                    iconColor="text-amber-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('auth-build');
-                      copyTextToClipboard(getCmdForAction('auth-build', 'all'), 'auth-build');
-                    }}
-                    title="Copy terminal command for Build Auth (.env)"
-                    className="p-2 text-slate-500 hover:text-amber-600 dark:hover:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'auth-build' ? (
-                      <Check className="w-3.5 h-3.5 text-amber-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {/* 2.4 Save Auth (CDP 9222) */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => setIsAuthGuideOpen(true)}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <KeyRound className="w-3.5 h-3.5 text-orange-500" />
-                      <span>Save Auth (CDP 9222)</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      guided export
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Save Auth State via CDP (Port 9222)"
-                    description="Connects over Chrome DevTools Protocol to an existing browser window logged into VestMind via Google SSO and saves the active session state into .auth/vest.json."
-                    points={[
-                      'Respects Google sign-in and OTP security policies',
-                      'Exports localStorage tokens without automating logins',
-                      'Opens step-by-step launch instructions modal',
-                    ]}
-                    iconColor="text-orange-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('auth-save');
-                      copyTextToClipboard(getCmdForAction('auth-save', 'all'), 'auth-save');
-                    }}
-                    title="Copy terminal command for Save Auth (CDP)"
-                    className="p-2 text-slate-500 hover:text-orange-600 dark:hover:text-orange-400 bg-slate-100 dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'auth-save' ? (
-                      <Check className="w-3.5 h-3.5 text-orange-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* GROUP 3: Dashboard Data, Reports & History Cleanup */}
-            <div className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Database className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>3. Dashboard Data &amp; Maintenance</span>
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">4 Commands</span>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                {/* 3.1 Refresh Dashboard Data */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('emit-dashboard', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Refresh Dashboard Data</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      emit-dashboard
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Refresh Dashboard Data (emit-dashboard)"
-                    description="Parses all raw benchmark JSON files in results/, calculates medians, percentiles, and deltas, and writes updated index.json and page files to reports/dashboard/."
-                    points={[
-                      'Validates aggregated JSON data against TypeScript schema',
-                      'Calculates cross-browser deltas and cold-run medians',
-                      'Syncs files directly into public/data/ for live dashboard UI',
-                    ]}
-                    iconColor="text-emerald-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('emit-dashboard');
-                      copyTextToClipboard(getCmdForAction('emit-dashboard', 'all'), 'emit-dashboard');
-                    }}
-                    title="Copy terminal command for Refresh Dashboard Data"
-                    className="p-2 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'emit-dashboard' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {/* 3.2 Load Mock Demo Data */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('emit-sample', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Database className="w-3.5 h-3.5 text-sky-500" />
-                      <span>Load Mock Demo Data</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      offline samples
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Load Mock Demo Data"
-                    description="Generates a full set of realistic mock benchmark runs and history trends across all 6 pages and browser targets without needing real network requests."
-                    points={[
-                      'Enables full UI evaluation offline',
-                      'Populates 30-run history charts and regressions',
-                      'Useful for reviewing UI layout and charts instantly',
-                    ]}
-                    iconColor="text-sky-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('emit-sample');
-                      copyTextToClipboard(getCmdForAction('emit-sample', 'all'), 'emit-sample');
-                    }}
-                    title="Copy terminal command for Load Mock Demo Data"
-                    className="p-2 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'emit-sample' ? (
-                      <Check className="w-3.5 h-3.5 text-sky-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {/* 3.3 Generate HTML/MD Report */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('report', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <FileText className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Generate HTML/MD Report</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      reports/
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Generate HTML & Markdown Reports"
-                    description="Compiles all aggregated metrics into standalone human-readable reports: reports/summary.md and interactive reports/summary.html with comparison tables."
-                    points={[
-                      'Standalone shareable HTML file',
-                      'Highlights deltas vs previous run batches',
-                      'Cross-browser comparison tables with marked fallbacks',
-                    ]}
-                    iconColor="text-indigo-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('report');
-                      copyTextToClipboard(getCmdForAction('report', 'all'), 'report');
-                    }}
-                    title="Copy terminal command for Generate HTML/MD Report"
-                    className="p-2 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'report' ? (
-                      <Check className="w-3.5 h-3.5 text-indigo-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {/* 3.4 Clear History / Results */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => triggerAction('clean-results', 'all')}
-                    className="flex-1 flex items-center justify-between px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                      <span>Clear History / Results</span>
-                    </span>
-                    <span className="text-[10px] font-mono text-rose-500">
-                      clean:results
-                    </span>
-                  </button>
-                  <HoverHelpTooltip
-                    title="Clear History & Results"
-                    description="Deletes all raw test result JSON files in results/ and reports/ to reset performance benchmarks to a clean initial state."
-                    points={[
-                      'Removes results/* and reports/* data',
-                      'Emits clean sample dashboard baselines',
-                      'Does not touch element configs or tests',
-                    ]}
-                    iconColor="text-rose-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewAction('clean-results');
-                      copyTextToClipboard(getCmdForAction('clean-results', 'all'), 'clean-results');
-                    }}
-                    title="Copy terminal command for Clear History"
-                    className="p-2 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    {copiedActionKey === 'clean-results' ? (
-                      <Check className="w-3.5 h-3.5 text-rose-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0 hidden sm:inline">
+                Ctrl+Enter to run
+              </span>
             </div>
           </div>
 
           {/* --------------------------------------------------------
-              RIGHT COLUMN: 7 Columns (Terminal Screen & Command Banner)
+              RIGHT COLUMN: Terminal Screen + Expandable Command + Report Actions
              -------------------------------------------------------- */}
-          <div className="lg:col-span-7 flex flex-col h-full bg-slate-950 text-slate-200 min-h-0 border-l border-slate-900">
-            
+          <div className="lg:col-span-7 flex flex-col h-full bg-slate-950 text-slate-200 min-h-0 border-l border-slate-900 relative">
             {/* Terminal Header Bar */}
-            <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 shrink-0">
               <div className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-mono font-bold text-slate-200 uppercase tracking-wider">
-                  Live Terminal Execution
+                <span className="text-xs font-mono font-bold text-slate-100 uppercase tracking-wider">
+                  Live Terminal Output
                 </span>
                 {isRunning && (
-                  <span className="flex items-center gap-1 text-[11px] font-mono font-semibold text-amber-400 bg-amber-950/70 border border-amber-800 px-2 py-0.5 rounded-md animate-pulse">
-                    <RefreshCw className="w-3 h-3 animate-spin" />
-                    <span>Running</span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-amber-200 bg-amber-950/80 border border-amber-700 px-2 py-0.5 rounded-md">
+                    <RefreshCw className="w-3 h-3 animate-spin text-amber-400" />
+                    <span>Running {elapsedMs !== null ? formatDurationMs(elapsedMs) : ''}</span>
                   </span>
                 )}
               </div>
 
               {/* Action Controls in Terminal Header */}
-              <div className="flex items-center gap-2">
-                {/* Shell Type Selector Toggle (PowerShell vs Bash) */}
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Shell Type Selector Toggle */}
                 <div className="inline-flex rounded-lg p-0.5 bg-slate-800 border border-slate-700 text-[11px] font-mono">
                   <button
                     type="button"
@@ -1343,7 +2070,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       shellType === 'powershell'
                         ? 'bg-sky-600 text-white font-semibold'
                         : 'text-slate-400 hover:text-slate-200'
-                    }`}
+                    } ${FOCUS_RING}`}
                     title="Generate PowerShell syntax (Windows default)"
                   >
                     PowerShell
@@ -1355,28 +2082,28 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       shellType === 'bash'
                         ? 'bg-sky-600 text-white font-semibold'
                         : 'text-slate-400 hover:text-slate-200'
-                    }`}
+                    } ${FOCUS_RING}`}
                     title="Generate Bash / CMD syntax"
                   >
                     Bash / CMD
                   </button>
                 </div>
 
-                {/* Primary "Copy Terminal Command" Button */}
+                {/* Single Primary "Copy Terminal Command" Button */}
                 <button
                   type="button"
-                  onClick={() => copyTextToClipboard(activeTerminalCommand)}
+                  onClick={() => copyTextToClipboard(activeTerminalCommand, 'header')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all ${
                     copiedTerminalCmd
                       ? 'bg-emerald-600 text-white font-bold ring-2 ring-emerald-400'
-                      : 'bg-emerald-600/90 hover:bg-emerald-600 text-white hover:shadow-md'
-                  }`}
-                  title="Copies complete runnable terminal command including cd C:\files\apps\vestmind-testing-dash\playwright-perf"
+                      : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  } ${FOCUS_RING}`}
+                  title={`Copies full command: ${activeTerminalCommand}`}
                 >
                   {copiedTerminalCmd ? (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      <span>Copied to Clipboard!</span>
+                      <span>Copied!</span>
                     </>
                   ) : (
                     <>
@@ -1386,156 +2113,286 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                   )}
                 </button>
 
-                {/* Abort button if running */}
+                {/* Stop & Save button for interactive DOM watch */}
+                {isDiscoverSessionRunning && (
+                  <button
+                    type="button"
+                    disabled={stoppingWatch}
+                    onClick={handleStopAndSaveWatch}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white shadow-xs transition-colors ${FOCUS_RING}`}
+                    title="Gracefully end DOM watch and save captured elements"
+                  >
+                    {stoppingWatch ? (
+                      <RefreshCw className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3 h-3" />
+                    )}
+                    <span>{stoppingWatch ? 'Saving...' : 'Stop & Save'}</span>
+                  </button>
+                )}
+
+                {/* Stop button if running */}
                 {isRunning && onAbort && (
                   <button
                     type="button"
                     onClick={onAbort}
-                    className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors"
-                    title="Abort test execution (Ctrl+C)"
+                    className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors ${FOCUS_RING}`}
+                    title="Stop running test (Ctrl+C)"
                   >
                     <Square className="w-3 h-3 fill-current" />
-                    <span>Abort</span>
+                    <span>Stop</span>
                   </button>
                 )}
-
-                {/* Close Button in Terminal Header */}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-                  title="Close Runner Window"
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </div>
             </div>
 
             {isStaticHost && (
               <div className="px-4 py-2 bg-indigo-950/70 border-b border-indigo-800/70 text-[11px] text-indigo-200 flex items-center justify-between gap-2 shrink-0">
                 <span>
-                  <strong className="text-indigo-100">Static / CI Hosted Mode:</strong> Remote Playwright execution is handled by GitHub Actions (<code className="text-indigo-300">.github/workflows/perf-audit.yml</code>). Click any command to preview and copy it for your local terminal.
+                  <strong className="text-indigo-100">Static / CI Hosted Mode:</strong> Remote
+                  Playwright execution is handled by GitHub Actions (
+                  <code className="text-indigo-300">.github/workflows/perf-audit.yml</code>). Click
+                  any command to preview and copy it for your local terminal.
                 </span>
               </div>
             )}
 
-            {/* Command Preview Banner */}
-            <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 text-xs shrink-0">
-              <div className="flex items-center gap-2 overflow-hidden flex-1">
-                <Code2 className="w-4 h-4 text-sky-400 shrink-0" />
-                <div className="font-mono text-[11px] truncate text-slate-300">
+            {/* Expandable Command Preview Banner (click to wrap, full-text tooltip, no duplicate Copy) */}
+            <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-start justify-between gap-2 text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsCmdExpanded((prev) => !prev)}
+                aria-expanded={isCmdExpanded}
+                title={activeTerminalCommand}
+                className={`flex items-start gap-2 flex-1 min-w-0 text-left rounded-md px-1.5 py-1 hover:bg-slate-800/80 transition-colors cursor-pointer ${FOCUS_RING}`}
+              >
+                <Code2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <div
+                  className={`font-mono text-[11px] flex-1 min-w-0 text-slate-300 ${
+                    isCmdExpanded ? 'whitespace-pre-wrap break-all' : 'truncate'
+                  }`}
+                >
                   <span className="text-slate-500 font-semibold select-none">
                     {shellType === 'powershell' ? 'PS> ' : '$ '}
                   </span>
-                  <span className="text-sky-300 selection:bg-sky-800">{activeTerminalCommand}</span>
+                  <span className="text-sky-300 selection:bg-sky-800">
+                    {activeTerminalCommand}
+                  </span>
                 </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => copyTextToClipboard(activeTerminalCommand)}
-                className="shrink-0 flex items-center gap-1 px-2 py-1 text-[11px] font-mono font-medium rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white transition-colors"
-                title="Copy this terminal command"
-              >
-                {copiedTerminalCmd ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-400" />
-                    <span className="text-emerald-400">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy</span>
-                  </>
-                )}
+                <span className="text-slate-400 shrink-0 mt-0.5" aria-hidden="true">
+                  {isCmdExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </span>
               </button>
             </div>
 
+            {/* Terminal Log Toolbar (Clear / Copy Log / Save Log / Auto-scroll) */}
+            <div className="px-4 py-1.5 bg-slate-900/60 border-b border-slate-800/80 flex items-center justify-between gap-2 text-[11px] shrink-0">
+              <div className="flex items-center gap-2 text-slate-400 font-mono">
+                <span>{visibleLogs.length} lines</span>
+                <span className="text-slate-700">·</span>
+                <button
+                  type="button"
+                  onClick={() => setAutoScroll((prev) => !prev)}
+                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] border transition-colors ${
+                    autoScroll
+                      ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800'
+                      : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200'
+                  } ${FOCUS_RING}`}
+                  title="Toggle automatic scroll to latest line"
+                >
+                  Auto-scroll: {autoScroll ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={visibleLogs.length === 0}
+                  onClick={() => setClearedLogCount(rawLogs.length)}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+                  title="Clear visible terminal output"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Clear output</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={visibleLogs.length === 0}
+                  onClick={() => copyTextToClipboard(visibleLogs.join('\n'), 'logs')}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+                  title="Copy terminal output to clipboard"
+                >
+                  {copiedLogs ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span className="text-emerald-400">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy log</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={visibleLogs.length === 0}
+                  onClick={handleSaveLog}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors ${FOCUS_RING}`}
+                  title="Download terminal output as .log file"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Save log</span>
+                </button>
+              </div>
+            </div>
+
             {/* Streaming Terminal Output */}
-            <div className="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1 min-h-0 bg-slate-950">
-              {logs.length === 0 ? (
+            <div
+              ref={logsContainerRef}
+              onScroll={handleLogsScroll}
+              className="flex-1 overflow-y-auto runner-scrollbar p-4 font-mono text-xs space-y-1 min-h-0 bg-slate-950 relative"
+            >
+              {visibleLogs.length === 0 ? (
                 <div className="text-slate-500 text-center py-16 space-y-2">
                   <Terminal className="w-8 h-8 text-slate-700 mx-auto" />
-                  <div className="text-slate-400 font-medium">Ready for execution</div>
-                  <div className="text-[11px] text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Click any command on the left to run in the background, or click{' '}
-                    <strong className="text-emerald-400">"Copy Terminal Command"</strong> to run directly in your own terminal window with full visible headed browser windows.
+                  <div className="text-slate-300 font-medium">Ready for execution</div>
+                  <div className="text-[11px] text-slate-500 max-w-md mx-auto leading-relaxed">
+                    Click any command on the left to execute, press{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                      Ctrl+Enter
+                    </kbd>{' '}
+                    to run the previewed command, or copy it for your own terminal.
                   </div>
                 </div>
               ) : (
-                logs.map((log, idx) => (
-                  <div
-                    key={idx}
-                    className={`${
-                      log.startsWith('[Runner]') || log.startsWith('$')
-                        ? log.includes('aborted') || log.includes('⛔')
-                          ? 'text-rose-400 font-bold'
-                          : 'text-emerald-400 font-semibold'
-                        : log.includes('passed') || log.includes('ok ')
-                        ? 'text-slate-200'
-                        : log.includes('failed') ||
-                          log.includes('ERR') ||
-                          log.includes('[STDERR]')
-                        ? 'text-rose-400 font-semibold'
-                        : log.includes('Aggregator') || log.includes('Synced')
-                        ? 'text-sky-400'
-                        : 'text-slate-400'
-                    }`}
-                  >
-                    {log}
-                  </div>
-                ))
+                visibleLogs.map((log, idx) => renderLogLine(log, idx))
               )}
               <div ref={logsEndRef} />
             </div>
 
-            {/* Terminal Footer Bar */}
-            <div className="px-4 py-2.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs shrink-0">
-              <div className="flex items-center gap-2">
+            {/* Floating "Jump to latest" Button when scrolled up */}
+            {!isAtBottom && visibleLogs.length > 0 && (
+              <div className="absolute bottom-14 right-6 z-20">
+                <button
+                  type="button"
+                  onClick={jumpToLatestLogs}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg border border-emerald-400/50 transition-all ${FOCUS_RING}`}
+                >
+                  <ArrowDown className="w-3.5 h-3.5" />
+                  <span>Jump to latest</span>
+                </button>
+              </div>
+            )}
+
+            {/* Terminal Footer Bar: Completion Elapsed + Report Actions + Stop/Close */}
+            <div className="px-4 py-2.5 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
                 {isRunning ? (
-                  <span className="flex items-center gap-1.5 text-amber-400 font-semibold">
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Executing backend step...</span>
+                  <span className="flex items-center gap-1.5 text-amber-300 font-semibold">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                    <span>
+                      Executing... {elapsedMs !== null ? `(${formatDurationMs(elapsedMs)})` : ''}
+                    </span>
                   </span>
                 ) : status?.aborted ? (
                   <span className="flex items-center gap-1.5 text-rose-400 font-semibold">
                     <AlertOctagon className="w-3.5 h-3.5" />
                     <span>
-                      Aborted at{' '}
+                      Stopped{elapsedMs !== null ? ` after ${formatDurationMs(elapsedMs)}` : ''} ·{' '}
                       {status.finishedAt
                         ? new Date(status.finishedAt).toLocaleTimeString()
                         : 'just now'}
                     </span>
                   </span>
                 ) : status?.finishedAt ? (
-                  <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
+                  <span
+                    className={`flex items-center gap-1.5 font-semibold ${
+                      (status.exitCode ?? 0) === 0 ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>
-                      Completed (exit {status.exitCode ?? 0}) at{' '}
+                      Completed (exit {status.exitCode ?? 0})
+                      {elapsedMs !== null ? ` in ${formatDurationMs(elapsedMs)}` : ''} at{' '}
                       {new Date(status.finishedAt).toLocaleTimeString()}
                     </span>
                   </span>
                 ) : (
-                  <span className="text-slate-400 font-mono text-[11px]">
-                    Directory: {PROJECT_DIR}
+                  <span className="text-slate-400 font-mono text-[11px] truncate">
+                    Idle · Press Ctrl+Enter to run preview
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <a
+                  href={jsonReportUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition-colors ${FOCUS_RING}`}
+                  title="Open latest JSON report in a new tab"
+                >
+                  <FileText className="w-3 h-3 text-sky-400" />
+                  <span>Open JSON report</span>
+                </a>
+
+                {!isStaticHost && (
+                  <>
+                    <a
+                      href={mdReportUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition-colors ${FOCUS_RING}`}
+                      title="Open Markdown report in a new tab"
+                    >
+                      <FileText className="w-3 h-3 text-indigo-400" />
+                      <span>Open MD report</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => openReportFolder('reports')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition-colors ${FOCUS_RING}`}
+                      title="Open reports/ directory in system file explorer"
+                    >
+                      <FolderOpen className="w-3 h-3 text-amber-400" />
+                      <span>Open folder</span>
+                    </button>
+                  </>
+                )}
+
+                {isDiscoverSessionRunning && (
+                  <button
+                    type="button"
+                    disabled={stoppingWatch}
+                    onClick={handleStopAndSaveWatch}
+                    className={`px-3 py-1 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold rounded-md transition-colors ${FOCUS_RING}`}
+                  >
+                    {stoppingWatch ? 'Saving...' : 'Stop & Save Scan'}
+                  </button>
+                )}
+
                 {isRunning && onAbort && (
                   <button
                     type="button"
                     onClick={onAbort}
-                    className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-md transition-colors"
+                    className={`px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-md transition-colors ${FOCUS_RING}`}
                   >
-                    Abort (Ctrl+C)
+                    Stop (Ctrl+C)
                   </button>
                 )}
+
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium rounded-md transition-colors"
+                  className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium rounded-md border border-slate-700 transition-colors ${FOCUS_RING}`}
                 >
                   Close
                 </button>
@@ -1543,6 +2400,60 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
             </div>
           </div>
         </div>
+
+        {/* ========================================================
+            CONFIRM DIALOG: Clear History / Results ("Delete N result files?")
+           ======================================================== */}
+        {confirmClearOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-results-dialog-title"
+            className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+          >
+            <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-4 text-slate-100">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-rose-950 border border-rose-800 text-rose-400 shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h4
+                    id="clear-results-dialog-title"
+                    className="text-sm font-bold text-white"
+                  >
+                    Delete {resultsCount} result {resultsCount === 1 ? 'file' : 'files'}?
+                  </h4>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    This permanently removes all raw run JSON files in{' '}
+                    <code className="text-rose-300">results/</code> and{' '}
+                    <code className="text-rose-300">reports/</code> and resets dashboard trends to
+                    clean sample baselines. Element configs are untouched.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOpen(false)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors ${FOCUS_RING}`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmClearOpen(false);
+                    triggerAction('clean-results', 'all');
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors ${FOCUS_RING}`}
+                >
+                  Delete {resultsCount} {resultsCount === 1 ? 'File' : 'Files'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Guided Save Auth Modal Popup */}

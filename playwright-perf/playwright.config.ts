@@ -54,5 +54,24 @@ export default defineConfig({
       // Restricted exclusively to performance specs as a clean control group
       testMatch: [/.*performance\.spec\.ts/],
     },
+    // Mode-specific projects for direct invocation e.g. --project=public or --project=auth
+    {
+      name: 'public',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: settings.viewport,
+      },
+      // Runs without storageState
+      metadata: { mode: 'public' },
+    },
+    {
+      name: 'auth',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: settings.viewport,
+        storageState: '.auth/vest.json',
+      },
+      metadata: { mode: 'auth' },
+    },
   ],
 });

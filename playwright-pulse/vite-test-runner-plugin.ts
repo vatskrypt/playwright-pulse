@@ -15,6 +15,7 @@ export type TestRunnerActionType =
   | 'probe'
   | 'discover'
   | 'discover-fast'
+  | 'discover-watch'
   | 'report'
   | 'emit-dashboard'
   | 'emit-sample'
@@ -27,7 +28,9 @@ export interface TestRunRequest {
   type: TestRunnerActionType;
   pageId?: string;
   browser?: string;
+  mode?: 'public' | 'auth';
   runs?: number;
+  watchMinutes?: number;
   warmCache?: boolean;
   headed?: boolean;
 }
@@ -39,6 +42,7 @@ interface RunStatus {
   pageId?: string;
   browser?: string;
   runs?: number;
+  watchMinutes?: number;
   warmCache?: boolean;
   headed?: boolean;
   commandSummary?: string;
@@ -61,9 +65,44 @@ let currentRun: RunStatus = {
 
 let activeProc: ChildProcess | null = null;
 let isAborted = false;
+let activeDiscoverStopFile: string | null = null;
+
+/**
+ * Phase-1 compatibility: config/pages.json is schema v2 (variants per mode). Until the Pulse UI is
+ * made mode-aware, endpoints see each page as a flat entry in its primary mode (public if present).
+ */
+function primaryModeOf(p: any): string {
+  return p?.variants ? (p.variants.public ? 'public' : 'auth') : p?.requiresAuth ? 'auth' : 'public';
+}
+
+function resolvePageVariant(p: any, requestedMode?: string | null): any {
+  if (!p) return null;
+  if (!p.variants) return p;
+  const supported = Object.keys(p.variants);
+  const targetMode = requestedMode && p.variants[requestedMode] ? requestedMode : primaryModeOf(p);
+  const variant = p.variants[targetMode] || {};
+  return {
+    ...p,
+    ...variant,
+    mode: targetMode,
+    requiresAuth: targetMode === 'auth',
+    supportedModes: supported,
+    isRequestedModeAvailable: Boolean(requestedMode ? p.variants[requestedMode] : true),
+  };
+}
+
+function flatPrimaryPage(p: any): any {
+  return resolvePageVariant(p);
+}
 
 function killActiveProcessTree(): void {
   isAborted = true;
+  if (activeDiscoverStopFile && fs.existsSync(activeDiscoverStopFile)) {
+    try {
+      fs.unlinkSync(activeDiscoverStopFile);
+    } catch {}
+  }
+  activeDiscoverStopFile = null;
   if (!activeProc || !activeProc.pid) {
     activeProc = null;
     return;
@@ -387,19 +426,30 @@ export function playwrightTestRunnerPlugin(): Plugin {
               res.end(JSON.stringify({ success: false, error: 'config/pages.json not found' }));
               return;
             }
+            const requestedMode = url.searchParams.get('mode') as string | null;
             const raw = fs.readFileSync(pagesPath, 'utf-8');
-            const pages: any[] = JSON.parse(raw);
-            const pagesSummary = pages.map((p) => ({
-              id: p.id,
-              name: p.name,
-              url: p.url,
-              requiresAuth: p.requiresAuth,
-              elementCount: p.elements?.length || 0,
-              hasInteractions: Array.isArray(p.interactions) && p.interactions.length > 0,
-              hasDiscoveryReport: fs.existsSync(
+            const rawPages: any[] = JSON.parse(raw);
+            const pagesSummary = rawPages.map((p) => {
+              const flat = resolvePageVariant(p, requestedMode);
+              const hasSpecificReport = requestedMode
+                ? fs.existsSync(path.resolve(monitorRepoDir, 'reports/dom-discovery', `${p.id}.${requestedMode}.json`))
+                : false;
+              const hasBaseReport = fs.existsSync(
                 path.resolve(monitorRepoDir, 'reports/dom-discovery', `${p.id}.json`)
-              ),
-            }));
+              );
+              return {
+                id: p.id,
+                name: p.name,
+                url: flat.url,
+                mode: flat.mode,
+                requiresAuth: flat.requiresAuth,
+                supportedModes: flat.supportedModes || ['public'],
+                isAvailableInRequestedMode: flat.isRequestedModeAvailable,
+                elementCount: flat.elements?.length || 0,
+                hasInteractions: Array.isArray(flat.interactions) && flat.interactions.length > 0,
+                hasDiscoveryReport: hasSpecificReport || hasBaseReport,
+              };
+            });
             res.end(JSON.stringify({ success: true, pages: pagesSummary }));
           } catch (err: any) {
             res.statusCode = 500;
@@ -411,6 +461,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
         // GET /api/discovery/:pageId - Get detailed discovery status and elements
         if (req.method === 'GET' && pathname.startsWith('/api/discovery/')) {
           const pageId = pathname.replace('/api/discovery/', '').trim();
+          const requestedMode = url.searchParams.get('mode') as string | null;
           res.setHeader('Content-Type', 'application/json');
 
           try {
@@ -421,17 +472,56 @@ export function playwrightTestRunnerPlugin(): Plugin {
             }
 
             const raw = fs.readFileSync(pagesPath, 'utf-8');
-            const pages: any[] = JSON.parse(raw);
-            const page = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+            const rawPages: any[] = JSON.parse(raw);
+            const pageDef = rawPages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
 
-            if (!page) {
+            if (!pageDef) {
               res.statusCode = 404;
               res.end(JSON.stringify({ success: false, error: `Page "${pageId}" not found in config/pages.json` }));
               return;
             }
 
-            const existingSelectors = new Set(page.elements.map((e: any) => e.selector.trim()));
-            const discoveryJsonPath = path.resolve(monitorRepoDir, 'reports/dom-discovery', `${page.id}.json`);
+            const page = resolvePageVariant(pageDef, requestedMode);
+            const activeMode = page.mode;
+            const existingSelectors = new Set((page.elements || []).map((e: any) => e.selector.trim()));
+
+            // Check mode-specific discovery report first, then base
+            let discoveryJsonPath = path.resolve(monitorRepoDir, 'reports/dom-discovery', `${page.id}.${activeMode}.json`);
+            if (!fs.existsSync(discoveryJsonPath)) {
+              discoveryJsonPath = path.resolve(monitorRepoDir, 'reports/dom-discovery', `${page.id}.json`);
+            }
+
+            // Also check alternate mode report for compare view
+            const otherMode = activeMode === 'public' ? 'auth' : 'public';
+            const otherDiscoveryJsonPath = path.resolve(monitorRepoDir, 'reports/dom-discovery', `${page.id}.${otherMode}.json`);
+            const otherReportExists = fs.existsSync(otherDiscoveryJsonPath);
+            const otherElementKeys = new Set<string>();
+            let otherElementsList: any[] = [];
+            const buildCompareKey = (rawEl: any): string => {
+              const roleOrTag = (rawEl.role || rawEl.tag || rawEl.tagName || '').toLowerCase();
+              const txt = (
+                rawEl.accessibleName ||
+                rawEl.text ||
+                rawEl.label ||
+                rawEl.placeholder ||
+                rawEl.bestSelector ||
+                ''
+              )
+                .toLowerCase()
+                .trim();
+              return `${roleOrTag}::${txt}`;
+            };
+            if (otherReportExists) {
+              try {
+                const otherData = JSON.parse(fs.readFileSync(otherDiscoveryJsonPath, 'utf-8'));
+                otherElementsList = Array.isArray(otherData.elements) ? otherData.elements : [];
+                for (const el of otherElementsList) {
+                  otherElementKeys.add(buildCompareKey(el));
+                }
+              } catch {
+                // Ignore parse error
+              }
+            }
 
             if (!fs.existsSync(discoveryJsonPath)) {
               res.end(
@@ -439,8 +529,11 @@ export function playwrightTestRunnerPlugin(): Plugin {
                   success: true,
                   pageId: page.id,
                   pageName: page.name,
+                  mode: activeMode,
+                  supportedModes: page.supportedModes || ['public'],
                   hasDiscoveryReport: false,
-                  monitoredElementCount: page.elements.length,
+                  hasOtherModeReport: otherReportExists,
+                  monitoredElementCount: page.elements?.length || 0,
                   discoveredElementCount: 0,
                   approvedCount: 0,
                   unapprovedCount: 0,
@@ -454,12 +547,231 @@ export function playwrightTestRunnerPlugin(): Plugin {
             const discData = JSON.parse(discRaw);
             const elementsRaw: any[] = discData.elements || [];
 
+            // Enrich elements with location, componentType, spaced text/title/description, and region-scoped selectors
+            const enrichedElements = elementsRaw.map((el: any) => {
+              const tag = (el.tag || el.tagName || 'div').toLowerCase();
+              const role = el.role || (tag === 'button' ? 'button' : tag === 'a' ? 'link' : null);
+              const containerTag = (el.container?.tag || '').toLowerCase();
+              const containerId = (el.container?.id || '').toLowerCase();
+              const containerSel = el.containerSelector || el.container?.selector || '';
+              const overlayCls = el.overlayContext?.classification || el.dynamicClassification || 'standard';
+
+              const origAcc: string = el.accessibleName || el.text || el.label || el.placeholder || '';
+              let rawText: string = origAcc;
+              let title: string | null = el.title || null;
+              let description: string | null = el.description || null;
+
+              if (origAcc && !el.title) {
+                const sentenceSplit = origAcc.match(/^(.+?)([A-Z][a-z]+\s+[a-z].*)$/);
+                if (sentenceSplit) {
+                  title = sentenceSplit[1].trim();
+                  description = sentenceSplit[2]
+                    .replace(/([^\s])(→|←|›|»)/g, '$1 $2')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  rawText = `${title} ${description}`.trim();
+                } else {
+                  rawText = origAcc
+                    .replace(/([^\s])(→|←|›|»)/g, '$1 $2')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  title = rawText;
+                }
+              }
+
+              let region: string = el.region || '';
+              let regionConfidence: 'landmark' | 'heuristic' = el.regionConfidence || 'landmark';
+              if (!region) {
+                if (overlayCls === 'modal' || overlayCls === 'dialog') {
+                  region = 'modal';
+                } else if (overlayCls === 'popup' || overlayCls === 'tooltip') {
+                  region = 'popup/popover';
+                } else if (overlayCls === 'dropdown') {
+                  region = 'dropdown/menu';
+                } else if (overlayCls === 'toast') {
+                  region = 'toast';
+                } else if (overlayCls === 'banner' || /cookie|consent/i.test(containerId)) {
+                  region = 'cookie-banner';
+                } else if (overlayCls === 'floating-panel') {
+                  region = 'sticky-floating';
+                } else if (containerTag === 'nav' || el.container?.role === 'navigation') {
+                  region = /sidebar|side-nav|vm-sidebar/i.test(containerSel) ? 'sidebar-nav' : 'primary-nav';
+                } else if (containerTag === 'header' || el.container?.role === 'banner') {
+                  region = 'top-bar';
+                } else if (containerTag === 'aside' || el.container?.role === 'complementary') {
+                  region = 'sidebar';
+                } else if (containerTag === 'footer' || el.container?.role === 'contentinfo') {
+                  region = 'footer';
+                } else if (/hero/i.test(containerSel)) {
+                  region = 'hero';
+                } else if (containerSel) {
+                  region = 'main-content';
+                } else {
+                  region = 'main-content';
+                  regionConfidence = 'heuristic';
+                }
+              }
+
+              let componentType: string = el.componentType || '';
+              if (!componentType) {
+                const inputType = (el.type || '').toLowerCase();
+                if (role === 'tab') componentType = 'tab';
+                else if (role === 'menuitem') componentType = 'menu-item';
+                else if (role === 'combobox' || tag === 'select') componentType = 'combobox';
+                else if (
+                  role === 'checkbox' ||
+                  role === 'radio' ||
+                  role === 'switch' ||
+                  inputType === 'checkbox' ||
+                  inputType === 'radio'
+                ) {
+                  componentType = 'checkbox';
+                } else if (tag === 'input' || tag === 'textarea' || role === 'textbox' || role === 'searchbox') {
+                  componentType = 'input';
+                } else if (tag === 'a' || role === 'link') {
+                  if (description || rawText.length > 28) {
+                    componentType = 'card-link';
+                  } else if (region === 'primary-nav' || region === 'sidebar-nav' || region === 'top-bar') {
+                    componentType = 'nav-link';
+                  } else {
+                    componentType = 'link';
+                  }
+                } else if (tag === 'button' || role === 'button') {
+                  componentType = rawText.length <= 2 ? 'icon-button' : 'button';
+                } else {
+                  componentType = 'other';
+                }
+              }
+
+              const effectiveContainerSelector =
+                containerSel ||
+                (region === 'top-bar'
+                  ? 'header'
+                  : region === 'primary-nav' || region === 'sidebar-nav'
+                    ? 'nav'
+                    : region === 'footer'
+                      ? 'footer'
+                      : region === 'sidebar'
+                        ? 'aside'
+                        : 'main');
+              const containerPath =
+                el.containerPath ||
+                (containerSel ? `${containerSel} > ${tag}` : `${effectiveContainerSelector} > ${tag}`);
+
+              const frameId = el.frameId || 'main';
+              const frameContext = el.frameContext || (frameId === 'main' ? 'main' : frameId);
+
+              const isOverlay = Boolean(
+                el.isOverlay ??
+                  el.isForegroundOverlay ??
+                  (region === 'modal' ||
+                    region === 'popup/popover' ||
+                    region === 'dropdown/menu' ||
+                    region === 'cookie-banner' ||
+                    region === 'toast' ||
+                    region === 'sticky-floating')
+              );
+              const isDynamic = Boolean(el.isDynamic);
+              const firstAppearedMs = el.firstAppearedMs ?? 0;
+              const appearsAfter =
+                el.appearsAfter ||
+                (isDynamic && firstAppearedMs > 0
+                  ? `after mutation @ ${(firstAppearedMs / 1000).toFixed(1)}s`
+                  : 'on load');
+              const transient = Boolean(el.transient ?? (isDynamic || isOverlay));
+
+              const candidates = Array.isArray(el.candidateSelectors) ? [...el.candidateSelectors] : [];
+              const hasRegionScoped = candidates.some((c: any) => c.strategy === 'region-scoped');
+              const originalAccName = el.accessibleName || el.text || '';
+              if (!hasRegionScoped && effectiveContainerSelector && (role || originalAccName)) {
+                const esc = (v: string) => v.replace(/["\\]/g, '\\$&');
+                const sqEsc = (v: string) => v.replace(/['\\]/g, '\\$&');
+                const scopedSel =
+                  role && originalAccName
+                    ? `${effectiveContainerSelector} >> role=${role}[name="${esc(originalAccName)}"]`
+                    : `${effectiveContainerSelector} >> ${tag}:has-text("${esc(originalAccName)}")`;
+                const pwExpr =
+                  role && originalAccName
+                    ? `page.locator('${sqEsc(effectiveContainerSelector)}').getByRole('${sqEsc(role)}', { name: '${sqEsc(originalAccName)}' })`
+                    : `page.locator('${sqEsc(effectiveContainerSelector)}').getByText('${sqEsc(originalAccName)}')`;
+                const containerCand = candidates.find((c: any) => c.strategy === 'container-scoped');
+                const isUniqueScoped = containerCand ? Boolean(containerCand.isUnique) : true;
+                candidates.unshift({
+                  strategy: 'region-scoped',
+                  selector: scopedSel,
+                  playwrightExpression: pwExpr,
+                  isUnique: isUniqueScoped,
+                  verified: false,
+                  approved: false,
+                });
+              }
+
+              return {
+                ...el,
+                text: rawText || el.accessibleName || el.text || el.label || '',
+                title,
+                description,
+                tagName: tag,
+                role: role || undefined,
+                region,
+                regionConfidence,
+                unknownReason: el.unknownReason || undefined,
+                componentType,
+                containerPath,
+                containerSelector: effectiveContainerSelector,
+                position: el.position || undefined,
+                isFixedOrSticky: Boolean(el.isFixedOrSticky ?? (region === 'sticky-floating')),
+                isOverlay,
+                overlayType: el.overlayType || (isOverlay ? region : undefined),
+                frameContext,
+                frameSelector: el.frameSelector || undefined,
+                framePath: frameContext === 'main' ? 'Main Document' : frameContext,
+                appearsAfter,
+                transient,
+                triggeredBy: el.triggeredBy || undefined,
+                candidateSelectors: candidates,
+              };
+            });
+
+            // Flag duplicate elements across regions
+            const nameRegionMap = new Map<string, Set<string>>();
+            for (const item of enrichedElements) {
+              const keyName = (item.text || '').toLowerCase().trim();
+              if (!keyName) continue;
+              const keyRole = (item.role || item.tagName || '').toLowerCase();
+              const key = `${keyRole}::${keyName}`;
+              if (!nameRegionMap.has(key)) nameRegionMap.set(key, new Set<string>());
+              nameRegionMap.get(key)!.add(item.region || 'unknown');
+            }
+
             let approvedCount = 0;
             let unapprovedCount = 0;
+            const activeElementKeys = new Set<string>();
 
-            const mappedElements = elementsRaw.map((el: any) => {
+            const mappedElements = enrichedElements.map((el: any) => {
+              const keyName = (el.text || el.label || el.placeholder || '').toLowerCase().trim();
+              const keyRole = (el.role || el.tagName || '').toLowerCase();
+              const regions = keyName ? nameRegionMap.get(`${keyRole}::${keyName}`) : undefined;
+              const isDuplicateAcrossRegions = Boolean(
+                el.isDuplicateAcrossRegions ?? (regions && regions.size > 1)
+              );
+              const compareKey = buildCompareKey(el);
+              activeElementKeys.add(compareKey);
+              const existsInOtherMode = otherReportExists && otherElementKeys.has(compareKey);
+
               const bestCandidate =
                 el.candidateSelectors?.find((c: any) => c.isUnique && c.verified) ||
+                (isDuplicateAcrossRegions
+                  ? el.candidateSelectors?.find((c: any) => c.strategy === 'region-scoped' && c.isUnique)
+                  : undefined) ||
+                el.candidateSelectors?.find(
+                  (c: any) =>
+                    c.isUnique &&
+                    (c.strategy === 'data-testid' ||
+                      c.strategy === 'region-scoped' ||
+                      c.strategy === 'role-name' ||
+                      c.strategy === 'stable-id')
+                ) ||
                 el.candidateSelectors?.find((c: any) => c.isUnique) ||
                 el.candidateSelectors?.[0];
 
@@ -476,32 +788,80 @@ export function playwrightTestRunnerPlugin(): Plugin {
 
               return {
                 id: el.id,
-                text: el.accessibleName || el.text || el.label || '',
-                tagName: el.tag || el.tagName || 'element',
-                role: el.role || undefined,
-                framePath: el.container?.label || el.framePath || 'Main Document',
-                isDynamic: Boolean(el.insideForm || el.isForegroundOverlay || el.dynamicClassification),
-                dynamicClassification: el.dynamicClassification || (el.isForegroundOverlay ? 'modal' : 'standard'),
+                text: el.text,
+                title: el.title || null,
+                description: el.description || null,
+                tagName: el.tagName,
+                role: el.role,
+                region: el.region,
+                regionConfidence: el.regionConfidence,
+                unknownReason: el.unknownReason,
+                componentType: el.componentType,
+                containerPath: el.containerPath,
+                containerSelector: el.containerSelector,
+                position: el.position,
+                isFixedOrSticky: el.isFixedOrSticky,
+                isOverlay: el.isOverlay,
+                overlayType: el.overlayType,
+                frameContext: el.frameContext,
+                frameSelector: el.frameSelector,
+                framePath: el.framePath,
+                appearsAfter: el.appearsAfter,
+                transient: el.transient,
+                triggeredBy: el.triggeredBy,
+                isDuplicateAcrossRegions,
+                isDynamic: Boolean(el.isDynamic || el.isOverlay),
+                dynamicClassification:
+                  el.overlayContext?.classification ||
+                  el.dynamicClassification ||
+                  (el.isForegroundOverlay ? 'modal' : 'standard'),
                 isForegroundOverlay: Boolean(el.isForegroundOverlay),
                 candidateSelectors: (el.candidateSelectors || []).map((c: any) => ({
                   strategy: c.strategy,
                   selector: c.selector,
+                  playwrightExpression: c.playwrightExpression || undefined,
                   isUnique: Boolean(c.isUnique),
-                  verified: Boolean(c.verified),
+                  verified: Boolean(c.verified || existingSelectors.has(c.selector.trim())),
                   approved: Boolean(c.approved || existingSelectors.has(c.selector.trim())),
                 })),
                 bestSelector,
                 isAlreadyMonitored,
+                existsInOtherMode,
+                variantAvailability: existsInOtherMode ? 'both' : activeMode,
               };
             });
+
+            const sharedCount = otherReportExists
+              ? mappedElements.filter((e: any) => e.existsInOtherMode).length
+              : 0;
+            const onlyInActiveCount = otherReportExists
+              ? mappedElements.length - sharedCount
+              : mappedElements.length;
+            const onlyInOtherCount = otherReportExists
+              ? Array.from(otherElementKeys).filter((k) => !activeElementKeys.has(k)).length
+              : 0;
 
             res.end(
               JSON.stringify({
                 success: true,
                 pageId: page.id,
                 pageName: page.name,
+                mode: activeMode,
+                supportedModes: page.supportedModes || ['public'],
                 hasDiscoveryReport: true,
-                monitoredElementCount: page.elements.length,
+                hasOtherModeReport: otherReportExists,
+                ...(otherReportExists
+                  ? {
+                      otherModeSummary: {
+                        mode: otherMode,
+                        totalElements: otherElementsList.length,
+                        sharedCount,
+                        onlyInActiveCount,
+                        onlyInOtherCount,
+                      },
+                    }
+                  : {}),
+                monitoredElementCount: page.elements?.length || 0,
                 discoveredElementCount: elementsRaw.length,
                 approvedCount,
                 unapprovedCount,
@@ -530,6 +890,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
             try {
               const body = JSON.parse(bodyText || '{}');
               const elementsToApprove: any[] = body.elements || [];
+              const requestedMode = (body.mode || url.searchParams.get('mode')) as string | undefined;
 
               if (!fs.existsSync(pagesPath)) {
                 res.statusCode = 404;
@@ -539,7 +900,12 @@ export function playwrightTestRunnerPlugin(): Plugin {
 
               const raw = fs.readFileSync(pagesPath, 'utf-8');
               const pages: any[] = JSON.parse(raw);
-              const targetPage = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+              const pageEntry = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+              
+              const targetMode = requestedMode && pageEntry?.variants?.[requestedMode]
+                ? requestedMode
+                : primaryModeOf(pageEntry);
+              const targetPage = pageEntry?.variants ? pageEntry.variants[targetMode] : pageEntry;
 
               if (!targetPage) {
                 res.statusCode = 404;
@@ -583,6 +949,14 @@ export function playwrightTestRunnerPlugin(): Plugin {
                   selector: sel,
                   check: el.check || 'visible',
                   optional: Boolean(el.optional),
+                  ...(el.expectText !== undefined ? { expectText: Boolean(el.expectText) } : {}),
+                  ...(el.region ? { region: el.region } : {}),
+                  ...(el.componentType ? { componentType: el.componentType } : {}),
+                  ...(el.containerSelector ? { containerSelector: el.containerSelector } : {}),
+                  ...(el.frameContext ? { frameContext: el.frameContext } : {}),
+                  ...(el.frame ? { frame: el.frame } : {}),
+                  ...(el.transient !== undefined ? { transient: Boolean(el.transient) } : {}),
+                  ...(el.triggeredBy ? { triggeredBy: el.triggeredBy } : {}),
                 };
 
                 targetPage.elements.push(newElement);
@@ -591,27 +965,36 @@ export function playwrightTestRunnerPlugin(): Plugin {
                 added.push(newElement);
               }
 
+              if (added.length > 0 && targetPage.enabled === false) {
+                targetPage.enabled = true;
+              }
+
               fs.writeFileSync(pagesPath, JSON.stringify(pages, null, 2), 'utf-8');
 
-              // Update reports/dom-discovery/<pageId>.json
-              const discoveryJsonPath = path.resolve(monitorRepoDir, 'reports/dom-discovery', `${targetPage.id}.json`);
-              if (fs.existsSync(discoveryJsonPath)) {
-                try {
-                  const discRaw = fs.readFileSync(discoveryJsonPath, 'utf-8');
-                  const discJson = JSON.parse(discRaw);
-                  const addedSelSet = new Set(added.map((a) => a.selector));
+              // Update reports/dom-discovery/<pageId>[.<mode>].json
+              const targetReportPaths = [
+                path.resolve(monitorRepoDir, 'reports/dom-discovery', `${pageEntry.id}.${targetMode}.json`),
+                path.resolve(monitorRepoDir, 'reports/dom-discovery', `${pageEntry.id}.json`),
+              ];
+              for (const discoveryJsonPath of targetReportPaths) {
+                if (fs.existsSync(discoveryJsonPath)) {
+                  try {
+                    const discRaw = fs.readFileSync(discoveryJsonPath, 'utf-8');
+                    const discJson = JSON.parse(discRaw);
+                    const addedSelSet = new Set(added.map((a) => a.selector));
 
-                  for (const discEl of discJson.elements || []) {
-                    for (const cand of discEl.candidateSelectors || []) {
-                      if (addedSelSet.has(cand.selector.trim())) {
-                        cand.verified = true;
-                        cand.approved = true;
+                    for (const discEl of discJson.elements || []) {
+                      for (const cand of discEl.candidateSelectors || []) {
+                        if (addedSelSet.has(cand.selector.trim())) {
+                          cand.verified = true;
+                          cand.approved = true;
+                        }
                       }
                     }
+                    fs.writeFileSync(discoveryJsonPath, JSON.stringify(discJson, null, 2), 'utf-8');
+                  } catch {
+                    // Non-fatal
                   }
-                  fs.writeFileSync(discoveryJsonPath, JSON.stringify(discJson, null, 2), 'utf-8');
-                } catch {
-                  // Non-fatal
                 }
               }
 
@@ -723,6 +1106,146 @@ export function playwrightTestRunnerPlugin(): Plugin {
           return;
         }
 
+        // POST /api/test-runner/open-folder - Open target results/reports directory in native file explorer
+        if (req.method === 'POST' && pathname === '/api/test-runner/open-folder') {
+          res.setHeader('Content-Type', 'application/json');
+          try {
+            const body = await readJsonBody(req);
+            const targetFolder = body?.folder === 'results' ? 'results' : 'reports';
+            const fullPath = path.resolve(monitorRepoDir, targetFolder);
+            if (fs.existsSync(fullPath)) {
+              const isWin = process.platform === 'win32';
+              if (isWin) {
+                spawn('explorer.exe', [fullPath], { detached: true, stdio: 'ignore' });
+              } else if (process.platform === 'darwin') {
+                spawn('open', [fullPath], { detached: true, stdio: 'ignore' });
+              } else {
+                spawn('xdg-open', [fullPath], { detached: true, stdio: 'ignore' });
+              }
+              res.end(JSON.stringify({ success: true, path: fullPath }));
+            } else {
+              res.statusCode = 404;
+              res.end(JSON.stringify({ success: false, error: 'Directory does not exist yet' }));
+            }
+          } catch (err: any) {
+            res.statusCode = 500;
+            res.end(JSON.stringify({ success: false, error: err?.message || String(err) }));
+          }
+          return;
+        }
+
+        // GET /api/test-runner/results-count - Counts existing results files
+        if (req.method === 'GET' && pathname === '/api/test-runner/results-count') {
+          res.setHeader('Content-Type', 'application/json');
+          try {
+            let count = 0;
+            const resultsDir = path.resolve(monitorRepoDir, 'results');
+            function countFiles(dir: string) {
+              if (!fs.existsSync(dir)) return;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) countFiles(full);
+                else if (entry.name.endsWith('.json')) count++;
+              }
+            }
+            countFiles(resultsDir);
+            res.end(JSON.stringify({ count }));
+          } catch {
+            res.end(JSON.stringify({ count: 0 }));
+          }
+          return;
+        }
+
+        // GET /api/test-runner/report-file?path=... - Serves a report or result file safely for in-browser viewing
+        if (req.method === 'GET' && pathname === '/api/test-runner/report-file') {
+          const reqPathParam = url.searchParams.get('path') || '';
+          if (!reqPathParam) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: false, error: 'Missing path query parameter' }));
+            return;
+          }
+
+          // Normalize either absolute path under monitorRepoDir or relative path
+          const cleaned = reqPathParam.replace(/^file:\/\//i, '');
+          const resolved = path.isAbsolute(cleaned)
+            ? path.resolve(cleaned)
+            : path.resolve(monitorRepoDir, cleaned);
+
+          const reportsRoot = path.resolve(monitorRepoDir, 'reports');
+          const resultsRoot = path.resolve(monitorRepoDir, 'results');
+          const testResultsRoot = path.resolve(monitorRepoDir, 'test-results');
+          const isInsideReports = resolved === reportsRoot || resolved.startsWith(reportsRoot + path.sep);
+          const isInsideResults = resolved === resultsRoot || resolved.startsWith(resultsRoot + path.sep);
+          const isInsideTestResults =
+            resolved === testResultsRoot || resolved.startsWith(testResultsRoot + path.sep);
+
+          if (!isInsideReports && !isInsideResults && !isInsideTestResults) {
+            res.statusCode = 403;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(
+              JSON.stringify({
+                success: false,
+                error: 'Access restricted to reports/, results/, and test-results/',
+              })
+            );
+            return;
+          }
+
+          if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: false, error: `Report file not found: ${reqPathParam}` }));
+            return;
+          }
+
+          const ext = path.extname(resolved).toLowerCase();
+          const mimeMap: Record<string, string> = {
+            '.json': 'application/json; charset=utf-8',
+            '.md': 'text/plain; charset=utf-8',
+            '.txt': 'text/plain; charset=utf-8',
+            '.log': 'text/plain; charset=utf-8',
+            '.html': 'text/html; charset=utf-8',
+            '.png': 'image/png',
+          };
+          res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+          fs.createReadStream(resolved).pipe(res);
+          return;
+        }
+
+        // POST /api/test-runner/stop-discover - Gracefully stops interactive watch so captured DOM elements are saved
+        if (req.method === 'POST' && pathname === '/api/test-runner/stop-discover') {
+          res.setHeader('Content-Type', 'application/json');
+          if (!currentRun.isRunning || !activeDiscoverStopFile) {
+            res.end(
+              JSON.stringify({
+                status: 'idle',
+                message: 'No interactive DOM discovery watch session is currently running.',
+                currentRun,
+              })
+            );
+            return;
+          }
+
+          try {
+            fs.mkdirSync(path.dirname(activeDiscoverStopFile), { recursive: true });
+            fs.writeFileSync(activeDiscoverStopFile, `stop:${Date.now()}\n`, 'utf-8');
+            currentRun.logs.push(
+              '[Runner] Stop & Save requested — finishing DOM watch and writing reports...'
+            );
+            res.end(
+              JSON.stringify({
+                status: 'stopping',
+                currentRun,
+              })
+            );
+          } catch (err: any) {
+            res.statusCode = 500;
+            res.end(JSON.stringify({ error: err?.message || String(err) }));
+          }
+          return;
+        }
+
         // POST /api/test-runner/abort
         if (req.method === 'POST' && pathname === '/api/test-runner/abort') {
           if (!currentRun.isRunning) {
@@ -803,10 +1326,17 @@ export function playwrightTestRunnerPlugin(): Plugin {
               type,
               pageId,
               browser,
+              mode,
               runs,
+              watchMinutes,
               warmCache,
               headed,
             } = requestData;
+
+            const clampedWatchMinutes =
+              typeof watchMinutes === 'number' && Number.isFinite(watchMinutes)
+                ? Math.max(1, Math.min(10, Math.round(watchMinutes)))
+                : 2;
 
             const isWindows = process.platform === 'win32';
             const npmCmd = isWindows ? 'npm.cmd' : 'npm';
@@ -816,6 +1346,10 @@ export function playwrightTestRunnerPlugin(): Plugin {
               ...(process.env as Record<string, string>),
               FORCE_COLOR: '0',
             };
+
+            if (mode) {
+              env.MODE = mode;
+            }
 
             const scopedPage = pageId && pageId !== 'all' ? pageId : undefined;
             if (
@@ -927,7 +1461,15 @@ export function playwrightTestRunnerPlugin(): Plugin {
               case 'discover': {
                 const targetPage = scopedPage || 'vest-call';
                 const discArgs = ['--page', targetPage, '--allow-prod'];
+                if (mode) discArgs.push('--mode', mode);
                 if (headed) discArgs.push('--headed');
+                const stopFilePath = path.resolve(monitorRepoDir, '.auth', '.discover-stop');
+                try {
+                  fs.mkdirSync(path.dirname(stopFilePath), { recursive: true });
+                  if (fs.existsSync(stopFilePath)) fs.unlinkSync(stopFilePath);
+                } catch {}
+                activeDiscoverStopFile = stopFilePath;
+                env.DISCOVER_STOP_FILE = stopFilePath;
                 commandSummary = `npm run discover -- ${discArgs.join(' ')}`;
                 steps.push(
                   makeNpmScriptStep('Discover Dynamic DOM (15s Observer)', 'discover', discArgs)
@@ -936,9 +1478,41 @@ export function playwrightTestRunnerPlugin(): Plugin {
                 break;
               }
 
+              case 'discover-watch': {
+                const targetPage = scopedPage || 'vest-call';
+                const discArgs = [
+                  '--page',
+                  targetPage,
+                  '--interactive',
+                  '--watch-mins',
+                  String(clampedWatchMinutes),
+                  '--allow-prod',
+                  '--headed',
+                ];
+                if (mode) discArgs.push('--mode', mode);
+                const stopFilePath = path.resolve(monitorRepoDir, '.auth', '.discover-stop');
+                try {
+                  fs.mkdirSync(path.dirname(stopFilePath), { recursive: true });
+                  if (fs.existsSync(stopFilePath)) fs.unlinkSync(stopFilePath);
+                } catch {}
+                activeDiscoverStopFile = stopFilePath;
+                env.DISCOVER_STOP_FILE = stopFilePath;
+                commandSummary = `npm run discover -- ${discArgs.join(' ')}`;
+                steps.push(
+                  makeNpmScriptStep(
+                    `Interactive DOM Watch (max ${clampedWatchMinutes}m @ 0.5s)`,
+                    'discover',
+                    discArgs
+                  )
+                );
+                shouldSyncDashboard = false;
+                break;
+              }
+
               case 'discover-fast': {
                 const targetPage = scopedPage || 'vest-call';
                 const discArgs = ['--page', targetPage, '--no-monitor', '--allow-prod'];
+                if (mode) discArgs.push('--mode', mode);
                 if (headed) discArgs.push('--headed');
                 commandSummary = `npm run discover -- ${discArgs.join(' ')}`;
                 steps.push(
@@ -1002,6 +1576,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
               pageId: scopedPage,
               browser,
               runs,
+              watchMinutes: type === 'discover-watch' ? clampedWatchMinutes : undefined,
               warmCache,
               headed,
               commandSummary,
@@ -1030,6 +1605,12 @@ export function playwrightTestRunnerPlugin(): Plugin {
 
               if (idx >= steps.length) {
                 activeProc = null;
+                if (activeDiscoverStopFile && fs.existsSync(activeDiscoverStopFile)) {
+                  try {
+                    fs.unlinkSync(activeDiscoverStopFile);
+                  } catch {}
+                }
+                activeDiscoverStopFile = null;
                 if (shouldSyncDashboard && !isAborted) {
                   try {
                     if (fs.existsSync(sourceDashboardDir)) {

@@ -6,7 +6,15 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { PageConfig, SettingsConfig } from './types.ts';
+import type { Mode, PageConfig, PageDefinition, SettingsConfig } from './types.ts';
+import {
+  isLegacyPageEntry,
+  isMode,
+  migrateLegacyEntry,
+  parseMode,
+  resolveMode,
+  flattenVariant,
+} from './modes.ts';
 
 const SETTINGS_PATH = path.resolve(process.cwd(), 'config/settings.json');
 const PAGES_PATH = path.resolve(process.cwd(), 'config/pages.json');
@@ -222,7 +230,7 @@ function validatePageConfig(page: any, index: number, filePath: string): PageCon
     );
   }
 
-  if (!Array.isArray(page.elements) || page.elements.length === 0) {
+  if (!Array.isArray(page.elements) || (page.elements.length === 0 && page.enabled !== false)) {
     throw configError(
       filePath,
       `${prefix} must have a non-empty "elements" array.`,
@@ -361,9 +369,11 @@ function warnOnPlaceholderElements(pages: PageConfig[]): void {
 }
 
 /**
- * Loads all configured pages, optionally from a custom JSON path.
+ * Loads config/pages.json as schema-v2 definitions (one entry per page, one variant per mode).
+ * A not-yet-migrated v1 (flat) file is converted in memory, so nothing breaks before the
+ * one-time migration script runs. Every variant is validated with readable errors.
  */
-export function getAllPages(customPagesPath?: string): PageConfig[] {
+export function getAllPageDefinitions(customPagesPath?: string): PageDefinition[] {
   const filePath = customPagesPath || process.env.PAGES_CONFIG_PATH || PAGES_PATH;
   if (!fs.existsSync(filePath)) {
     throw configError(
@@ -394,19 +404,98 @@ export function getAllPages(customPagesPath?: string): PageConfig[] {
   }
 
   const seenIds = new Set<string>();
-  const validatedPages = parsed.map((p, idx) => {
-    const validated = validatePageConfig(p, idx, filePath);
-    const lowerId = validated.id.toLowerCase();
+  const defs: PageDefinition[] = [];
+
+  parsed.forEach((entry: any, idx: number) => {
+    // v1 flat entry: validate as-is (keeps the old, familiar error messages), then convert.
+    if (isLegacyPageEntry(entry)) {
+      validatePageConfig(entry, idx, filePath);
+      defs.push(migrateLegacyEntry(entry));
+    } else {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) || typeof entry.variants !== 'object' || entry.variants === null) {
+        throw configError(
+          filePath,
+          `Page entry #${idx + 1} must be an object with a "variants" object.`,
+          `Use { "id", "name", "variants": { "public": {...}, "auth": {...} } }.`
+        );
+      }
+      const variantKeys = Object.keys(entry.variants);
+      const badKey = variantKeys.find((k) => !isMode(k));
+      if (badKey) {
+        throw configError(
+          filePath,
+          `Page "${entry.id}" has an unknown variant "${badKey}".`,
+          `Variant keys must be "public" or "auth".`
+        );
+      }
+      if (variantKeys.length === 0) {
+        throw configError(
+          filePath,
+          `Page "${entry.id}" has no variants.`,
+          `Add at least one of "public" or "auth" under "variants".`
+        );
+      }
+      for (const key of variantKeys as Mode[]) {
+        const v = entry.variants[key];
+        // Validate through the flat shape so every variant gets the same checks.
+        validatePageConfig(
+          { ...v, id: entry.id, name: entry.name, requiresAuth: key === 'auth' },
+          idx,
+          filePath
+        );
+        if (key === 'auth' && v.storageState !== undefined && typeof v.storageState !== 'string') {
+          throw configError(filePath, `Page "${entry.id}" auth variant has a non-string "storageState".`);
+        }
+      }
+      defs.push(entry as PageDefinition);
+    }
+
+    const lowerId = defs[defs.length - 1].id.toLowerCase();
     if (seenIds.has(lowerId)) {
       throw configError(
         filePath,
-        `Duplicate page "id" found: "${validated.id}" at index ${idx}.`,
+        `Duplicate page "id" found: "${defs[defs.length - 1].id}" at index ${idx}.`,
         `Every page in config/pages.json must have a unique "id".`
       );
     }
     seenIds.add(lowerId);
-    return validated;
   });
+
+  return defs;
+}
+
+/** Mode requested through the MODE env var ("public" | "auth"), or undefined when unset. */
+export function getRequestedMode(): Mode | undefined {
+  const raw = process.env.MODE?.trim();
+  if (!raw) return undefined;
+  const mode = parseMode(raw);
+  if (!mode) {
+    throw configError(
+      PAGES_PATH,
+      `Unknown MODE="${raw}".`,
+      `Use MODE=public or MODE=auth.`
+    );
+  }
+  return mode;
+}
+
+/**
+ * Loads all pages as flat single-mode views.
+ * - With a mode (argument or MODE env var): only pages that support that mode.
+ * - Without one: each page in its primary mode (public if it has one, otherwise auth),
+ *   which keeps the pre-variants behaviour for existing commands.
+ */
+export function getAllPages(customPagesPath?: string, mode?: Mode): PageConfig[] {
+  const defs = getAllPageDefinitions(customPagesPath);
+  const wanted = mode ?? getRequestedMode();
+
+  const validatedPages: PageConfig[] = [];
+  for (const def of defs) {
+    const resolved = resolveMode(def, wanted);
+    if (!resolved) continue;
+    const flat = flattenVariant(def, resolved);
+    if (flat) validatedPages.push(flat);
+  }
 
   warnOnPlaceholderElements(validatedPages);
 
@@ -418,8 +507,8 @@ export function getAllPages(customPagesPath?: string): PageConfig[] {
  * If PAGE is set (e.g. PAGE=vest-call or PAGE=VestCall), returns only that page.
  * If not set, returns all validated pages.
  */
-export function getActivePages(customPagesPath?: string): PageConfig[] {
-  const allPages = getAllPages(customPagesPath);
+export function getActivePages(customPagesPath?: string, mode?: Mode): PageConfig[] {
+  const allPages = getAllPages(customPagesPath, mode);
   const pageFilter = process.env.PAGE?.trim().toLowerCase();
 
   if (!pageFilter) {
@@ -443,16 +532,16 @@ export function getActivePages(customPagesPath?: string): PageConfig[] {
 }
 
 /**
- * Looks up a single page configuration by ID.
+ * Looks up a single page by ID, resolved for one mode (see getAllPages for the default).
  */
-export function getPageById(id: string, customPagesPath?: string): PageConfig {
-  const allPages = getAllPages(customPagesPath);
+export function getPageById(id: string, customPagesPath?: string, mode?: Mode): PageConfig {
+  const allPages = getAllPages(customPagesPath, mode);
   const found = allPages.find((p) => p.id.toLowerCase() === id.toLowerCase());
   if (!found) {
     const validIds = allPages.map((p) => `"${p.id}"`).join(', ');
     throw configError(
       customPagesPath || process.env.PAGES_CONFIG_PATH || PAGES_PATH,
-      `Page with ID "${id}" not found.`,
+      `Page with ID "${id}" not found${mode ?? getRequestedMode() ? ` in mode "${mode ?? getRequestedMode()}"` : ''}.`,
       `Available page IDs: ${validIds}`
     );
   }

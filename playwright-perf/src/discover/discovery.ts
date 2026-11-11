@@ -30,6 +30,56 @@ export type DynamicUIClassification =
   | 'floating-panel'
   | 'standard';
 
+export type PageRegion =
+  | 'top-bar'
+  | 'primary-nav'
+  | 'sidebar-nav'
+  | 'hero'
+  | 'main-content'
+  | 'sidebar'
+  | 'footer'
+  | 'modal'
+  | 'popup/popover'
+  | 'dropdown/menu'
+  | 'cookie-banner'
+  | 'toast'
+  | 'sticky-floating'
+  | 'unknown';
+
+export type RegionConfidence = 'landmark' | 'heuristic';
+
+export type ComponentType =
+  | 'button'
+  | 'link'
+  | 'nav-link'
+  | 'input'
+  | 'combobox'
+  | 'tab'
+  | 'checkbox'
+  | 'menu-item'
+  | 'icon-button'
+  | 'card-link'
+  | 'heading'
+  | 'text-block'
+  | 'other';
+
+export type OverlayType =
+  | 'modal'
+  | 'popup/popover'
+  | 'dropdown/menu'
+  | 'cookie-banner'
+  | 'toast'
+  | 'sticky-floating';
+
+export interface ElementPosition {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  viewportZone: 'top' | 'middle' | 'bottom';
+  pageZone: 'top' | 'middle' | 'bottom';
+}
+
 export interface BoundingBox {
   x: number;
   y: number;
@@ -40,6 +90,7 @@ export interface BoundingBox {
 export interface CandidateSelector {
   strategy:
     | 'data-testid'
+    | 'region-scoped'
     | 'role-name'
     | 'label'
     | 'stable-id'
@@ -47,6 +98,7 @@ export interface CandidateSelector {
     | 'container-scoped'
     | 'css-fallback';
   selector: string;
+  playwrightExpression?: string;
   scopedSelector?: string;
   matchCount: number;
   visibleMatchCount: number;
@@ -83,6 +135,8 @@ export interface DiscoveredElement {
   tag: string;
   role: string | null;
   accessibleName: string | null;
+  title?: string | null;
+  description?: string | null;
   label: string | null;
   placeholder: string | null;
   elementId: string | null;
@@ -97,6 +151,24 @@ export interface DiscoveredElement {
   container?: SemanticContainerInfo;
   fileDetails?: FileInputDetails;
   candidateSelectors: CandidateSelector[];
+
+  // Page Location & Component Metadata
+  region?: PageRegion;
+  regionConfidence?: RegionConfidence;
+  unknownReason?: string;
+  componentType?: ComponentType;
+  containerPath?: string;
+  containerSelector?: string;
+  position?: ElementPosition;
+  isFixedOrSticky?: boolean;
+  isOverlay?: boolean;
+  overlayType?: OverlayType;
+  frameContext?: string;
+  frameSelector?: string;
+  appearsAfter?: string;
+  transient?: boolean;
+  triggeredBy?: string;
+  isDuplicateAcrossRegions?: boolean;
 
   // Dynamic & Temporal Extensions
   isDynamic?: boolean;
@@ -189,6 +261,8 @@ export interface DiscoveredFrame {
 export interface DiscoveryReport {
   pageId: string;
   url: string;
+  mode?: 'public' | 'auth';
+  authVerified?: boolean;
   discoveredAt: string;
   totalElements: number;
   mainDocumentElements: number;
@@ -217,6 +291,12 @@ export interface DiscoveryReport {
   };
 }
 
+export interface WatchProgressEvent {
+  elapsedMs: number;
+  newElementsCount: number;
+  totalUniqueElements: number;
+}
+
 export interface DiscoveryOptions {
   pageId?: string;
   settleMs?: number;
@@ -228,6 +308,10 @@ export interface DiscoveryOptions {
   // Temporal & Mutation Monitoring
   monitoringTimeoutMs?: number; // default: 15000 (15s)
   enableMutationObserver?: boolean; // default: true
+  interactiveWatch?: boolean; // poll every pollIntervalMs & accumulate transient elements
+  pollIntervalMs?: number; // default: 500
+  shouldStop?: () => boolean; // returns true when user requests early graceful stop & save
+  onWatchProgress?: (event: WatchProgressEvent) => void;
 }
 
 /**
@@ -308,29 +392,111 @@ async function scanDocumentContext(
       return true;
     }
 
-    function getAccessibleName(el: HTMLElement): string | null {
+    function extractSpacedTextAndParts(el: HTMLElement): {
+      fullText: string | null;
+      title: string | null;
+      description: string | null;
+    } {
       const ariaLabel = el.getAttribute('aria-label');
-      if (ariaLabel && ariaLabel.trim()) return ariaLabel.trim();
+      if (ariaLabel && ariaLabel.trim()) {
+        const clean = ariaLabel.replace(/\s+/g, ' ').trim();
+        return { fullText: clean, title: clean, description: null };
+      }
 
       const ariaLabelledBy = el.getAttribute('aria-labelledby');
       if (ariaLabelledBy) {
         const refEl = document.getElementById(ariaLabelledBy.trim());
-        if (refEl && refEl.innerText) return refEl.innerText.trim();
+        if (refEl && (refEl.innerText || refEl.textContent)) {
+          const clean = (refEl.innerText || refEl.textContent || '').replace(/\s+/g, ' ').trim();
+          if (clean) return { fullText: clean, title: clean, description: null };
+        }
       }
-
-      const titleAttr = el.getAttribute('title');
-      if (titleAttr && titleAttr.trim()) return titleAttr.trim();
 
       if (el.tagName.toLowerCase() === 'input') {
         const input = el as HTMLInputElement;
         const type = (input.type || 'text').toLowerCase();
         if (type === 'submit' || type === 'button') {
-          return input.value ? input.value.trim() : null;
+          const val = input.value ? input.value.replace(/\s+/g, ' ').trim() : null;
+          return { fullText: val, title: val, description: null };
         }
       }
 
-      const text = (el.innerText || el.textContent || '').split('\n')[0].trim();
-      return text.length > 0 && text.length <= 70 ? text : null;
+      // Walk child text nodes and join non-empty chunks with spaces so adjacent elements aren't glued together
+      const textChunks: string[] = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          const pTag = parent.tagName.toLowerCase();
+          if (pTag === 'script' || pTag === 'style' || pTag === 'noscript') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (parent.hidden || parent.getAttribute('aria-hidden') === 'true') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          const txt = (node.nodeValue || '').replace(/\s+/g, ' ').trim();
+          return txt.length > 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        },
+      });
+
+      let currentNode = walker.nextNode();
+      while (currentNode) {
+        const chunk = (currentNode.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (chunk) textChunks.push(chunk);
+        currentNode = walker.nextNode();
+      }
+
+      let fullText = textChunks.join(' ').replace(/\s+/g, ' ').trim();
+      if (!fullText) {
+        const titleAttr = el.getAttribute('title');
+        if (titleAttr && titleAttr.trim()) {
+          const clean = titleAttr.replace(/\s+/g, ' ').trim();
+          return { fullText: clean, title: clean, description: null };
+        }
+        return { fullText: null, title: null, description: null };
+      }
+
+      // Extract separate title (first heading/strong/b or first distinct child text) and description
+      let title: string | null = null;
+      let description: string | null = null;
+
+      const headingOrStrong = el.querySelector<HTMLElement>(
+        'h1, h2, h3, h4, h5, h6, [role="heading"], strong, b, [class*="title"], [class*="heading"], [class*="label"]'
+      );
+      if (headingOrStrong && headingOrStrong !== el) {
+        const hText = (headingOrStrong.innerText || headingOrStrong.textContent || '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (hText && hText.length < fullText.length) {
+          title = hText;
+          const remainder = fullText
+            .replace(hText, '')
+            .replace(/^[\s→·•\-:]+|[\s→·•\-:]+$/g, '')
+            .trim();
+          if (remainder) description = remainder;
+        }
+      }
+
+      if (!title && textChunks.length > 1) {
+        const nonArrowChunks = textChunks.filter((c) => !/^[→←↑↓›«»•·]+$/.test(c));
+        if (nonArrowChunks.length >= 2) {
+          title = nonArrowChunks[0];
+          description = nonArrowChunks.slice(1).join(' ');
+        } else if (nonArrowChunks.length === 1) {
+          title = nonArrowChunks[0];
+        }
+      }
+
+      if (!title) {
+        title = fullText.length <= 90 ? fullText : fullText.slice(0, 87) + '...';
+      }
+
+      const cappedFullText = fullText.length <= 140 ? fullText : fullText.slice(0, 140).trim();
+      return { fullText: cappedFullText, title, description };
+    }
+
+    function getAccessibleName(el: HTMLElement): string | null {
+      return extractSpacedTextAndParts(el).fullText;
     }
 
     function getAssociatedLabel(el: HTMLElement): string | null {
@@ -417,6 +583,443 @@ async function scanDocumentContext(
       return 'standard';
     }
 
+    function buildNodeStepSelector(node: HTMLElement): string {
+      const t = node.tagName.toLowerCase();
+      if (node.id && isStableIdInternal(node.id)) {
+        return `${t}#${CSS.escape(node.id)}`;
+      }
+      const r = node.getAttribute('role');
+      if (r && (t === 'div' || t === 'span' || t === 'section')) {
+        return `${t}[role="${r}"]`;
+      }
+      if (node.classList.length > 0) {
+        const stableClass = Array.from(node.classList).find(
+          (c) =>
+            c.length >= 3 &&
+            c.length <= 28 &&
+            !/^(svelte|css|ng|react|tw|flex|grid|block|inline|hidden|relative|absolute|fixed|sticky|w-|h-|p-|px-|py-|m-|mx-|my-|text-|bg-|border|rounded|shadow|items-|justify-|gap-)/i.test(
+              c
+            )
+        );
+        if (stableClass) {
+          return `${t}.${CSS.escape(stableClass)}`;
+        }
+      }
+      return t;
+    }
+
+    function buildContainerPath(el: HTMLElement): string {
+      const steps: string[] = [];
+      let curr: HTMLElement | null = el.parentElement;
+      while (curr && curr !== document.body && curr !== document.documentElement) {
+        const t = curr.tagName.toLowerCase();
+        const r = curr.getAttribute('role');
+        const hasStableId = Boolean(curr.id && isStableIdInternal(curr.id));
+        const isSemantic =
+          t === 'header' ||
+          t === 'nav' ||
+          t === 'main' ||
+          t === 'aside' ||
+          t === 'footer' ||
+          t === 'section' ||
+          t === 'article' ||
+          t === 'form' ||
+          t === 'dialog' ||
+          t === 'ul' ||
+          t === 'ol' ||
+          t === 'li' ||
+          t === 'table' ||
+          Boolean(r);
+
+        if (isSemantic || hasStableId || steps.length < 4) {
+          const step = buildNodeStepSelector(curr);
+          if (steps[0] !== step) {
+            steps.unshift(step);
+          }
+        }
+        curr = curr.parentElement;
+      }
+      if (steps.length > 5) {
+        return [...steps.slice(0, 2), '...', ...steps.slice(-3)].join(' > ');
+      }
+      return steps.length > 0 ? steps.join(' > ') : 'body';
+    }
+
+    function computeElementPosition(el: HTMLElement): ElementPosition {
+      const rect = el.getBoundingClientRect();
+      const scrollX = window.scrollX || window.pageXOffset || 0;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const vw = Math.max(window.innerWidth || document.documentElement.clientWidth || 1280, 1);
+      const vh = Math.max(window.innerHeight || document.documentElement.clientHeight || 720, 1);
+      const docHeight = Math.max(
+        document.documentElement.scrollHeight || 0,
+        document.body ? document.body.scrollHeight : 0,
+        vh
+      );
+
+      const centerYViewport = rect.top + rect.height / 2;
+      const viewportRatio = centerYViewport / vh;
+      const viewportZone: 'top' | 'middle' | 'bottom' =
+        viewportRatio <= 0.22 ? 'top' : viewportRatio >= 0.78 ? 'bottom' : 'middle';
+
+      const absY = rect.top + scrollY;
+      const centerYPage = absY + rect.height / 2;
+      const pageRatio = centerYPage / docHeight;
+      const pageZone: 'top' | 'middle' | 'bottom' =
+        pageRatio <= 0.22 ? 'top' : pageRatio >= 0.82 ? 'bottom' : 'middle';
+
+      return {
+        x: Math.round(rect.left + scrollX),
+        y: Math.round(absY),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        viewportZone,
+        pageZone,
+      };
+    }
+
+    function detectLocationAndComponent(
+      el: HTMLElement,
+      closestContainer: SemanticContainerInfo | undefined
+    ): {
+      region: PageRegion;
+      regionConfidence: RegionConfidence;
+      unknownReason?: string;
+      componentType: ComponentType;
+      containerPath: string;
+      containerSelector: string;
+      position: ElementPosition;
+      isFixedOrSticky: boolean;
+      isOverlay: boolean;
+      overlayType?: OverlayType;
+      triggeredBy?: string;
+    } {
+      const position = computeElementPosition(el);
+      const containerPath = buildContainerPath(el);
+      const vw = Math.max(window.innerWidth || document.documentElement.clientWidth || 1280, 1);
+      const vh = Math.max(window.innerHeight || document.documentElement.clientHeight || 720, 1);
+      const docHeight = Math.max(
+        document.documentElement.scrollHeight || 0,
+        document.body ? document.body.scrollHeight : 0,
+        vh
+      );
+
+      let isFixedOrSticky = false;
+      let fixedAncestor: HTMLElement | null = null;
+      let overlayRoot: HTMLElement | null = null;
+      let detectedOverlayType: OverlayType | undefined = undefined;
+      let dropdownRoot: HTMLElement | null = null;
+      let triggeredBy: string | undefined = undefined;
+
+      // Walk ancestors from element up to body
+      let curr: HTMLElement | null = el;
+      while (curr && curr !== document.body && curr !== document.documentElement) {
+        const style = window.getComputedStyle(curr);
+        const pos = style.position;
+        if (pos === 'fixed' || pos === 'sticky') {
+          isFixedOrSticky = true;
+          if (!fixedAncestor) fixedAncestor = curr;
+        }
+
+        const cTag = curr.tagName.toLowerCase();
+        const cRole = (curr.getAttribute('role') || '').toLowerCase();
+        const cIdClass = `${curr.id || ''} ${typeof curr.className === 'string' ? curr.className : ''} ${curr.getAttribute('aria-label') || ''}`.toLowerCase();
+
+        // Priority 1: Overlays first
+        if (!detectedOverlayType) {
+          if (/\b(cookie|consent|gdpr|onetrust|cc-banner)\b/i.test(cIdClass)) {
+            detectedOverlayType = 'cookie-banner';
+            overlayRoot = curr;
+          } else if (
+            cRole === 'status' ||
+            cRole === 'alert' ||
+            /\b(toast|snackbar|sonner|notification-banner)\b/i.test(cIdClass)
+          ) {
+            detectedOverlayType = 'toast';
+            overlayRoot = curr;
+          } else if (cRole === 'tooltip' || /\b(tooltip|tippy)\b/i.test(cIdClass)) {
+            detectedOverlayType = 'popup/popover';
+            overlayRoot = curr;
+          } else if (
+            (cTag === 'dialog' && curr.hasAttribute('open')) ||
+            cTag === 'dialog' ||
+            cRole === 'dialog' ||
+            cRole === 'alertdialog' ||
+            curr.getAttribute('aria-modal') === 'true'
+          ) {
+            detectedOverlayType = 'modal';
+            overlayRoot = curr;
+          } else if (curr.hasAttribute('popover')) {
+            detectedOverlayType = 'popup/popover';
+            overlayRoot = curr;
+          } else if (pos === 'fixed' || pos === 'absolute') {
+            const zIdx = parseInt(style.zIndex, 10);
+            const cRect = curr.getBoundingClientRect();
+            const coversLargeArea = cRect.width >= vw * 0.28 && cRect.height >= vh * 0.22;
+            const isLandmark =
+              cTag === 'header' || cTag === 'nav' || cTag === 'footer' || cTag === 'aside';
+            if (!isLandmark && !isNaN(zIdx) && zIdx >= 20 && coversLargeArea) {
+              if (/\b(popover|popup|drawer|sheet)\b/i.test(cIdClass)) {
+                detectedOverlayType = 'popup/popover';
+              } else {
+                detectedOverlayType = 'modal';
+              }
+              overlayRoot = curr;
+            } else if (!isLandmark && /\b(popover|popup)\b/i.test(cIdClass)) {
+              detectedOverlayType = 'popup/popover';
+              overlayRoot = curr;
+            }
+          }
+        }
+
+        // Priority 2: Dropdowns / Menus
+        if (!dropdownRoot) {
+          if (
+            cRole === 'menu' ||
+            cRole === 'listbox' ||
+            /\b(dropdown-menu|menu-list|select-menu|autocomplete-list)\b/i.test(cIdClass)
+          ) {
+            dropdownRoot = curr;
+          } else if (curr.id) {
+            const controller = document.querySelector<HTMLElement>(
+              `[aria-controls="${CSS.escape(curr.id)}"][aria-expanded="true"], [aria-owns="${CSS.escape(curr.id)}"][aria-expanded="true"]`
+            );
+            if (controller) {
+              dropdownRoot = curr;
+              triggeredBy = buildNodeStepSelector(controller);
+            }
+          }
+        }
+
+        curr = curr.parentElement;
+      }
+
+      if (overlayRoot && overlayRoot.id && !triggeredBy) {
+        const opener = document.querySelector<HTMLElement>(
+          `[aria-controls="${CSS.escape(overlayRoot.id)}"], [popovertarget="${CSS.escape(overlayRoot.id)}"]`
+        );
+        if (opener) {
+          triggeredBy = buildNodeStepSelector(opener);
+        }
+      }
+
+      let region: PageRegion = 'unknown';
+      let regionConfidence: RegionConfidence = 'landmark';
+      let unknownReason: string | undefined = undefined;
+      let regionContainerEl: HTMLElement | null = null;
+
+      if (detectedOverlayType) {
+        region = detectedOverlayType;
+        regionConfidence = 'landmark';
+        regionContainerEl = overlayRoot;
+      } else if (dropdownRoot) {
+        region = 'dropdown/menu';
+        regionConfidence = 'landmark';
+        regionContainerEl = dropdownRoot;
+      } else {
+        // Priority 3: Landmarks
+        const navEl = el.closest<HTMLElement>('nav, [role="navigation"]');
+        const headerEl = el.closest<HTMLElement>('header, [role="banner"]');
+        const asideEl = el.closest<HTMLElement>('aside, [role="complementary"]');
+        const footerEl = el.closest<HTMLElement>('footer, [role="contentinfo"]');
+        const mainEl = el.closest<HTMLElement>('main, [role="main"]');
+
+        if (navEl) {
+          regionContainerEl = navEl;
+          const navIdClass = `${navEl.id || ''} ${typeof navEl.className === 'string' ? navEl.className : ''} ${navEl.getAttribute('aria-label') || ''}`.toLowerCase();
+          if (asideEl || /\b(sidebar|side-nav|sidenav|drawer)\b/i.test(navIdClass)) {
+            region = 'sidebar-nav';
+          } else if (footerEl) {
+            region = 'footer';
+            regionContainerEl = footerEl;
+          } else {
+            region = 'primary-nav';
+          }
+          regionConfidence = 'landmark';
+        } else if (headerEl) {
+          region = 'top-bar';
+          regionConfidence = 'landmark';
+          regionContainerEl = headerEl;
+        } else if (asideEl) {
+          region = 'sidebar';
+          regionConfidence = 'landmark';
+          regionContainerEl = asideEl;
+        } else if (footerEl) {
+          region = 'footer';
+          regionConfidence = 'landmark';
+          regionContainerEl = footerEl;
+        } else if (mainEl) {
+          regionContainerEl = mainEl;
+          const sectionEl = el.closest<HTMLElement>('section, [role="region"]');
+          const firstSectionInMain = mainEl.querySelector<HTMLElement>('section, [role="region"]');
+          const secIdClass = sectionEl
+            ? `${sectionEl.id || ''} ${typeof sectionEl.className === 'string' ? sectionEl.className : ''}`.toLowerCase()
+            : '';
+          if (
+            sectionEl &&
+            (/\bhero\b/i.test(secIdClass) ||
+              (sectionEl === firstSectionInMain && position.y < vh * 0.85))
+          ) {
+            region = 'hero';
+            regionContainerEl = sectionEl;
+          } else {
+            region = 'main-content';
+          }
+          regionConfidence = 'landmark';
+        } else {
+          // Priority 4: Geometry fallback when no landmark exists
+          regionConfidence = 'heuristic';
+          const rect = el.getBoundingClientRect();
+
+          // Also check if inside an explicit hero section even without <main>
+          const heroSection = el.closest<HTMLElement>('section[id*="hero" i], section[class*="hero" i], div[id*="hero" i], div[class*="hero" i]');
+          if (heroSection && position.y < vh * 0.9) {
+            region = 'hero';
+            regionContainerEl = heroSection;
+          } else if (isFixedOrSticky && rect.top <= vh * 0.18) {
+            region = 'top-bar';
+            regionContainerEl = fixedAncestor;
+          } else if (isFixedOrSticky && rect.bottom >= vh * 0.82) {
+            region = 'sticky-floating';
+            regionContainerEl = fixedAncestor;
+            detectedOverlayType = 'sticky-floating';
+          } else {
+            // Check tall narrow sidebar container in left or right 25% of viewport
+            let sideContainer: HTMLElement | null = null;
+            let p: HTMLElement | null = el.parentElement;
+            while (p && p !== document.body && p !== document.documentElement) {
+              const pRect = p.getBoundingClientRect();
+              if (
+                pRect.height >= vh * 0.45 &&
+                pRect.width > 80 &&
+                pRect.width <= vw * 0.3 &&
+                (pRect.left <= vw * 0.08 || pRect.right >= vw * 0.92)
+              ) {
+                sideContainer = p;
+                break;
+              }
+              p = p.parentElement;
+            }
+
+            if (sideContainer) {
+              region = 'sidebar';
+              regionContainerEl = sideContainer;
+            } else if (
+              docHeight > vh * 1.15 &&
+              position.y >= docHeight * 0.85
+            ) {
+              region = 'footer';
+            } else if (rect.width > 0 && rect.height > 0) {
+              region = 'main-content';
+            } else {
+              region = 'unknown';
+              unknownReason = 'Element has zero bounding box and no semantic landmark ancestor';
+            }
+          }
+        }
+      }
+
+      const isOverlay = Boolean(
+        detectedOverlayType ||
+          region === 'modal' ||
+          region === 'popup/popover' ||
+          region === 'dropdown/menu' ||
+          region === 'cookie-banner' ||
+          region === 'toast' ||
+          region === 'sticky-floating'
+      );
+
+      // Determine containerSelector for scoping
+      let containerSelector = closestContainer?.selector || '';
+      if (regionContainerEl && regionContainerEl !== el && regionContainerEl !== document.body) {
+        containerSelector = buildNodeStepSelector(regionContainerEl);
+      } else if (!containerSelector) {
+        if (region === 'top-bar') containerSelector = 'header';
+        else if (region === 'primary-nav' || region === 'sidebar-nav') containerSelector = 'nav';
+        else if (region === 'footer') containerSelector = 'footer';
+        else if (region === 'sidebar') containerSelector = 'aside';
+        else if (region === 'modal') containerSelector = 'dialog, [role="dialog"]';
+        else containerSelector = 'main';
+      }
+
+      // Classify ComponentType
+      const tag = el.tagName.toLowerCase();
+      const role = (el.getAttribute('role') || '').toLowerCase();
+      const inputType = tag === 'input' ? ((el as HTMLInputElement).type || 'text').toLowerCase() : '';
+      let componentType: ComponentType = 'other';
+
+      if (role === 'tab') {
+        componentType = 'tab';
+      } else if (role === 'menuitem' || role === 'menuitemcheckbox' || role === 'menuitemradio') {
+        componentType = 'menu-item';
+      } else if (
+        role === 'combobox' ||
+        tag === 'select' ||
+        el.hasAttribute('aria-autocomplete') ||
+        el.getAttribute('aria-haspopup') === 'listbox'
+      ) {
+        componentType = 'combobox';
+      } else if (
+        role === 'checkbox' ||
+        role === 'switch' ||
+        role === 'radio' ||
+        (tag === 'input' && (inputType === 'checkbox' || inputType === 'radio'))
+      ) {
+        componentType = 'checkbox';
+      } else if (
+        (tag === 'input' && inputType !== 'submit' && inputType !== 'button' && inputType !== 'reset') ||
+        tag === 'textarea' ||
+        role === 'textbox' ||
+        role === 'searchbox'
+      ) {
+        componentType = 'input';
+      } else if (tag === 'a' || role === 'link') {
+        const hasCardStructure =
+          el.querySelector('h1, h2, h3, h4, h5, h6, strong, p, article, img') !== null &&
+          (el.innerText || '').trim().length > 24;
+        if (region === 'primary-nav' || region === 'sidebar-nav' || region === 'top-bar') {
+          componentType = hasCardStructure ? 'card-link' : 'nav-link';
+        } else if (hasCardStructure) {
+          componentType = 'card-link';
+        } else {
+          componentType = 'link';
+        }
+      } else if (
+        tag === 'button' ||
+        role === 'button' ||
+        (tag === 'input' && (inputType === 'submit' || inputType === 'button' || inputType === 'reset'))
+      ) {
+        const visibleText = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+        const hasIconChild = el.querySelector('svg, img, i, [class*="icon"]') !== null;
+        if (visibleText.length <= 2 && hasIconChild) {
+          componentType = 'icon-button';
+        } else {
+          componentType = 'button';
+        }
+      } else if (role === 'heading' || /^h[1-6]$/.test(tag)) {
+        componentType = 'heading';
+      } else if (
+        tag === 'p' ||
+        typeof el.className === 'string' && /(kicker|subtitle|lead)/i.test(el.className)
+      ) {
+        componentType = 'text-block';
+      }
+
+      return {
+        region,
+        regionConfidence,
+        unknownReason,
+        componentType,
+        containerPath,
+        containerSelector,
+        position,
+        isFixedOrSticky,
+        isOverlay,
+        overlayType: detectedOverlayType,
+        triggeredBy,
+      };
+    }
+
     function getClosestContainer(el: HTMLElement): SemanticContainerInfo | undefined {
       const containerEl = el.closest<HTMLElement>(
         'nav#primary-navigation, aside#vm-sidebar, header, nav, form, section, article, [role="region"], [role="navigation"], [role="tabpanel"], div#workspace-container, footer'
@@ -449,15 +1052,32 @@ async function scanDocumentContext(
       };
     }
 
+    function resolveImplicitRole(el: Element): string | null {
+      const explicit = el.getAttribute('role');
+      if (explicit) return explicit.toLowerCase();
+      const t = el.tagName.toLowerCase();
+      if (t === 'button') return 'button';
+      if (t === 'a' && el.hasAttribute('href')) return 'link';
+      if (/^h[1-6]$/.test(t)) return 'heading';
+      return null;
+    }
+
     function querySelectorAllSafe(root: ParentNode, sel: string): HTMLElement[] {
       try {
         if (sel.includes(' >> ')) {
           const parts = sel.split(' >> ');
           let currentNodes: HTMLElement[] = [root as HTMLElement];
           for (const part of parts) {
+            const trimmedPart = part.trim();
+            const nthMatch = trimmedPart.match(/^nth=(\d+)$/);
+            if (nthMatch) {
+              const idx = Number(nthMatch[1]);
+              currentNodes = idx >= 0 && idx < currentNodes.length ? [currentNodes[idx]] : [];
+              continue;
+            }
             const nextNodes: HTMLElement[] = [];
             for (const node of currentNodes) {
-              nextNodes.push(...querySelectorAllSafe(node, part));
+              nextNodes.push(...querySelectorAllSafe(node, trimmedPart));
             }
             currentNodes = nextNodes;
           }
@@ -467,11 +1087,30 @@ async function scanDocumentContext(
         const textMatch = sel.match(/^(.*?):has-text\("((?:[^"\\]|\\.)*)"\)$/);
         if (textMatch) {
           const prefix = textMatch[1].trim() || '*';
-          const textTarget = textMatch[2].replace(/\\"/g, '"');
+          const textTarget = textMatch[2].replace(/\\"/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
           const nodes = Array.from(root.querySelectorAll<HTMLElement>(prefix));
           return nodes.filter((n) => {
-            const txt = (n.innerText || n.textContent || '').trim();
-            return txt === textTarget;
+            const txt = (getAccessibleName(n) || n.innerText || n.textContent || '')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .toLowerCase();
+            return txt === textTarget || txt.includes(textTarget);
+          });
+        }
+
+        const roleMatch = sel.match(/^role=([a-zA-Z0-9_-]+)(?:\[name="((?:[^"\\]|\\.)*)"\])?$/);
+        if (roleMatch) {
+          const targetRole = roleMatch[1].toLowerCase();
+          const nameTarget = roleMatch[2]
+            ? roleMatch[2].replace(/\\"/g, '"').replace(/\s+/g, ' ').trim()
+            : null;
+          const allNodes = Array.from(root.querySelectorAll<HTMLElement>('*'));
+          return allNodes.filter((n) => {
+            const nRole = resolveImplicitRole(n) || '';
+            if (nRole !== targetRole) return false;
+            if (!nameTarget) return true;
+            const acc = (getAccessibleName(n) || '').replace(/\s+/g, ' ').trim();
+            return acc === nameTarget;
           });
         }
 
@@ -499,14 +1138,9 @@ async function scanDocumentContext(
             return txt === textMatch;
           });
         } else if (strategy === 'role-name' && textMatch) {
-          const targetTag = targetEl.tagName.toLowerCase();
-          const targetRole =
-            targetEl.getAttribute('role') ||
-            (targetTag === 'button' ? 'button' : targetTag === 'a' ? 'link' : null);
+          const targetRole = resolveImplicitRole(targetEl);
           const candidates = Array.from(document.querySelectorAll<HTMLElement>('*')).filter((c) => {
-            const cTag = c.tagName.toLowerCase();
-            const cRole =
-              c.getAttribute('role') || (cTag === 'button' ? 'button' : cTag === 'a' ? 'link' : null);
+            const cRole = resolveImplicitRole(c);
             return cRole === targetRole && getAccessibleName(c) === textMatch;
           });
           matches = candidates;
@@ -534,14 +1168,9 @@ async function scanDocumentContext(
             if (container) {
               let inContainer: HTMLElement[] = [];
               if (strategy === 'role-name' && textMatch) {
-                const targetTag = targetEl.tagName.toLowerCase();
-                const targetRole =
-                  targetEl.getAttribute('role') ||
-                  (targetTag === 'button' ? 'button' : targetTag === 'a' ? 'link' : null);
+                const targetRole = resolveImplicitRole(targetEl);
                 inContainer = Array.from(container.querySelectorAll<HTMLElement>('*')).filter((c) => {
-                  const cTag = c.tagName.toLowerCase();
-                  const cRole =
-                    c.getAttribute('role') || (cTag === 'button' ? 'button' : cTag === 'a' ? 'link' : null);
+                  const cRole = resolveImplicitRole(c);
                   return cRole === targetRole && getAccessibleName(c) === textMatch;
                 });
               } else {
@@ -627,7 +1256,7 @@ async function scanDocumentContext(
       }
     }
 
-    // 3. Query target interactive and upload elements
+    // 3. Query target interactive, upload, heading, and intro-copy elements
     const interactiveQuery = [
       'button',
       'a[href]',
@@ -648,7 +1277,30 @@ async function scanDocumentContext(
       '[tabindex]:not([tabindex="-1"])',
     ].join(', ');
 
-    const candidateNodes = Array.from(document.querySelectorAll<HTMLElement>(interactiveQuery));
+    const contentQuery = [
+      'h1',
+      'h2',
+      'h3',
+      '[role="heading"]',
+      '[class*="kicker"]',
+      '[class*="subtitle"]',
+      '[class*="lead"]',
+      'h1 + p',
+      'h2 + p',
+      'h3 + p',
+    ].join(', ');
+
+    const interactiveNodeSet = new Set(
+      Array.from(document.querySelectorAll<HTMLElement>(interactiveQuery))
+    );
+    const contentNodes = Array.from(document.querySelectorAll<HTMLElement>(contentQuery)).filter(
+      (el) =>
+        !interactiveNodeSet.has(el) &&
+        !el.querySelector('button, a[href], input, select, textarea') &&
+        (el.innerText || el.textContent || '').trim().length > 0
+    );
+
+    const candidateNodes = [...Array.from(interactiveNodeSet), ...contentNodes];
 
     const elementsToProcess = candidateNodes.filter((el) => {
       const isFileInput = el.tagName.toLowerCase() === 'input' && (el as HTMLInputElement).type === 'file';
@@ -658,10 +1310,11 @@ async function scanDocumentContext(
 
     const elements = elementsToProcess.map((el, idx) => {
       const tag = el.tagName.toLowerCase();
-      const role =
-        el.getAttribute('role') ||
-        (tag === 'button' ? 'button' : tag === 'a' && el.hasAttribute('href') ? 'link' : null);
-      const accName = getAccessibleName(el);
+      const role = resolveImplicitRole(el);
+      const textParts = extractSpacedTextAndParts(el);
+      const accName = textParts.fullText;
+      const titleText = textParts.title;
+      const descriptionText = textParts.description;
       const labelText = getAssociatedLabel(el);
       const placeholder = (el as HTMLInputElement).placeholder?.trim() || null;
       const elementId = el.id ? el.id.trim() : null;
@@ -679,9 +1332,10 @@ async function scanDocumentContext(
       const insideForm = el.closest('form') !== null;
       const isVisible = isElementVisible(el);
       const container = getClosestContainer(el);
+      const locInfo = detectLocationAndComponent(el, container);
 
       // Foreground Overlay detection
-      let isForegroundOverlay = false;
+      let isForegroundOverlay = locInfo.isOverlay;
       let overlayContext: { modalId: string; classification: DynamicUIClassification } | undefined = undefined;
 
       for (const mc of modalContainers) {
@@ -719,16 +1373,24 @@ async function scanDocumentContext(
 
       const candidates: CandidateSelector[] = [];
       const seen = new Set<string>();
+      const effectiveContainerSelector = locInfo.containerSelector || container?.selector;
 
       function addCandidate(
         strategy: CandidateSelector['strategy'],
         sel: string,
-        textMatch?: string | null
+        textMatch?: string | null,
+        playwrightExpression?: string
       ) {
         if (!sel || seen.has(sel)) return;
         seen.add(sel);
-        const res = testSelector(el, strategy, sel, container?.selector, textMatch);
+        const res = testSelector(el, strategy, sel, effectiveContainerSelector, textMatch);
         if (res) {
+          if (playwrightExpression) {
+            res.playwrightExpression = playwrightExpression;
+          }
+          if (strategy === 'region-scoped') {
+            res.isUniqueInContainer = res.isUnique;
+          }
           candidates.push(res);
         }
       }
@@ -738,29 +1400,72 @@ async function scanDocumentContext(
         addCandidate('data-testid', `[data-testid="${cssEscapeString(dataTestId)}"]`);
       }
 
-      // 2. role + accessibleName
+      // 2. region-scoped selector (priority for elements inside a known region/landmark)
+      if (effectiveContainerSelector && (role || accName || labelText || placeholder || elementId)) {
+        const singleQuoteEscape = (v: string) => v.replace(/['\\]/g, '\\$&');
+        let regionPrefixExpr = `page.locator('${singleQuoteEscape(effectiveContainerSelector)}')`;
+        if (locInfo.region === 'modal' && effectiveContainerSelector.includes('dialog')) {
+          regionPrefixExpr = `page.getByRole('dialog')`;
+        }
+
+        if (role && accName && !isSensitiveField) {
+          const chainedSel = `${effectiveContainerSelector} >> role=${role}[name="${cssEscapeString(accName)}"]`;
+          const pwExpr = `${regionPrefixExpr}.getByRole('${singleQuoteEscape(role)}', { name: '${singleQuoteEscape(accName)}' })`;
+          addCandidate('region-scoped', chainedSel, accName, pwExpr);
+        } else if (labelText && !isSensitiveField) {
+          const typeSuffix = tag === 'input' && type ? `[type="${cssEscapeString(type)}"]` : '';
+          const inner =
+            elementId && isStableIdInternal(elementId)
+              ? `#${CSS.escape(elementId)}`
+              : el.hasAttribute('aria-label')
+              ? `${tag}[aria-label="${cssEscapeString(labelText)}"]`
+              : el.closest('label')
+              ? `label:has-text("${cssEscapeString(labelText)}") >> ${tag}${typeSuffix}`
+              : `${tag}[aria-label="${cssEscapeString(labelText)}"]`;
+          const chainedSel = `${effectiveContainerSelector} >> ${inner}`;
+          const pwExpr = `${regionPrefixExpr}.getByLabel('${singleQuoteEscape(labelText)}')`;
+          addCandidate('region-scoped', chainedSel, labelText, pwExpr);
+        } else if (placeholder && !isSensitiveField) {
+          const chainedSel = `${effectiveContainerSelector} >> ${tag}[placeholder="${cssEscapeString(placeholder)}"]`;
+          const pwExpr = `${regionPrefixExpr}.getByPlaceholder('${singleQuoteEscape(placeholder)}')`;
+          addCandidate('region-scoped', chainedSel, null, pwExpr);
+        } else if (accName && !isSensitiveField) {
+          const textSnippet = accName.length > 72 ? accName.slice(0, 72).trimEnd() : accName;
+          const chainedSel = `${effectiveContainerSelector} >> ${tag}:has-text("${cssEscapeString(textSnippet)}")`;
+          const pwExpr = `${regionPrefixExpr}.getByText('${singleQuoteEscape(textSnippet)}')`;
+          addCandidate('region-scoped', chainedSel, textSnippet, pwExpr);
+        }
+      }
+
+      // 3. role + accessibleName
       if (role && accName) {
         addCandidate('role-name', `role=${role}[name="${cssEscapeString(accName)}"]`, accName);
       }
 
-      // 3. label
+      // 4. label
       if (labelText && elementId) {
         addCandidate('label', `#${CSS.escape(elementId)}`);
       } else if (accName && el.getAttribute('aria-label')) {
         addCandidate('label', `[aria-label="${cssEscapeString(accName)}"]`);
+      } else if (labelText && !isSensitiveField && el.closest('label')) {
+        const typeSuffix = tag === 'input' && type ? `[type="${cssEscapeString(type)}"]` : '';
+        addCandidate(
+          'label',
+          `label:has-text("${cssEscapeString(labelText)}") >> ${tag}${typeSuffix}`
+        );
       }
 
-      // 4. stable id
+      // 5. stable id
       if (isStableIdInternal(elementId)) {
         addCandidate('stable-id', `#${CSS.escape(elementId!)}`);
       }
 
-      // 5. text
+      // 6. text
       if (accName && !isSensitiveField && (tag === 'button' || tag === 'a' || role === 'button')) {
         addCandidate('text', `${tag}:has-text("${cssEscapeString(accName)}")`, accName);
       }
 
-      // 6. Container-scoped selector
+      // 7. Container-scoped selector
       if (container && (elementId || accName || nameAttr || href || el.classList.length > 0)) {
         let innerTarget = '';
         if (elementId && isStableIdInternal(elementId)) {
@@ -780,7 +1485,7 @@ async function scanDocumentContext(
         }
       }
 
-      // 7. CSS Fallback
+      // 8. CSS Fallback
       if (type === 'file') {
         addCandidate('css-fallback', 'input[type="file"]');
       }
@@ -795,11 +1500,76 @@ async function scanDocumentContext(
         if (cls) addCandidate('css-fallback', `${tag}.${CSS.escape(cls)}`);
       }
 
+      // 9. Multi-match disambiguation:
+      // (a) Try nearest card/group/row ancestor heading/title before positional nth=
+      if (!candidates.some((c) => c.isUnique) && !isSensitiveField) {
+        const baseTarget =
+          role && accName
+            ? `role=${role}[name="${cssEscapeString(accName)}"]`
+            : type === 'file'
+            ? 'input[type="file"]'
+            : labelText && el.closest('label')
+            ? `label:has-text("${cssEscapeString(labelText)}") >> ${tag}${type ? `[type="${cssEscapeString(type)}"]` : ''}`
+            : accName
+            ? `${tag}:has-text("${cssEscapeString(accName)}")`
+            : candidates.find((c) => c.matchesTarget)?.selector.split(' >> ').pop() || tag;
+
+        let groupAnc = el.parentElement;
+        for (let depth = 0; depth < 6 && groupAnc && groupAnc !== document.body; depth++) {
+          const tagA = groupAnc.tagName.toLowerCase();
+          const clsA = typeof groupAnc.className === 'string' ? groupAnc.className : '';
+          if (
+            tagA === 'section' ||
+            tagA === 'article' ||
+            tagA === 'form' ||
+            tagA === 'tr' ||
+            tagA === 'li' ||
+            tagA === 'fieldset' ||
+            /(card|group|upload|row|item|panel|tile)/i.test(clsA)
+          ) {
+            const headingNode = groupAnc.querySelector<HTMLElement>(
+              'h1, h2, h3, h4, h5, h6, legend, strong, [class*="title"], [class*="heading"]'
+            );
+            const headingText = (headingNode?.innerText || headingNode?.textContent || '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (headingText.length >= 2 && headingText.length <= 48 && !headingText.includes('"')) {
+              const ancStep = buildNodeStepSelector(groupAnc);
+              const scopedCardSel = `${ancStep}:has-text("${cssEscapeString(headingText)}") >> ${baseTarget}`;
+              const checkMatches = querySelectorAllSafe(document, scopedCardSel);
+              if (checkMatches.length === 1 && checkMatches[0] === el) {
+                addCandidate('container-scoped', scopedCardSel, accName || labelText);
+                break;
+              }
+            }
+          }
+          groupAnc = groupAnc.parentElement;
+        }
+      }
+
+      // (b) If multiple identical items still match, emit exact Playwright >> nth=<i>
+      if (!candidates.some((c) => c.isUnique)) {
+        const bestMulti = candidates.find((c) => c.matchesTarget && c.matchCount > 1);
+        if (bestMulti) {
+          const multiMatches = querySelectorAllSafe(document, bestMulti.selector);
+          const matchIdx = multiMatches.indexOf(el);
+          if (matchIdx >= 0) {
+            const nthSel = `${bestMulti.selector} >> nth=${matchIdx}`;
+            const nthPwExpr = bestMulti.playwrightExpression
+              ? `${bestMulti.playwrightExpression}.nth(${matchIdx})`
+              : undefined;
+            addCandidate(bestMulti.strategy, nthSel, null, nthPwExpr);
+          }
+        }
+      }
+
       return {
         id: `elem-${idx + 1}`,
         tag,
         role,
         accessibleName: accName,
+        title: titleText,
+        description: descriptionText,
         label: labelText,
         placeholder,
         elementId,
@@ -813,6 +1583,17 @@ async function scanDocumentContext(
         isVisible,
         container,
         fileDetails,
+        region: locInfo.region,
+        regionConfidence: locInfo.regionConfidence,
+        unknownReason: locInfo.unknownReason,
+        componentType: locInfo.componentType,
+        containerPath: locInfo.containerPath,
+        containerSelector: locInfo.containerSelector,
+        position: locInfo.position,
+        isFixedOrSticky: locInfo.isFixedOrSticky,
+        isOverlay: locInfo.isOverlay,
+        overlayType: locInfo.overlayType,
+        triggeredBy: locInfo.triggeredBy,
         isForegroundOverlay,
         overlayContext,
         candidateSelectors: candidates,
@@ -941,6 +1722,12 @@ async function scanFrameRecursive(
     }
 
     const scanned = await scanDocumentContext(frame, frameId);
+    const frameContextValue = isPage
+      ? 'main'
+      : frameName && frameName !== frameId
+        ? frameName
+        : frameUrl || frameId;
+    const frameSelectorValue = isPage ? undefined : selector;
 
     const frameResult: DiscoveredFrame = {
       frameId,
@@ -953,7 +1740,12 @@ async function scanFrameRecursive(
       headingsCount: scanned.headingsCount,
       formsCount: scanned.formsCount,
       fileInputsCount: scanned.fileInputsCount,
-      elements: scanned.elements.map((e) => ({ ...e, frameId })),
+      elements: scanned.elements.map((e) => ({
+        ...e,
+        frameId,
+        frameContext: frameContextValue,
+        frameSelector: frameSelectorValue,
+      })),
       modals: scanned.modals,
       nestedFrames: [],
     };
@@ -1413,21 +2205,215 @@ export async function discoverPageElements(
     await page.waitForTimeout(1000);
   }
 
-  // 5. Continuous Dynamic Monitoring Loop (until monitoringTimeoutMs)
+  let latestUrl = currentUrl;
+  let latestMainFrame: DiscoveredFrame = settledMainFrame;
+
+  const allMutations: MutationEventRecord[] = [];
+  const allTransitions: VisibilityTransitionRecord[] = [];
+  const seenMutationKeys = new Set<string>();
+  const seenTransitionKeys = new Set<string>();
+
+  async function harvestAllFramesTemporal(): Promise<void> {
+    if (!enableMutationObserver || page.isClosed()) return;
+    const collectFromTarget = async (target: Page | Frame) => {
+      const data = await harvestTemporalData(target).catch(() => ({
+        mutations: [] as MutationEventRecord[],
+        transitions: [] as VisibilityTransitionRecord[],
+      }));
+      for (const m of data.mutations) {
+        const key = `${m.timestampMs}|${m.frameId}|${m.type}|${m.targetSelector}`;
+        if (!seenMutationKeys.has(key)) {
+          seenMutationKeys.add(key);
+          allMutations.push(m);
+        }
+      }
+      for (const t of data.transitions) {
+        const key = `${t.transitionAtMs}|${t.frameId}|${t.elementId || ''}|${t.targetSelector}|${t.fromVisible}->${t.toVisible}`;
+        if (!seenTransitionKeys.has(key)) {
+          seenTransitionKeys.add(key);
+          allTransitions.push(t);
+        }
+      }
+    };
+
+    await collectFromTarget(page);
+    for (const frame of page.frames()) {
+      if (frame !== page.mainFrame()) {
+        await collectFromTarget(frame);
+      }
+    }
+  }
+
+  function getNormalizedIdentityLabel(el: DiscoveredElement): string {
+    return (el.accessibleName || el.label || el.placeholder || el.name || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function areElementsEquivalent(a: DiscoveredElement, b: DiscoveredElement): boolean {
+    if (a.frameId !== b.frameId || a.tag !== b.tag) return false;
+    if ((a.type || '') !== (b.type || '')) return false;
+
+    const sameId = Boolean(a.elementId && b.elementId && a.elementId === b.elementId);
+    if (sameId) return true;
+
+    const sameTestId = Boolean(a.dataTestId && b.dataTestId && a.dataTestId === b.dataTestId);
+    if (sameTestId) return true;
+
+    const sameRegion = Boolean(a.region && b.region && a.region === b.region);
+    const sameContainer = Boolean(
+      a.container?.selector &&
+        b.container?.selector &&
+        a.container.selector === b.container.selector
+    );
+
+    const aLabel = getNormalizedIdentityLabel(a);
+    const bLabel = getNormalizedIdentityLabel(b);
+    const sameLabel = Boolean(aLabel && bLabel && aLabel === bLabel);
+
+    if (
+      sameLabel &&
+      (sameContainer || sameRegion || (!a.container && !b.container))
+    ) {
+      return true;
+    }
+
+    const sameHref = Boolean(a.href && b.href && a.href === b.href);
+    if (sameHref && (sameContainer || sameRegion)) {
+      return true;
+    }
+
+    // Fallback for genuinely unnamed/unlabeled repeating structural controls
+    if (
+      !aLabel &&
+      !bLabel &&
+      a.containerPath &&
+      b.containerPath &&
+      a.containerPath === b.containerPath &&
+      sameRegion
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  // Deduplicate and merge elements across initial, settled, periodic watch ticks, and final scans
+  // 1. All initial elements are preserved (Background DOM preservation)
+  const allElements: DiscoveredElement[] = initialElements.map((e) => ({
+    ...e,
+    isDynamic: false,
+    firstAppearedMs: 0,
+    appearsAfter: 'on load',
+    transient: Boolean(e.isOverlay),
+  }));
+
+  const modalMap = new Map<string, DiscoveredModal>();
+  for (const m of [...initialModals, ...settledModals]) {
+    modalMap.set(m.modalId, m);
+  }
+
+  function mergeScanBatch(
+    batchElements: DiscoveredElement[],
+    defaultAppearedMs: number
+  ): number {
+    let newlyAdded = 0;
+    const matchedInThisBatch = new Set<number>();
+    const existingPoolLength = allElements.length;
+
+    for (const scannedEl of batchElements) {
+      let matchedIdx = -1;
+
+      for (let i = 0; i < existingPoolLength; i++) {
+        if (matchedInThisBatch.has(i)) continue;
+        if (areElementsEquivalent(allElements[i], scannedEl)) {
+          matchedIdx = i;
+          break;
+        }
+      }
+
+      if (matchedIdx !== -1) {
+        matchedInThisBatch.add(matchedIdx);
+        allElements[matchedIdx].isVisible = scannedEl.isVisible;
+        if (scannedEl.isForegroundOverlay) {
+          allElements[matchedIdx].isForegroundOverlay = true;
+          allElements[matchedIdx].overlayContext = scannedEl.overlayContext;
+        }
+        if (scannedEl.isOverlay) {
+          allElements[matchedIdx].isOverlay = true;
+          allElements[matchedIdx].overlayType = scannedEl.overlayType;
+          allElements[matchedIdx].region = scannedEl.region;
+        }
+      } else {
+        const cloned: DiscoveredElement = { ...scannedEl, isDynamic: true };
+        const matchingTrans = allTransitions.find(
+          (t) =>
+            (cloned.elementId && t.elementId === cloned.elementId) ||
+            (cloned.containerSelector && t.targetSelector.includes(cloned.containerSelector)) ||
+            t.targetSelector.includes(cloned.tag)
+        );
+        const matchingMut = allMutations.find(
+          (m) =>
+            (cloned.elementId && m.targetId === cloned.elementId) ||
+            m.classification === 'dialog' ||
+            m.classification === 'modal' ||
+            m.classification === 'popup'
+        );
+        const appearedMs = matchingTrans
+          ? matchingTrans.transitionAtMs
+          : matchingMut
+            ? matchingMut.timestampMs
+            : defaultAppearedMs;
+        cloned.firstAppearedMs = appearedMs;
+        cloned.appearsAfter = `after mutation @ ${(appearedMs / 1000).toFixed(1)}s`;
+        cloned.transient = true;
+        allElements.push(cloned);
+        newlyAdded++;
+      }
+    }
+
+    return newlyAdded;
+  }
+
+  await harvestAllFramesTemporal();
+  mergeScanBatch(settledElements, settleMs);
+
+  // 5. Continuous Dynamic Monitoring Loop (every 500ms until monitoringTimeoutMs or stop signal)
   const elapsedSoFar = Date.now() - startTime;
   const remainingMonitoringMs = monitoringTimeoutMs - elapsedSoFar;
+  const pollIntervalMs = Math.max(100, options.pollIntervalMs ?? 500);
 
   if (enableMutationObserver && remainingMonitoringMs > 0) {
-    const pollIntervalMs = 500;
     const deadline = Date.now() + remainingMonitoringMs;
     let previousModalCount = settledModals.length;
 
     while (Date.now() < deadline) {
-      const waitChunk = Math.min(pollIntervalMs, deadline - Date.now());
-      if (waitChunk <= 0) break;
-      await page.waitForTimeout(waitChunk);
+      if (page.isClosed() || options.shouldStop?.()) break;
 
-      // Check for dynamically added child iframes
+      // Sleep in short slices up to pollIntervalMs so stop commands break the loop promptly
+      const tickTarget = Math.min(deadline, Date.now() + pollIntervalMs);
+      while (Date.now() < tickTarget) {
+        if (page.isClosed() || options.shouldStop?.()) break;
+        const slice = Math.min(100, tickTarget - Date.now());
+        if (slice > 0) {
+          await new Promise((r) => setTimeout(r, slice));
+        }
+      }
+
+      if (page.isClosed() || options.shouldStop?.()) break;
+
+      try {
+        latestUrl = page.url();
+      } catch {
+        break;
+      }
+
+      // Ensure MutationObserver stays attached after client/full route navigations & new iframes
+      try {
+        await installTemporalMonitor(page, 'main');
+      } catch {
+        // Ignore transient navigation execution context errors
+      }
       for (const frame of page.frames()) {
         if (frame !== page.mainFrame()) {
           try {
@@ -1438,31 +2424,73 @@ export async function discoverPageElements(
         }
       }
 
-      // Check if new modal appeared during monitoring
+      await harvestAllFramesTemporal();
+
+      // Check if new modal or overlay appeared during monitoring
       const currentActiveModals = await page
         .evaluate(() => {
           (window as any).__name = (window as any).__name || ((fn: any) => fn);
-          return document.querySelectorAll('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]').length;
+          return document.querySelectorAll(
+            'dialog[open], dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [popover]:popover-open, [role="menu"], [role="listbox"]'
+          ).length;
         })
-        .catch(() => 0);
+        .catch(() => previousModalCount);
 
       if (currentActiveModals > previousModalCount) {
         timeline.push({
           timestampMs: Date.now() - startTime,
           phase: 'modal_detected',
           description: `Detected ${currentActiveModals} active modal(s)/dialog(s) in DOM`,
-          elementCount: settledElements.length,
+          elementCount: allElements.length,
           modalCount: currentActiveModals,
         });
         previousModalCount = currentActiveModals;
       }
+
+      // In interactiveWatch mode (or when new modal/dialog opens), snapshot elements every tick
+      if (options.interactiveWatch || currentActiveModals > settledModals.length) {
+        try {
+          const tickFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+          latestMainFrame = tickFrame;
+          const tickElements = collectAllElements(tickFrame);
+          const tickModals = collectAllModals(tickFrame);
+          for (const m of tickModals) {
+            modalMap.set(m.modalId, m);
+          }
+
+          const tickElapsedMs = Date.now() - startTime;
+          const addedNow = mergeScanBatch(tickElements, tickElapsedMs);
+          if (addedNow > 0) {
+            options.onWatchProgress?.({
+              elapsedMs: tickElapsedMs,
+              newElementsCount: addedNow,
+              totalUniqueElements: allElements.length,
+            });
+          }
+        } catch {
+          // Page may be mid-navigation during user interaction; retry next 500ms tick
+        }
+      }
     }
   }
 
-  // 6. Final Scan & Harvest
-  const finalMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+  // 6. Final Scan & Harvest (skipped safely if user closed browser window to stop watching)
+  let finalMainFrame: DiscoveredFrame = latestMainFrame;
+  if (!page.isClosed()) {
+    try {
+      latestUrl = page.url();
+      finalMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+      await harvestAllFramesTemporal();
+    } catch {
+      // Fall back cleanly to latest captured snapshot
+    }
+  }
+
   const finalElements = collectAllElements(finalMainFrame);
   const finalModals = collectAllModals(finalMainFrame);
+  for (const m of finalModals) {
+    modalMap.set(m.modalId, m);
+  }
 
   const allFrames: DiscoveredFrame[] = [];
   function collectFrames(frame: DiscoveredFrame) {
@@ -1475,96 +2503,58 @@ export async function discoverPageElements(
   }
   collectFrames(finalMainFrame);
 
-  // Harvest mutation events and visibility transitions from main and all frames
-  const allMutations: MutationEventRecord[] = [];
-  const allTransitions: VisibilityTransitionRecord[] = [];
+  // Merge final scan batch into accumulated elements
+  mergeScanBatch(finalElements, Math.min(settleMs, Date.now() - startTime));
 
-  if (enableMutationObserver) {
-    const mainHarvest = await harvestTemporalData(page).catch(() => ({ mutations: [], transitions: [] }));
-    allMutations.push(...mainHarvest.mutations);
-    allTransitions.push(...mainHarvest.transitions);
-
-    for (const frame of page.frames()) {
-      if (frame !== page.mainFrame()) {
-        const frameHarvest = await harvestTemporalData(frame).catch(() => ({ mutations: [], transitions: [] }));
-        allMutations.push(...frameHarvest.mutations);
-        allTransitions.push(...frameHarvest.transitions);
-      }
+  // Compute Duplicate Across Regions flag:
+  // Group elements by normalized (role/tag + accessibleName) across distinct regions
+  const nameRegionMap = new Map<string, Set<string>>();
+  for (const el of allElements) {
+    const keyName = (el.accessibleName || el.label || '').toLowerCase().trim();
+    if (!keyName) continue;
+    const keyRole = (el.role || el.tag).toLowerCase();
+    const key = `${keyRole}::${keyName}`;
+    const reg = el.region || 'unknown';
+    if (!nameRegionMap.has(key)) {
+      nameRegionMap.set(key, new Set<string>());
     }
-  }
-
-  // Deduplicate and merge elements across initial, settled, and final scans
-  // 1. All initial elements are preserved (Background DOM preservation!)
-  const allElements: DiscoveredElement[] = initialElements.map((e) => ({
-    ...e,
-    isDynamic: false,
-  }));
-
-  const matchedInitialIndices = new Set<number>();
-
-  // 2. Match or append elements from final/settled scan
-  for (const finalEl of finalElements) {
-    let matchedIdx = -1;
-
-    for (let i = 0; i < allElements.length; i++) {
-      if (matchedInitialIndices.has(i)) continue;
-      const initialEl = allElements[i];
-
-      const sameFrame = initialEl.frameId === finalEl.frameId;
-      const sameTag = initialEl.tag === finalEl.tag;
-      const sameId = initialEl.elementId && finalEl.elementId && initialEl.elementId === finalEl.elementId;
-      const sameContainer =
-        initialEl.container?.selector &&
-        finalEl.container?.selector &&
-        initialEl.container.selector === finalEl.container.selector;
-      const sameName =
-        initialEl.accessibleName &&
-        finalEl.accessibleName &&
-        initialEl.accessibleName === finalEl.accessibleName;
-
-      if (sameFrame && sameTag && (sameId || (sameContainer && sameName) || (sameName && !initialEl.container && !finalEl.container))) {
-        matchedIdx = i;
-        break;
-      }
-    }
-
-    if (matchedIdx !== -1) {
-      matchedInitialIndices.add(matchedIdx);
-      allElements[matchedIdx].isVisible = finalEl.isVisible;
-      if (finalEl.isForegroundOverlay) {
-        allElements[matchedIdx].isForegroundOverlay = true;
-        allElements[matchedIdx].overlayContext = finalEl.overlayContext;
-      }
-    } else {
-      // Newly appeared dynamically!
-      finalEl.isDynamic = true;
-      const matchingTrans = allTransitions.find(
-        (t) => t.elementId === finalEl.elementId || t.targetSelector.includes(finalEl.tag)
-      );
-      finalEl.firstAppearedMs = matchingTrans
-        ? matchingTrans.transitionAtMs
-        : Math.min(settleMs, Date.now() - startTime);
-      allElements.push(finalEl);
-    }
+    nameRegionMap.get(key)!.add(reg);
   }
 
   allElements.forEach((el, idx) => {
     el.id = `elem-${idx + 1}`;
+    if (!el.frameContext) {
+      el.frameContext = el.frameId === 'main' ? 'main' : el.frameId;
+    }
+    if (!el.appearsAfter) {
+      el.appearsAfter = el.isDynamic && el.firstAppearedMs
+        ? `after mutation @ ${(el.firstAppearedMs / 1000).toFixed(1)}s`
+        : 'on load';
+    }
+    if (el.transient === undefined) {
+      el.transient = Boolean(el.isDynamic || el.isOverlay);
+    }
+
+    const keyName = (el.accessibleName || el.label || '').toLowerCase().trim();
+    if (keyName) {
+      const keyRole = (el.role || el.tag).toLowerCase();
+      const key = `${keyRole}::${keyName}`;
+      const regions = nameRegionMap.get(key);
+      el.isDuplicateAcrossRegions = Boolean(regions && regions.size > 1);
+    } else {
+      el.isDuplicateAcrossRegions = false;
+    }
   });
 
   const dynamicElements = allElements.filter((e) => e.isDynamic);
-
-  // Merge modals in order: initial, settled, final (so final scan provides the latest active state!)
-  const modalMap = new Map<string, DiscoveredModal>();
-  for (const m of [...initialModals, ...settledModals, ...finalModals]) {
-    modalMap.set(m.modalId, m);
-  }
   const modalElements = Array.from(modalMap.values());
 
   timeline.push({
     timestampMs: Date.now() - startTime,
     phase: 'monitoring_complete',
-    description: `Monitoring completed after ${Math.round((Date.now() - startTime) / 100) / 10}s`,
+    description: `${
+      options.shouldStop?.() ? 'Stopped by user' : 'Monitoring completed'
+    } after ${Math.round((Date.now() - startTime) / 100) / 10}s`,
     elementCount: allElements.length,
     modalCount: modalElements.length,
   });
@@ -1596,7 +2586,7 @@ export async function discoverPageElements(
 
   return {
     pageId,
-    url: currentUrl,
+    url: latestUrl,
     discoveredAt: new Date().toISOString(),
     totalElements: allElements.length,
     mainDocumentElements: mainCount,

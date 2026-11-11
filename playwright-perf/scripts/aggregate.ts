@@ -25,7 +25,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getAllPages, getSettings } from '../src/config.ts';
+import {
+  getAllPages,
+  getAllPageDefinitions,
+  getSettings,
+} from '../src/config.ts';
+import { flattenVariant } from '../src/modes.ts';
+import type { PageConfig, Mode } from '../src/types.ts';
+import { resultsDir } from '../src/modeStorage.ts';
 import { min, max, median, percentile, type PercentileResult } from '../src/stats.ts';
 import {
   DASHBOARD_SCHEMA_VERSION,
@@ -194,6 +201,7 @@ export type {
   DashboardAccessibility,
   DashboardElements,
   DashboardBrowserPageEntry,
+  DashboardPageVariantEntry,
   DashboardPageFile,
   DashboardHistoryPoint,
   DashboardHistoryFile,
@@ -223,6 +231,7 @@ import {
   type DashboardAccessibility,
   type DashboardElements,
   type DashboardBrowserPageEntry,
+  type DashboardPageVariantEntry,
   type DashboardPageFile,
   type DashboardHistoryPoint,
   type DashboardHistoryFile,
@@ -649,8 +658,13 @@ export const METRIC_DESCRIPTORS: MetricDescriptor[] = [
  * Strictly separates cold-cache runs (warmMode = false) from warm-cache runs (warmMode = true)
  * so warm-cache runs are never mixed into cold-cache statistics or comparisons.
  */
-function loadBrowserRuns(pageId: string, browser: string, warmMode: boolean = false): RunResult[] {
-  const dir = path.resolve(process.cwd(), 'results', pageId, browser);
+function loadBrowserRuns(
+  pageId: string,
+  browser: string,
+  warmMode: boolean = false,
+  mode?: Mode
+): RunResult[] {
+  const dir = resultsDir(pageId, browser, mode);
   if (!fs.existsSync(dir)) return [];
 
   const files = fs
@@ -724,8 +738,12 @@ function partitionIntoBatches(runs: RunResult[]): {
 /**
  * Loads the most recent a11y-*.json file for a page and browser.
  */
-function loadLatestA11yResult(pageId: string, browser: string): AccessibilityRunResult | undefined {
-  const dir = path.resolve(process.cwd(), 'results', pageId, browser);
+function loadLatestA11yResult(
+  pageId: string,
+  browser: string,
+  mode?: Mode
+): AccessibilityRunResult | undefined {
+  const dir = resultsDir(pageId, browser, mode);
   if (!fs.existsSync(dir)) return undefined;
 
   const files = fs
@@ -747,9 +765,10 @@ function loadLatestA11yResult(pageId: string, browser: string): AccessibilityRun
  */
 function loadLatestElementCheckResult(
   pageId: string,
-  browser: string
+  browser: string,
+  mode?: Mode
 ): { result: ElementCheckRunResult; fileTimestamp: string } | undefined {
-  const dir = path.resolve(process.cwd(), 'results', pageId, browser);
+  const dir = resultsDir(pageId, browser, mode);
   if (!fs.existsSync(dir)) return undefined;
 
   const files = fs
@@ -1111,181 +1130,197 @@ function loadCapabilities(): {
 }
 
 /**
+ * Aggregates one resolved page variant (pageId + mode) across all browser projects.
+ */
+function aggregatePageVariant(pageConfig: PageConfig): PageAggregation {
+  const mode = pageConfig.mode;
+  const browsersMap: Partial<Record<BrowserProject, BrowserPageAggregation>> = {};
+  const warmCacheBrowsersMap: Partial<Record<BrowserProject, BrowserPageAggregation>> = {};
+
+  for (const project of BROWSER_PROJECTS) {
+    const runs = loadBrowserRuns(pageConfig.id, project, false, mode);
+    const agg = aggregateBrowserRuns(pageConfig.id, pageConfig.name, project, runs);
+    if (agg) {
+      browsersMap[project] = agg;
+    }
+
+    const warmRuns = loadBrowserRuns(pageConfig.id, project, true, mode);
+    const warmAgg = aggregateBrowserRuns(pageConfig.id, pageConfig.name, project, warmRuns);
+    if (warmAgg) {
+      warmCacheBrowsersMap[project] = warmAgg;
+    }
+  }
+
+  const chromiumAgg = browsersMap.chromium;
+  const chromiumReferenceAvailable = !!chromiumAgg;
+  const chromiumMissingMessage = chromiumReferenceAvailable
+    ? undefined
+    : `Reference browser (chromium) has no recorded runs in results/${
+        mode ? `${mode}/` : ''
+      }${pageConfig.id}/chromium/. Fallback (†chromium) and cross-browser deltas vs chromium cannot be computed.`;
+
+  // Apply Rule 3 Fallback ONLY for status === "unavailable" in non-chromium browsers
+  for (const project of ['chromium-unthrottled', 'firefox', 'webkit'] as const) {
+    const bAgg = browsersMap[project];
+    if (!bAgg) continue;
+
+    for (const desc of METRIC_DESCRIPTORS) {
+      const metric = bAgg.metrics[desc.key];
+      if (!metric) continue;
+
+      if (metric.status === 'unavailable') {
+        const refMetric = chromiumAgg?.metrics[desc.key];
+        if (
+          chromiumReferenceAvailable &&
+          refMetric &&
+          refMetric.status === 'measured' &&
+          refMetric.median !== null
+        ) {
+          metric.fallback = {
+            applied: true,
+            sourceBrowser: 'chromium',
+            value: refMetric.median,
+            unit: metric.unit,
+            marker: `${refMetric.median}${metric.unit ? ' ' + metric.unit : ''} †chromium`,
+            reason: metric.reason || 'Metric unavailable in this browser engine',
+          };
+        } else {
+          const missingReason = !chromiumReferenceAvailable
+            ? `No chromium reference results found for page "${pageConfig.id}" (${mode || 'default'})`
+            : `Chromium reference metric is also ${refMetric?.status || 'missing'}`;
+          metric.fallback = {
+            applied: false,
+            sourceBrowser: 'chromium',
+            value: null,
+            unit: metric.unit,
+            marker: `unavailable (no †chromium fallback: ${missingReason})`,
+            reason: metric.reason || 'Metric unavailable in this browser engine',
+            missingReferenceWarning: missingReason,
+          };
+        }
+      }
+    }
+  }
+
+  // Build Cross-Browser Comparison Table (using ONLY genuinely measured values for deltas)
+  const crossBrowserTable: CrossBrowserRow[] = [];
+
+  for (const desc of METRIC_DESCRIPTORS) {
+    const refMetric = chromiumAgg?.metrics[desc.key];
+    const chromiumRef = {
+      present: !!chromiumAgg,
+      status: (refMetric ? refMetric.status : 'missing_browser_runs') as
+        | MetricStatus
+        | 'missing_browser_runs',
+      median: refMetric ? refMetric.median : null,
+      n: refMetric ? refMetric.n : 0,
+      reason: !chromiumAgg ? chromiumMissingMessage : refMetric?.reason,
+    };
+
+    const buildCell = (
+      targetBrowser: 'chromium-unthrottled' | 'firefox' | 'webkit'
+    ): CrossBrowserCell => {
+      const targetAgg = browsersMap[targetBrowser];
+      if (!targetAgg) {
+        return {
+          browser: targetBrowser,
+          status: 'missing_browser_runs',
+          median: null,
+          unit: desc.defaultUnit,
+          n: 0,
+          deltaVsChromium: null,
+          deltaPercentVsChromium: null,
+          directionVsChromium: 'n/a',
+          reason: `No runs recorded for ${targetBrowser}`,
+        };
+      }
+
+      const m = targetAgg.metrics[desc.key];
+      let deltaVsChromium: number | null = null;
+      let deltaPercentVsChromium: number | null = null;
+      let directionVsChromium: 'slower' | 'faster' | 'same' | 'n/a' = 'n/a';
+
+      if (
+        m.status === 'measured' &&
+        m.median !== null &&
+        chromiumRef.present &&
+        chromiumRef.status === 'measured' &&
+        chromiumRef.median !== null
+      ) {
+        deltaVsChromium = Number((m.median - chromiumRef.median).toFixed(4));
+        if (chromiumRef.median !== 0) {
+          deltaPercentVsChromium = Number(
+            (((m.median - chromiumRef.median) / chromiumRef.median) * 100).toFixed(2)
+          );
+        } else {
+          deltaPercentVsChromium = deltaVsChromium === 0 ? 0 : null;
+        }
+        directionVsChromium =
+          deltaVsChromium > 0 ? 'slower' : deltaVsChromium < 0 ? 'faster' : 'same';
+      }
+
+      return {
+        browser: targetBrowser,
+        status: m.status,
+        median: m.median,
+        unit: m.unit,
+        n: m.n,
+        deltaVsChromium,
+        deltaPercentVsChromium,
+        directionVsChromium,
+        fallback: m.fallback,
+        reason: m.reason,
+      };
+    };
+
+    crossBrowserTable.push({
+      metricKey: desc.key,
+      label: desc.label,
+      unit: desc.defaultUnit,
+      chromiumRef,
+      comparisons: {
+        'chromium-unthrottled': buildCell('chromium-unthrottled'),
+        firefox: buildCell('firefox'),
+        webkit: buildCell('webkit'),
+      },
+    });
+  }
+
+  // Load latest Accessibility audits for this mode
+  const accessibilityMap: Partial<
+    Record<'chromium' | 'firefox' | 'webkit', AccessibilityRunResult>
+  > = {};
+  for (const b of ['chromium', 'firefox', 'webkit'] as const) {
+    const a11y = loadLatestA11yResult(pageConfig.id, b, mode);
+    if (a11y) {
+      accessibilityMap[b] = a11y;
+    }
+  }
+
+  return {
+    pageId: pageConfig.id,
+    pageName: pageConfig.name,
+    url: pageConfig.url,
+    requiresAuth: pageConfig.requiresAuth,
+    chromiumReferenceAvailable,
+    chromiumMissingMessage,
+    browsers: browsersMap,
+    warmCacheBrowsers: warmCacheBrowsersMap,
+    crossBrowserTable,
+    accessibility: accessibilityMap,
+  };
+}
+
+/**
  * Main aggregation entrypoint.
  */
 export function runAggregation(): FullAggregatedReport {
   const pages = getAllPages();
   const { capabilities, supportedEntryTypesMatrix } = loadCapabilities();
 
-  const pageAggregations: PageAggregation[] = [];
-
-  for (const pageConfig of pages) {
-    const browsersMap: Partial<Record<BrowserProject, BrowserPageAggregation>> = {};
-    const warmCacheBrowsersMap: Partial<Record<BrowserProject, BrowserPageAggregation>> = {};
-
-    for (const project of BROWSER_PROJECTS) {
-      const runs = loadBrowserRuns(pageConfig.id, project, false);
-      const agg = aggregateBrowserRuns(pageConfig.id, pageConfig.name, project, runs);
-      if (agg) {
-        browsersMap[project] = agg;
-      }
-
-      const warmRuns = loadBrowserRuns(pageConfig.id, project, true);
-      const warmAgg = aggregateBrowserRuns(pageConfig.id, pageConfig.name, project, warmRuns);
-      if (warmAgg) {
-        warmCacheBrowsersMap[project] = warmAgg;
-      }
-    }
-
-    const chromiumAgg = browsersMap.chromium;
-    const chromiumReferenceAvailable = !!chromiumAgg;
-    const chromiumMissingMessage = chromiumReferenceAvailable
-      ? undefined
-      : `Reference browser (chromium) has no recorded runs in results/${pageConfig.id}/chromium/. Fallback (†chromium) and cross-browser deltas vs chromium cannot be computed.`;
-
-    // Apply Rule 3 Fallback ONLY for status === "unavailable" in non-chromium browsers
-    for (const project of ['chromium-unthrottled', 'firefox', 'webkit'] as const) {
-      const bAgg = browsersMap[project];
-      if (!bAgg) continue;
-
-      for (const desc of METRIC_DESCRIPTORS) {
-        const metric = bAgg.metrics[desc.key];
-        if (!metric) continue;
-
-        if (metric.status === 'unavailable') {
-          const refMetric = chromiumAgg?.metrics[desc.key];
-          if (chromiumReferenceAvailable && refMetric && refMetric.status === 'measured' && refMetric.median !== null) {
-            metric.fallback = {
-              applied: true,
-              sourceBrowser: 'chromium',
-              value: refMetric.median,
-              unit: metric.unit,
-              marker: `${refMetric.median}${metric.unit ? ' ' + metric.unit : ''} †chromium`,
-              reason: metric.reason || 'Metric unavailable in this browser engine',
-            };
-          } else {
-            const missingReason = !chromiumReferenceAvailable
-              ? `No chromium reference results found for page "${pageConfig.id}"`
-              : `Chromium reference metric is also ${refMetric?.status || 'missing'}`;
-            metric.fallback = {
-              applied: false,
-              sourceBrowser: 'chromium',
-              value: null,
-              unit: metric.unit,
-              marker: `unavailable (no †chromium fallback: ${missingReason})`,
-              reason: metric.reason || 'Metric unavailable in this browser engine',
-              missingReferenceWarning: missingReason,
-            };
-          }
-        }
-      }
-    }
-
-    // Build Cross-Browser Comparison Table (using ONLY genuinely measured values for deltas)
-    const crossBrowserTable: CrossBrowserRow[] = [];
-
-    for (const desc of METRIC_DESCRIPTORS) {
-      const refMetric = chromiumAgg?.metrics[desc.key];
-      const chromiumRef = {
-        present: !!chromiumAgg,
-        status: (refMetric ? refMetric.status : 'missing_browser_runs') as MetricStatus | 'missing_browser_runs',
-        median: refMetric ? refMetric.median : null,
-        n: refMetric ? refMetric.n : 0,
-        reason: !chromiumAgg
-          ? chromiumMissingMessage
-          : refMetric?.reason,
-      };
-
-      const buildCell = (targetBrowser: 'chromium-unthrottled' | 'firefox' | 'webkit'): CrossBrowserCell => {
-        const targetAgg = browsersMap[targetBrowser];
-        if (!targetAgg) {
-          return {
-            browser: targetBrowser,
-            status: 'missing_browser_runs',
-            median: null,
-            unit: desc.defaultUnit,
-            n: 0,
-            deltaVsChromium: null,
-            deltaPercentVsChromium: null,
-            directionVsChromium: 'n/a',
-            reason: `No runs recorded for ${targetBrowser}`,
-          };
-        }
-
-        const m = targetAgg.metrics[desc.key];
-        let deltaVsChromium: number | null = null;
-        let deltaPercentVsChromium: number | null = null;
-        let directionVsChromium: 'slower' | 'faster' | 'same' | 'n/a' = 'n/a';
-
-        // Strict Rule 3: ONLY compute cross-browser delta if BOTH chromium and targetBrowser have status === "measured"
-        if (
-          m.status === 'measured' &&
-          m.median !== null &&
-          chromiumRef.present &&
-          chromiumRef.status === 'measured' &&
-          chromiumRef.median !== null
-        ) {
-          deltaVsChromium = Number((m.median - chromiumRef.median).toFixed(4));
-          if (chromiumRef.median !== 0) {
-            deltaPercentVsChromium = Number(
-              (((m.median - chromiumRef.median) / chromiumRef.median) * 100).toFixed(2)
-            );
-          } else {
-            deltaPercentVsChromium = deltaVsChromium === 0 ? 0 : null;
-          }
-          directionVsChromium =
-            deltaVsChromium > 0 ? 'slower' : deltaVsChromium < 0 ? 'faster' : 'same';
-        }
-
-        return {
-          browser: targetBrowser,
-          status: m.status,
-          median: m.median,
-          unit: m.unit,
-          n: m.n,
-          deltaVsChromium,
-          deltaPercentVsChromium,
-          directionVsChromium,
-          fallback: m.fallback,
-          reason: m.reason,
-        };
-      };
-
-      crossBrowserTable.push({
-        metricKey: desc.key,
-        label: desc.label,
-        unit: desc.defaultUnit,
-        chromiumRef,
-        comparisons: {
-          'chromium-unthrottled': buildCell('chromium-unthrottled'),
-          firefox: buildCell('firefox'),
-          webkit: buildCell('webkit'),
-        },
-      });
-    }
-
-    // Load latest Accessibility audits
-    const accessibilityMap: Partial<Record<'chromium' | 'firefox' | 'webkit', AccessibilityRunResult>> = {};
-    for (const b of ['chromium', 'firefox', 'webkit'] as const) {
-      const a11y = loadLatestA11yResult(pageConfig.id, b);
-      if (a11y) {
-        accessibilityMap[b] = a11y;
-      }
-    }
-
-    pageAggregations.push({
-      pageId: pageConfig.id,
-      pageName: pageConfig.name,
-      url: pageConfig.url,
-      requiresAuth: pageConfig.requiresAuth,
-      chromiumReferenceAvailable,
-      chromiumMissingMessage,
-      browsers: browsersMap,
-      warmCacheBrowsers: warmCacheBrowsersMap,
-      crossBrowserTable,
-      accessibility: accessibilityMap,
-    });
-  }
+  const pageAggregations: PageAggregation[] = pages.map((pageConfig) =>
+    aggregatePageVariant(pageConfig)
+  );
 
   const report: FullAggregatedReport = {
     generatedAt: new Date().toISOString(),
@@ -1404,95 +1439,77 @@ function extractBatchMeasuredMedian(
 }
 
 /**
- * Emits reports/dashboard/index.json, reports/dashboard/pages/<pageId>.json,
- * and reports/dashboard/history/<pageId>.json per BACKEND.md.
+ * Builds browser entries and summary notes for a single resolved page variant (pageId + mode).
  */
-export function emitDashboardContract(report: FullAggregatedReport): {
-  index: DashboardIndexFile;
-  pages: Record<string, DashboardPageFile>;
-  history: Record<string, DashboardHistoryFile>;
-} {
-  const settings = getSettings();
-  const allPageConfigs = getAllPages();
-  const generatedAt = report.generatedAt;
-  const batchId = `batch-${generatedAt.replace(/[:.]/g, '-')}`;
+function buildVariantDashboardBrowsers(
+  pageConfig: PageConfig,
+  pageAgg: PageAggregation | undefined,
+  capabilities: Record<string, CapabilitiesReport>,
+  lcpPaintDir: string,
+  notes: string[]
+): Record<BrowserProject, DashboardBrowserPageEntry> {
+  const variantMode = pageConfig.mode || (pageConfig.requiresAuth ? 'auth' : 'public');
+  const browsersRecord = {} as Record<BrowserProject, DashboardBrowserPageEntry>;
 
-  const dashDir = path.resolve(process.cwd(), 'reports/dashboard');
-  const pagesDir = path.join(dashDir, 'pages');
-  const historyDir = path.join(dashDir, 'history');
-  const lcpPaintDir = path.join(dashDir, 'lcp-paint');
+  const missingPerfBrowsers: string[] = [];
+  const missingA11yBrowsers: string[] = [];
+  const skippedElementBrowsers: { browser: string; reason: string }[] = [];
 
-  fs.mkdirSync(pagesDir, { recursive: true });
-  fs.mkdirSync(historyDir, { recursive: true });
-  fs.mkdirSync(lcpPaintDir, { recursive: true });
+  for (const project of BROWSER_PROJECTS) {
+    const bAgg = pageAgg?.browsers[project];
+    const latestElements = loadLatestElementCheckResult(pageConfig.id, project, variantMode);
+    const latestA11y =
+      project !== 'chromium-unthrottled'
+        ? pageAgg?.accessibility[project as 'chromium' | 'firefox' | 'webkit']
+        : undefined;
 
-  const notes: string[] = [];
-  const emittedPages: Record<string, DashboardPageFile> = {};
-  const emittedHistory: Record<string, DashboardHistoryFile> = {};
+    if (!bAgg) {
+      missingPerfBrowsers.push(project);
+    }
+    if (project !== 'chromium-unthrottled' && !latestA11y) {
+      missingA11yBrowsers.push(project);
+    }
+    if (latestElements?.result.status === 'skipped') {
+      skippedElementBrowsers.push({
+        browser: project,
+        reason: redactText(latestElements.result.skippedReason || 'Skipped'),
+      });
+    }
 
-  for (const pageConfig of allPageConfigs) {
-    const pageAgg = report.pages.find((p) => p.pageId === pageConfig.id);
-    const browsersRecord = {} as Record<BrowserProject, DashboardBrowserPageEntry>;
+    const browserVersion =
+      bAgg?.browserVersion ||
+      latestElements?.result.browserVersion ||
+      latestA11y?.browserVersion ||
+      capabilities[project]?.browserVersion ||
+      'unknown';
 
-    const missingPerfBrowsers: string[] = [];
-    const missingA11yBrowsers: string[] = [];
-    const skippedElementBrowsers: { browser: string; reason: string }[] = [];
+    const throttling = bAgg?.throttling ??
+      (project === 'chromium'
+        ? { applied: true }
+        : project === 'chromium-unthrottled'
+        ? { applied: false, reason: 'Unthrottled Chromium control project' }
+        : {
+            applied: false,
+            reason: 'Engine does not support Chrome DevTools Protocol',
+          });
 
-    for (const project of BROWSER_PROJECTS) {
-      const bAgg = pageAgg?.browsers[project];
-      const latestElements = loadLatestElementCheckResult(pageConfig.id, project);
-      const latestA11y =
-        project !== 'chromium-unthrottled'
-          ? pageAgg?.accessibility[project as 'chromium' | 'firefox' | 'webkit']
-          : undefined;
+    const lastRunAt =
+      bAgg?.currentBatchTimestamps.last ||
+      latestA11y?.timestamp ||
+      latestElements?.fileTimestamp ||
+      null;
 
-      if (!bAgg) {
-        missingPerfBrowsers.push(project);
-      }
-      if (project !== 'chromium-unthrottled' && !latestA11y) {
-        missingA11yBrowsers.push(project);
-      }
-      if (latestElements?.result.status === 'skipped') {
-        skippedElementBrowsers.push({
-          browser: project,
-          reason: redactText(latestElements.result.skippedReason || 'Skipped'),
-        });
-      }
+    const noPerfReason = `No performance runs recorded yet for page "${pageConfig.id}" (${variantMode}) on ${project}`;
 
-      const browserVersion =
-        bAgg?.browserVersion ||
-        latestElements?.result.browserVersion ||
-        latestA11y?.browserVersion ||
-        report.capabilities[project]?.browserVersion ||
-        'unknown';
-
-      const throttling = bAgg?.throttling ??
-        (project === 'chromium'
-          ? { applied: true }
-          : project === 'chromium-unthrottled'
-          ? { applied: false, reason: 'Unthrottled Chromium control project' }
-          : {
-              applied: false,
-              reason: 'Engine does not support Chrome DevTools Protocol',
-            });
-
-      const lastRunAt =
-        bAgg?.currentBatchTimestamps.last ||
-        latestA11y?.timestamp ||
-        latestElements?.fileTimestamp ||
-        null;
-
-      const noPerfReason = `No performance runs recorded yet for page "${pageConfig.id}" on ${project}`;
-
-      // 1. Vitals
-      const lcpMetricOut = toDashboardMetric(bAgg?.metrics['webVitals.lcp'], 'ms', noPerfReason);
-      const rawLcpShot = path.resolve(process.cwd(), 'results', pageConfig.id, project, 'lcp-paint.png');
-      let screenshotRelPath: string | undefined = undefined;
-      if (fs.existsSync(rawLcpShot)) {
-        const destShotName = `${pageConfig.id}-${project}.png`;
-        fs.copyFileSync(rawLcpShot, path.join(lcpPaintDir, destShotName));
-        screenshotRelPath = `lcp-paint/${destShotName}`;
-      }
+    // 1. Vitals
+    const lcpMetricOut = toDashboardMetric(bAgg?.metrics['webVitals.lcp'], 'ms', noPerfReason);
+    const rawLcpShot = path.join(resultsDir(pageConfig.id, project, variantMode), 'lcp-paint.png');
+    let screenshotRelPath: string | undefined = undefined;
+    if (fs.existsSync(rawLcpShot)) {
+      const destShotName = `${pageConfig.id}-${variantMode}-${project}.png`;
+      fs.copyFileSync(rawLcpShot, path.join(lcpPaintDir, destShotName));
+      screenshotRelPath = `lcp-paint/${destShotName}`;
+    }
       if (bAgg?.lcpAttribution || screenshotRelPath) {
         lcpMetricOut.lcpAttribution = {
           ...(bAgg?.lcpAttribution || {}),
@@ -1661,9 +1678,62 @@ export function emitDashboardContract(report: FullAggregatedReport): {
       let elements: DashboardElements;
       if (latestElements) {
         const elRes = latestElements.result;
+        const missingList = elRes.missing || [];
+        let elScreenshotRelPath: string | undefined = undefined;
+        let missingDetails: { name: string; selector?: string }[] | undefined = undefined;
+
+        if (elRes.status === 'failed') {
+          missingDetails = missingList.map((missingName) => {
+            const matchedEl = pageConfig.elements.find((e) => e.name === missingName);
+            return {
+              name: missingName,
+              ...(matchedEl?.selector ? { selector: matchedEl.selector } : {}),
+            };
+          });
+
+          const elementFailuresDir = path.join(path.dirname(lcpPaintDir), 'element-failures');
+          fs.mkdirSync(elementFailuresDir, { recursive: true });
+
+          let sourceFailPng: string | null = null;
+          const directFailPng = path.join(
+            resultsDir(pageConfig.id, project, variantMode),
+            'element-failed.png'
+          );
+          if (fs.existsSync(directFailPng)) {
+            sourceFailPng = directFailPng;
+          } else {
+            const testResultsDir = path.resolve(process.cwd(), 'test-results');
+            if (fs.existsSync(testResultsDir)) {
+              const modePrefix = variantMode.slice(0, 4).toLowerCase();
+              const candidates = fs
+                .readdirSync(testResultsDir, { withFileTypes: true })
+                .filter(
+                  (d) =>
+                    d.isDirectory() &&
+                    d.name.toLowerCase().includes(pageConfig.id.toLowerCase()) &&
+                    d.name.toLowerCase().includes(modePrefix) &&
+                    d.name.toLowerCase().endsWith(`-${project.toLowerCase()}`)
+                )
+                .map((d) => path.join(testResultsDir, d.name, 'test-failed-1.png'))
+                .filter((p) => fs.existsSync(p));
+              if (candidates.length > 0) {
+                sourceFailPng = candidates[candidates.length - 1];
+              }
+            }
+          }
+
+          if (sourceFailPng) {
+            const destFailName = `${pageConfig.id}-${variantMode}-${project}.png`;
+            fs.copyFileSync(sourceFailPng, path.join(elementFailuresDir, destFailName));
+            elScreenshotRelPath = `element-failures/${destFailName}`;
+          }
+        }
+
         elements = {
           status: elRes.status,
-          missing: elRes.missing || [],
+          missing: missingList,
+          ...(missingDetails && missingDetails.length > 0 ? { missingDetails } : {}),
+          ...(elScreenshotRelPath ? { screenshotRelPath: elScreenshotRelPath } : {}),
           ...(Array.isArray(elRes.optionalMissing) && elRes.optionalMissing.length > 0
             ? { optionalMissing: elRes.optionalMissing }
             : {}),
@@ -1698,107 +1768,180 @@ export function emitDashboardContract(report: FullAggregatedReport): {
       };
     }
 
-    // Coverage & skip notes for index.json
-    if (skippedElementBrowsers.length > 0) {
-      const bList = skippedElementBrowsers.map((s) => s.browser).join(', ');
-      notes.push(
-        `${pageConfig.id} skipped on ${bList}: ${skippedElementBrowsers[0].reason}`
+  // Coverage & skip notes for index.json
+  if (skippedElementBrowsers.length > 0) {
+    const bList = skippedElementBrowsers.map((s) => s.browser).join(', ');
+    notes.push(
+      `${pageConfig.id} (${variantMode}) skipped on ${bList}: ${skippedElementBrowsers[0].reason}`
+    );
+  }
+  if (missingPerfBrowsers.length > 0) {
+    notes.push(
+      `${pageConfig.id} (${variantMode}): no performance runs recorded on ${missingPerfBrowsers.join(', ')}`
+    );
+  }
+  if (missingA11yBrowsers.length > 0) {
+    notes.push(
+      `${pageConfig.id} (${variantMode}): no accessibility audit recorded on ${missingA11yBrowsers.join(', ')}`
+    );
+  }
+
+  return browsersRecord;
+}
+
+/**
+ * Emits reports/dashboard/index.json, reports/dashboard/pages/<pageId>.json,
+ * and reports/dashboard/history/<pageId>.json per BACKEND.md, preserving separate
+ * public and auth variant telemetry per page.
+ */
+export function emitDashboardContract(report: FullAggregatedReport): {
+  index: DashboardIndexFile;
+  pages: Record<string, DashboardPageFile>;
+  history: Record<string, DashboardHistoryFile>;
+} {
+  const settings = getSettings();
+  const pageDefinitions = getAllPageDefinitions();
+  const generatedAt = report.generatedAt;
+  const batchId = `batch-${generatedAt.replace(/[:.]/g, '-')}`;
+
+  const dashDir = path.resolve(process.cwd(), 'reports/dashboard');
+  const pagesDir = path.join(dashDir, 'pages');
+  const historyDir = path.join(dashDir, 'history');
+  const lcpPaintDir = path.join(dashDir, 'lcp-paint');
+
+  fs.mkdirSync(pagesDir, { recursive: true });
+  fs.mkdirSync(historyDir, { recursive: true });
+  fs.mkdirSync(lcpPaintDir, { recursive: true });
+
+  const notes: string[] = [];
+  const emittedPages: Record<string, DashboardPageFile> = {};
+  const emittedHistory: Record<string, DashboardHistoryFile> = {};
+  const indexPages: DashboardIndexFile['pages'] = [];
+
+  for (const def of pageDefinitions) {
+    const supportedModes = Object.keys(def.variants) as Mode[];
+    const variantsMap: Partial<Record<'public' | 'auth', DashboardPageVariantEntry>> = {};
+    const historyPoints: DashboardHistoryPoint[] = [];
+
+    for (const variantMode of supportedModes) {
+      const variantConfig = flattenVariant(def, variantMode);
+      if (!variantConfig) continue;
+      const matchingReportAgg = report.pages.find(
+        (p) => p.pageId === def.id && p.requiresAuth === (variantMode === 'auth')
       );
-    }
-    if (missingPerfBrowsers.length > 0) {
-      notes.push(
-        `${pageConfig.id}: no performance runs recorded on ${missingPerfBrowsers.join(', ')}`
+      const variantAgg =
+        matchingReportAgg || aggregatePageVariant(variantConfig);
+
+      const browsersRecord = buildVariantDashboardBrowsers(
+        variantConfig,
+        variantAgg,
+        report.capabilities,
+        lcpPaintDir,
+        notes
       );
+
+      variantsMap[variantMode] = {
+        mode: variantMode,
+        requiresAuth: variantMode === 'auth',
+        url: redactUrl(variantConfig.url),
+        browsers: browsersRecord,
+      };
+
+      for (const project of BROWSER_PROJECTS) {
+        const allColdRuns = loadBrowserRuns(def.id, project, false, variantMode);
+        const batches = partitionAllBatches(allColdRuns);
+
+        batches.forEach((batch, idx) => {
+          const lastInBatch = batch[batch.length - 1];
+          const ts = lastInBatch.timestamp;
+          const pointBatchId = `batch-${variantMode}-${idx + 1}-${ts.replace(/[:.]/g, '-')}`;
+
+          const batchApiLatencies: number[] = [];
+          for (const r of batch) {
+            for (const lat of r.metrics.runtimeHealth?.apiCalls.rawLatenciesMs || []) {
+              if (typeof lat === 'number' && !Number.isNaN(lat) && lat >= 0) {
+                batchApiLatencies.push(lat);
+              }
+            }
+          }
+          const batchApiAvg =
+            batchApiLatencies.length > 0
+              ? Number(
+                  (
+                    batchApiLatencies.reduce((acc, v) => acc + v, 0) / batchApiLatencies.length
+                  ).toFixed(2)
+                )
+              : null;
+
+          historyPoints.push({
+            batchId: pointBatchId,
+            timestamp: ts,
+            browser: project,
+            mode: variantMode,
+            runCount: batch.length,
+            metrics: {
+              lcp: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.lcp),
+              inp: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.inp),
+              cls: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.cls),
+              fcp: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.fcp),
+              ttfb: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.ttfb),
+              totalNavMs: extractBatchMeasuredMedian(
+                batch,
+                (r) => r.metrics.navigationTiming?.totalNavigationTimeMs
+              ),
+              weight: extractBatchMeasuredMedian(
+                batch,
+                (r) => r.metrics.networkFootprint?.totalPageWeightBytes
+              ),
+              requests: extractBatchMeasuredMedian(
+                batch,
+                (r) => r.metrics.networkFootprint?.totalRequests
+              ),
+              apiAvgMs: batchApiAvg,
+            },
+          });
+        });
+      }
     }
-    if (missingA11yBrowsers.length > 0) {
-      notes.push(
-        `${pageConfig.id}: no accessibility audit recorded on ${missingA11yBrowsers.join(', ')}`
-      );
-    }
+
+    const primaryMode: Mode = variantsMap.public ? 'public' : 'auth';
+    const primaryVariant = variantsMap[primaryMode]!;
 
     const pageFile: DashboardPageFile = {
       schemaVersion: DASHBOARD_SCHEMA_VERSION,
       generatedAt,
-      pageId: pageConfig.id,
-      pageName: pageConfig.name,
-      url: redactUrl(pageConfig.url),
-      requiresAuth: pageConfig.requiresAuth,
-      browsers: browsersRecord,
+      pageId: def.id,
+      pageName: def.name,
+      url: primaryVariant.url,
+      requiresAuth: primaryVariant.requiresAuth,
+      browsers: primaryVariant.browsers,
+      variants: variantsMap,
     };
 
-    emittedPages[pageConfig.id] = pageFile;
-
-    // Build history/<pageId>.json time series (one point per batch per browser, measured medians only)
-    const historyPoints: DashboardHistoryPoint[] = [];
-    for (const project of BROWSER_PROJECTS) {
-      const allColdRuns = loadBrowserRuns(pageConfig.id, project, false);
-      const batches = partitionAllBatches(allColdRuns);
-
-      batches.forEach((batch, idx) => {
-        const lastInBatch = batch[batch.length - 1];
-        const ts = lastInBatch.timestamp;
-        const pointBatchId = `batch-${idx + 1}-${ts.replace(/[:.]/g, '-')}`;
-
-        const batchApiLatencies: number[] = [];
-        for (const r of batch) {
-          for (const lat of r.metrics.runtimeHealth?.apiCalls.rawLatenciesMs || []) {
-            if (typeof lat === 'number' && !Number.isNaN(lat) && lat >= 0) {
-              batchApiLatencies.push(lat);
-            }
-          }
-        }
-        const batchApiAvg =
-          batchApiLatencies.length > 0
-            ? Number(
-                (
-                  batchApiLatencies.reduce((acc, v) => acc + v, 0) / batchApiLatencies.length
-                ).toFixed(2)
-              )
-            : null;
-
-        historyPoints.push({
-          batchId: pointBatchId,
-          timestamp: ts,
-          browser: project,
-          runCount: batch.length,
-          metrics: {
-            lcp: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.lcp),
-            inp: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.inp),
-            cls: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.cls),
-            fcp: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.fcp),
-            ttfb: extractBatchMeasuredMedian(batch, (r) => r.metrics.webVitals?.ttfb),
-            totalNavMs: extractBatchMeasuredMedian(
-              batch,
-              (r) => r.metrics.navigationTiming?.totalNavigationTimeMs
-            ),
-            weight: extractBatchMeasuredMedian(
-              batch,
-              (r) => r.metrics.networkFootprint?.totalPageWeightBytes
-            ),
-            requests: extractBatchMeasuredMedian(
-              batch,
-              (r) => r.metrics.networkFootprint?.totalRequests
-            ),
-            apiAvgMs: batchApiAvg,
-          },
-        });
-      });
-    }
+    emittedPages[def.id] = pageFile;
 
     historyPoints.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
     const historyFile: DashboardHistoryFile = {
       schemaVersion: DASHBOARD_SCHEMA_VERSION,
       generatedAt,
-      pageId: pageConfig.id,
+      pageId: def.id,
       status: historyPoints.length > 0 ? 'measured' : 'not_measured',
       ...(historyPoints.length === 0
-        ? { reason: `No performance batches recorded yet for page "${pageConfig.id}"` }
+        ? { reason: `No performance batches recorded yet for page "${def.id}"` }
         : {}),
       points: historyPoints,
     };
 
-    emittedHistory[pageConfig.id] = historyFile;
+    emittedHistory[def.id] = historyFile;
+
+    indexPages.push({
+      id: def.id,
+      name: def.name,
+      url: primaryVariant.url,
+      requiresAuth: primaryVariant.requiresAuth,
+      supportedModes,
+    });
   }
 
   notes.push(
@@ -1809,12 +1952,7 @@ export function emitDashboardContract(report: FullAggregatedReport): {
     schemaVersion: DASHBOARD_SCHEMA_VERSION,
     generatedAt,
     batchId,
-    pages: allPageConfigs.map((p) => ({
-      id: p.id,
-      name: p.name,
-      url: redactUrl(p.url),
-      requiresAuth: p.requiresAuth,
-    })),
+    pages: indexPages,
     browsers: [...BROWSER_PROJECTS],
     runsPerPage: settings.runs || 5,
     notes,
@@ -1845,7 +1983,7 @@ export function emitDashboardContract(report: FullAggregatedReport): {
   const indexOutPath = path.join(dashDir, 'index.json');
   fs.writeFileSync(indexOutPath, JSON.stringify(indexFile, null, 2), 'utf-8');
   console.log(
-    `[Aggregator] Validated and emitted dashboard contract files to ${dashDir} (index.json, ${allPageConfigs.length} pages/*.json, ${allPageConfigs.length} history/*.json)`
+    `[Aggregator] Validated and emitted dashboard contract files to ${dashDir} (index.json, ${pageDefinitions.length} pages/*.json, ${pageDefinitions.length} history/*.json)`
   );
 
   return {

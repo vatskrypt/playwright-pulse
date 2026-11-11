@@ -4,7 +4,7 @@
  * approving them into config/pages.json, and running baseline checks.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   CheckCircle2,
@@ -14,42 +14,195 @@ import {
   Layers,
   ShieldCheck,
   RefreshCw,
-  Terminal,
-  ExternalLink,
   ChevronDown,
-  Filter,
+  ChevronRight,
   CheckSquare,
-  Square,
-  Sparkles,
+  Pin,
+  Clock,
+  Copy,
+  MapPin,
+  FolderTree,
 } from 'lucide-react';
+import { stopDiscoverWatch } from '../data/testRunnerClient';
 
 interface CandidateSelector {
   strategy: string;
   selector: string;
+  playwrightExpression?: string;
   isUnique: boolean;
   verified: boolean;
   approved: boolean;
 }
 
+interface ElementPosition {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  viewportZone: 'top' | 'middle' | 'bottom';
+  pageZone: 'top' | 'middle' | 'bottom';
+}
+
 interface DiscoveredElement {
   id: string;
   text: string;
+  title?: string | null;
+  description?: string | null;
   tagName: string;
   role?: string;
+  region?: string;
+  regionConfidence?: 'landmark' | 'heuristic';
+  unknownReason?: string;
+  componentType?: string;
+  containerPath?: string;
+  containerSelector?: string;
+  position?: ElementPosition;
+  isFixedOrSticky?: boolean;
+  isOverlay?: boolean;
+  overlayType?: string;
+  frameContext?: string;
+  frameSelector?: string;
   framePath?: string;
+  appearsAfter?: string;
+  transient?: boolean;
+  triggeredBy?: string;
+  isDuplicateAcrossRegions?: boolean;
   isDynamic: boolean;
   dynamicClassification?: string;
   isForegroundOverlay?: boolean;
+  existsInOtherMode?: boolean;
+  variantAvailability?: 'both' | 'public' | 'auth';
   candidateSelectors: CandidateSelector[];
   bestSelector: string;
   isAlreadyMonitored: boolean;
 }
+
+const REGION_META: Record<
+  string,
+  { label: string; shortLabel: string; badgeClass: string; order: number }
+> = {
+  'top-bar': {
+    label: 'Top bar',
+    shortLabel: 'Top bar',
+    badgeClass:
+      'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+    order: 1,
+  },
+  'primary-nav': {
+    label: 'Primary nav',
+    shortLabel: 'Primary nav',
+    badgeClass:
+      'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+    order: 2,
+  },
+  'sidebar-nav': {
+    label: 'Sidebar nav',
+    shortLabel: 'Sidebar nav',
+    badgeClass:
+      'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+    order: 3,
+  },
+  hero: {
+    label: 'Hero',
+    shortLabel: 'Hero',
+    badgeClass:
+      'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+    order: 4,
+  },
+  'main-content': {
+    label: 'Main content',
+    shortLabel: 'Main',
+    badgeClass:
+      'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+    order: 5,
+  },
+  sidebar: {
+    label: 'Sidebar',
+    shortLabel: 'Sidebar',
+    badgeClass:
+      'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800',
+    order: 6,
+  },
+  footer: {
+    label: 'Footer',
+    shortLabel: 'Footer',
+    badgeClass:
+      'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    order: 7,
+  },
+  modal: {
+    label: 'Modal',
+    shortLabel: 'Modal',
+    badgeClass:
+      'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+    order: 8,
+  },
+  'popup/popover': {
+    label: 'Popup / Popover',
+    shortLabel: 'Popover',
+    badgeClass:
+      'bg-fuchsia-50 dark:bg-fuchsia-950/60 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-200 dark:border-fuchsia-800',
+    order: 9,
+  },
+  'dropdown/menu': {
+    label: 'Dropdown / Menu',
+    shortLabel: 'Dropdown',
+    badgeClass:
+      'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    order: 10,
+  },
+  'cookie-banner': {
+    label: 'Cookie banner',
+    shortLabel: 'Cookie',
+    badgeClass:
+      'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    order: 11,
+  },
+  toast: {
+    label: 'Toast',
+    shortLabel: 'Toast',
+    badgeClass:
+      'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800',
+    order: 12,
+  },
+  'sticky-floating': {
+    label: 'Sticky / Floating',
+    shortLabel: 'Floating',
+    badgeClass:
+      'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+    order: 13,
+  },
+  unknown: {
+    label: 'Unknown',
+    shortLabel: 'Unknown',
+    badgeClass:
+      'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700',
+    order: 99,
+  },
+};
+
+const COMPONENT_LABELS: Record<string, string> = {
+  button: 'Button',
+  link: 'Link',
+  'nav-link': 'Nav link',
+  input: 'Input',
+  combobox: 'Combobox',
+  tab: 'Tab',
+  checkbox: 'Checkbox',
+  'menu-item': 'Menu item',
+  'icon-button': 'Icon button',
+  'card-link': 'Card link',
+  heading: 'Heading',
+  'text-block': 'Text block',
+  other: 'Element',
+};
 
 interface PageSummary {
   id: string;
   name: string;
   url: string;
   requiresAuth: boolean;
+  supportedModes?: ('public' | 'auth')[];
   elementCount: number;
   hasInteractions: boolean;
   hasDiscoveryReport: boolean;
@@ -57,32 +210,54 @@ interface PageSummary {
 
 interface DiscoveryViewerProps {
   initialPageId?: string;
+  activeMode?: 'public' | 'auth';
   onSelectProduct?: (pageId: string) => void;
-  onRunScan?: (pageId: string) => void;
-  onRunElements?: (pageId: string) => void;
+  onRunScan?: (pageId: string, mode?: 'public' | 'auth') => void;
+  onRunInteractiveWatch?: (
+    pageId: string,
+    mode?: 'public' | 'auth',
+    watchMinutes?: number
+  ) => void;
+  onRunElements?: (pageId: string, mode?: 'public' | 'auth') => void;
   isTestRunning?: boolean;
+  isWatchRunning?: boolean;
   isStaticHost?: boolean;
 }
 
 export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   initialPageId = 'vest-call',
+  activeMode = 'public',
   onSelectProduct,
   onRunScan,
+  onRunInteractiveWatch,
   onRunElements,
   isTestRunning = false,
+  isWatchRunning = false,
   isStaticHost = false,
 }) => {
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [selectedPageId, setSelectedPageId] = useState<string>(initialPageId);
+  const [viewerMode, setViewerMode] = useState<'public' | 'auth'>(activeMode);
+  const [compareMode, setCompareMode] = useState<boolean>(false);
+  const [watchMinutes, setWatchMinutes] = useState<number>(2);
+  const [stoppingWatch, setStoppingWatch] = useState<boolean>(false);
+  const prevRunningRef = useRef<boolean>(isTestRunning);
   const [loading, setLoading] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [statusData, setStatusData] = useState<any>(null);
   const [selectedSelectors, setSelectedSelectors] = useState<Set<string>>(new Set());
   const [customSelectors, setCustomSelectors] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [filterType, setFilterType] = useState<string>('all');
+  const [selectedRegions, setSelectedRegions] = useState<Set<string>>(new Set());
+  const [regionDropdownOpen, setRegionDropdownOpen] = useState<boolean>(false);
+  const [filterComponentType, setFilterComponentType] = useState<string>('all');
+  const [filterFrame, setFilterFrame] = useState<string>('all');
+  const [filterTransientOnly, setFilterTransientOnly] = useState<boolean>(false);
   const [filterUnapprovedOnly, setFilterUnapprovedOnly] = useState<boolean>(false);
   const [filterUniqueOnly, setFilterUniqueOnly] = useState<boolean>(false);
+  const [filterVariantOnly, setFilterVariantOnly] = useState<'all' | 'current_only' | 'both'>('all');
+  const [groupByRegion, setGroupByRegion] = useState<boolean>(false);
+  const [collapsedRegions, setCollapsedRegions] = useState<Set<string>>(new Set());
   const [executionOutput, setExecutionOutput] = useState<{
     action: string;
     stdout: string;
@@ -93,6 +268,16 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     text: string;
     type: 'success' | 'error' | 'info';
   } | null>(null);
+
+  useEffect(() => {
+    setViewerMode(activeMode);
+  }, [activeMode]);
+
+  useEffect(() => {
+    if (initialPageId) {
+      setSelectedPageId(initialPageId);
+    }
+  }, [initialPageId]);
 
   const showToast = (
     text: string,
@@ -105,12 +290,12 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   const fetchPages = useCallback(async () => {
     if (isStaticHost) {
       setPages([
-        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
-        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
+        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
       ]);
       return;
     }
@@ -127,17 +312,51 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     } catch {
       // Fallback default pages
       setPages([
-        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
-        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
+        { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
       ]);
     }
   }, [selectedPageId, isStaticHost]);
 
-  const fetchDiscoveryData = useCallback(async (pageId: string) => {
+  const selectedPageSummary = pages.find((p) => p.id === selectedPageId);
+  const supportedModes: ('public' | 'auth')[] =
+    selectedPageSummary?.supportedModes && selectedPageSummary.supportedModes.length > 0
+      ? selectedPageSummary.supportedModes
+      : statusData?.supportedModes && statusData.supportedModes.length > 0
+      ? statusData.supportedModes
+      : selectedPageSummary?.requiresAuth
+      ? ['auth']
+      : ['public', 'auth'];
+  const supportsPublic = supportedModes.includes('public');
+  const supportsAuth = supportedModes.includes('auth');
+  const effectiveMode: 'public' | 'auth' =
+    viewerMode === 'auth' && supportsAuth
+      ? 'auth'
+      : viewerMode === 'public' && supportsPublic
+      ? 'public'
+      : supportedModes[0];
+
+  // Keep viewerMode clamped to supportedModes whenever page switches
+  useEffect(() => {
+    if (!supportedModes.includes(viewerMode)) {
+      setViewerMode(supportedModes[0]);
+    }
+    if (supportedModes.length < 2 && compareMode) {
+      setCompareMode(false);
+    }
+  }, [selectedPageId, supportedModes, viewerMode, compareMode]);
+
+  useEffect(() => {
+    if (!compareMode) {
+      setFilterVariantOnly('all');
+    }
+  }, [compareMode, selectedPageId, effectiveMode]);
+
+  const fetchDiscoveryData = useCallback(async (pageId: string, mode?: 'public' | 'auth') => {
     if (isStaticHost) {
       setStatusData(null);
       setLoading(false);
@@ -145,7 +364,8 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     }
     setLoading(true);
     try {
-      const res = await fetch(`/api/discovery/${pageId}`);
+      const modeParam = mode ? `?mode=${mode}` : '';
+      const res = await fetch(`/api/discovery/${pageId}${modeParam}`);
       if (!res.ok) {
         throw new Error(`Status ${res.status}`);
       }
@@ -168,11 +388,22 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
 
   useEffect(() => {
     if (selectedPageId) {
-      void fetchDiscoveryData(selectedPageId);
+      void fetchDiscoveryData(selectedPageId, effectiveMode);
       setSelectedSelectors(new Set());
       setCustomSelectors({});
     }
-  }, [selectedPageId, fetchDiscoveryData]);
+  }, [selectedPageId, effectiveMode, fetchDiscoveryData]);
+
+  useEffect(() => {
+    if (!isTestRunning) {
+      setStoppingWatch(false);
+    }
+    if (prevRunningRef.current && !isTestRunning && selectedPageId) {
+      void fetchDiscoveryData(selectedPageId, effectiveMode);
+      void fetchPages();
+    }
+    prevRunningRef.current = isTestRunning;
+  }, [isTestRunning, selectedPageId, effectiveMode, fetchDiscoveryData, fetchPages]);
 
   const handleToggleSelect = (selector: string) => {
     const next = new Set(selectedSelectors);
@@ -217,28 +448,41 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
           const active = customSelectors[e.id] || e.bestSelector;
           return active === sel;
         });
+        const labelBase = el?.title || el?.text || `Discovered ${sel}`;
+        const regLabel = el?.region ? REGION_META[el.region]?.shortLabel || el.region : '';
+        const nameWithRegion =
+          el?.isDuplicateAcrossRegions && regLabel
+            ? `${labelBase.slice(0, 26)} (${regLabel})`
+            : labelBase.slice(0, 36);
         return {
-          name: el?.text ? `${el.text.slice(0, 30)}` : `Discovered ${sel}`,
+          name: nameWithRegion,
           selector: sel,
           check: 'visible' as const,
-          optional: false,
+          optional: Boolean(el?.transient),
+          region: el?.region,
+          componentType: el?.componentType,
+          containerSelector: el?.containerSelector,
+          frameContext: el?.frameContext || 'main',
+          frame: el?.frameSelector,
+          transient: Boolean(el?.transient),
+          triggeredBy: el?.triggeredBy,
         };
       });
 
       const res = await fetch(`/api/discovery/${selectedPageId}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elements: elementsToApprove }),
+        body: JSON.stringify({ elements: elementsToApprove, mode: effectiveMode }),
       });
       const data = await res.json();
 
       if (data.success) {
         showToast(
-          `Successfully approved ${data.addedCount} elements to config/pages.json!`,
+          `Successfully approved ${data.addedCount} elements to config/pages.json (${effectiveMode} variant)!`,
           'success'
         );
         setSelectedSelectors(new Set());
-        void fetchDiscoveryData(selectedPageId);
+        void fetchDiscoveryData(selectedPageId, effectiveMode);
         void fetchPages();
       } else {
         showToast(data.error || 'Failed to approve elements', 'error');
@@ -252,32 +496,95 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
 
   // Filter elements
   const allElements: DiscoveredElement[] = statusData?.elements || [];
+
+  // Available regions & component types in current page
+  const regionCounts = allElements.reduce<Record<string, number>>((acc, el) => {
+    const r = el.region || 'main-content';
+    acc[r] = (acc[r] || 0) + 1;
+    return acc;
+  }, {});
+
+  const availableRegions = Object.keys(regionCounts).sort(
+    (a, b) => (REGION_META[a]?.order ?? 50) - (REGION_META[b]?.order ?? 50)
+  );
+
+  const availableComponentTypes = Array.from(
+    new Set(allElements.map((el) => el.componentType || 'other'))
+  ).sort();
+
+  const toggleRegionFilter = (regionKey: string) => {
+    const next = new Set(selectedRegions);
+    if (next.has(regionKey)) {
+      next.delete(regionKey);
+    } else {
+      next.add(regionKey);
+    }
+    setSelectedRegions(next);
+  };
+
+  const toggleCollapseRegion = (regionKey: string) => {
+    const next = new Set(collapsedRegions);
+    if (next.has(regionKey)) {
+      next.delete(regionKey);
+    } else {
+      next.add(regionKey);
+    }
+    setCollapsedRegions(next);
+  };
+
   const filteredElements = allElements.filter((el) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchText = el.text.toLowerCase().includes(q);
+      const matchTitle = el.title?.toLowerCase().includes(q) || false;
+      const matchDesc = el.description?.toLowerCase().includes(q) || false;
       const matchTag = el.tagName.toLowerCase().includes(q);
       const matchRole = el.role?.toLowerCase().includes(q) || false;
-      const matchSel = el.candidateSelectors.some((c) =>
-        c.selector.toLowerCase().includes(q)
+      const matchRegion =
+        (el.region?.toLowerCase().includes(q) || false) ||
+        (REGION_META[el.region || '']?.label.toLowerCase().includes(q) || false);
+      const matchComp =
+        (el.componentType?.toLowerCase().includes(q) || false) ||
+        (COMPONENT_LABELS[el.componentType || '']?.toLowerCase().includes(q) || false);
+      const matchContainerPath = el.containerPath?.toLowerCase().includes(q) || false;
+      const matchSel = el.candidateSelectors.some(
+        (c) =>
+          c.selector.toLowerCase().includes(q) ||
+          (c.playwrightExpression?.toLowerCase().includes(q) ?? false)
       );
-      if (!matchText && !matchTag && !matchRole && !matchSel) return false;
+      if (
+        !matchText &&
+        !matchTitle &&
+        !matchDesc &&
+        !matchTag &&
+        !matchRole &&
+        !matchRegion &&
+        !matchComp &&
+        !matchContainerPath &&
+        !matchSel
+      ) {
+        return false;
+      }
     }
 
-    if (filterType !== 'all') {
-      if (filterType === 'overlay' && !el.isForegroundOverlay) return false;
-      if (
-        filterType === 'dynamic' &&
-        (!el.isDynamic || el.dynamicClassification === 'standard')
-      ) {
-        return false;
-      }
-      if (
-        filterType === 'iframe' &&
-        (!el.framePath || el.framePath === 'Main Document')
-      ) {
-        return false;
-      }
+    if (selectedRegions.size > 0) {
+      const reg = el.region || 'main-content';
+      if (!selectedRegions.has(reg)) return false;
+    }
+
+    if (filterComponentType !== 'all') {
+      if ((el.componentType || 'other') !== filterComponentType) return false;
+    }
+
+    if (filterFrame !== 'all') {
+      const isMainFrame =
+        !el.frameContext || el.frameContext === 'main' || el.framePath === 'Main Document';
+      if (filterFrame === 'main' && !isMainFrame) return false;
+      if (filterFrame === 'iframe' && isMainFrame) return false;
+    }
+
+    if (filterTransientOnly && !el.transient) {
+      return false;
     }
 
     if (filterUnapprovedOnly && el.isAlreadyMonitored) {
@@ -290,8 +597,50 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
       if (!cand?.isUnique) return false;
     }
 
+    if (compareMode && statusData?.hasOtherModeReport && filterVariantOnly !== 'all') {
+      if (filterVariantOnly === 'current_only' && el.existsInOtherMode) return false;
+      if (filterVariantOnly === 'both' && !el.existsInOtherMode) return false;
+    }
+
     return true;
   });
+
+  const activeFilterCount =
+    (searchQuery.trim() ? 1 : 0) +
+    (selectedRegions.size > 0 ? 1 : 0) +
+    (filterComponentType !== 'all' ? 1 : 0) +
+    (filterFrame !== 'all' ? 1 : 0) +
+    (filterTransientOnly ? 1 : 0) +
+    (filterUnapprovedOnly ? 1 : 0) +
+    (filterUniqueOnly ? 1 : 0) +
+    (compareMode && filterVariantOnly !== 'all' ? 1 : 0);
+
+  const hasActiveFiltersOrSelection =
+    activeFilterCount > 0 || selectedSelectors.size > 0;
+
+  const filteredIndexMap = new Map<string, number>();
+  filteredElements.forEach((el, idx) => {
+    filteredIndexMap.set(el.id, idx + 1);
+  });
+
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setSelectedRegions(new Set());
+    setFilterComponentType('all');
+    setFilterFrame('all');
+    setFilterTransientOnly(false);
+    setFilterUnapprovedOnly(false);
+    setFilterUniqueOnly(false);
+    setFilterVariantOnly('all');
+  };
+
+  const groupedElements = availableRegions
+    .map((regKey) => ({
+      region: regKey,
+      meta: REGION_META[regKey] || REGION_META.unknown,
+      items: filteredElements.filter((e) => (e.region || 'main-content') === regKey),
+    }))
+    .filter((g) => g.items.length > 0);
 
   const currentPage = pages.find((p) => p.id === selectedPageId);
 
@@ -350,17 +699,72 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
             </p>
           </div>
 
-          {/* Quick Actions (Run Scan / Check Elements) */}
+          {/* Quick Actions (Run Scan / Interactive Watch / Check Elements) */}
           <div className="flex items-center gap-2 flex-wrap">
+            {isWatchRunning && (
+              <button
+                type="button"
+                disabled={stoppingWatch}
+                onClick={async () => {
+                  setStoppingWatch(true);
+                  try {
+                    await stopDiscoverWatch();
+                  } catch {
+                    setStoppingWatch(false);
+                  }
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-colors shadow-xs"
+                title="Gracefully end watch session and save all captured elements"
+              >
+                {stoppingWatch ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
+                <span>{stoppingWatch ? 'Saving Scan...' : 'Stop & Save Scan'}</span>
+              </button>
+            )}
+
+            {onRunInteractiveWatch && (
+              <div className="inline-flex items-center rounded-lg overflow-hidden border border-teal-500/40 shadow-xs">
+                <button
+                  type="button"
+                  disabled={isTestRunning}
+                  onClick={() =>
+                    onRunInteractiveWatch(selectedPageId, effectiveMode, watchMinutes)
+                  }
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50 transition-colors"
+                  title="Open visible browser and poll every 0.5s up to chosen minutes; stop anytime to save"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Interactive Watch ({watchMinutes}m)</span>
+                </button>
+                <select
+                  aria-label="Interactive watch max minutes"
+                  disabled={isTestRunning}
+                  value={watchMinutes}
+                  onChange={(e) => setWatchMinutes(Number(e.target.value))}
+                  className="px-2 py-1.5 text-xs font-mono font-semibold bg-teal-700 hover:bg-teal-800 text-teal-50 border-l border-teal-500/50 focus:outline-none disabled:opacity-50 cursor-pointer"
+                  title="Max watch duration (1–10 minutes)"
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => (
+                    <option key={m} value={m}>
+                      {m}m
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {onRunScan && (
               <button
                 type="button"
                 disabled={isTestRunning}
-                onClick={() => onRunScan(selectedPageId)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50 transition-colors shadow-xs"
+                onClick={() => onRunScan(selectedPageId, effectiveMode)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-700 hover:bg-slate-800 text-white disabled:opacity-50 transition-colors shadow-xs"
               >
                 <Compass className="w-3.5 h-3.5" />
-                <span>Run New DOM Scan</span>
+                <span>Run {effectiveMode === 'auth' ? 'Auth' : 'Public'} DOM Scan</span>
               </button>
             )}
 
@@ -368,7 +772,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
               <button
                 type="button"
                 disabled={isTestRunning}
-                onClick={() => onRunElements(selectedPageId)}
+                onClick={() => onRunElements(selectedPageId, effectiveMode)}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50 transition-colors shadow-xs"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
@@ -378,7 +782,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
 
             <button
               type="button"
-              onClick={() => void fetchDiscoveryData(selectedPageId)}
+              onClick={() => void fetchDiscoveryData(selectedPageId, effectiveMode)}
               disabled={loading}
               className="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               title="Refresh discovery status"
@@ -388,38 +792,111 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
           </div>
         </div>
 
-        {/* Page Tabs */}
-        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
-          {pages.map((p) => {
-            const isSelected = p.id === selectedPageId;
-            return (
+        {/* Page Tabs & Mode Toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {pages.map((p) => {
+              const isSelected = p.id === selectedPageId;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPageId(p.id);
+                    onSelectProduct?.(p.id);
+                  }}
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs font-bold'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span>{p.name}</span>
+                  {p.hasDiscoveryReport ? (
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isSelected ? 'bg-emerald-400' : 'bg-emerald-500'
+                      }`}
+                      title="Discovery report available"
+                    />
+                  ) : (
+                    <span
+                      className="w-2 h-2 rounded-full bg-slate-400/50"
+                      title="No discovery report yet"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Discovery Viewer Mode Switcher & Compare */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              role="radiogroup"
+              aria-label="Discovery Mode Selector"
+              className="inline-flex rounded-lg p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+            >
               <button
-                key={p.id}
                 type="button"
-                onClick={() => setSelectedPageId(p.id)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all whitespace-nowrap ${
-                  isSelected
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                role="radio"
+                disabled={!supportsPublic}
+                aria-disabled={!supportsPublic}
+                aria-checked={effectiveMode === 'public'}
+                onClick={() => supportsPublic && setViewerMode('public')}
+                title={
+                  !supportsPublic
+                    ? `${selectedPageSummary?.name || selectedPageId} is authenticated-only (no public mode)`
+                    : 'View Public DOM discovery scan'
+                }
+                className={`px-2.5 py-1 text-xs font-mono rounded-md transition-all ${
+                  !supportsPublic
+                    ? 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-600 line-through decoration-slate-500/50'
+                    : effectiveMode === 'public'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                <span>{p.name}</span>
-                {p.hasDiscoveryReport ? (
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isSelected ? 'bg-emerald-400' : 'bg-emerald-500'
-                    }`}
-                    title="Discovery report available"
-                  />
-                ) : (
-                  <span
-                    className="w-2 h-2 rounded-full bg-slate-400/50"
-                    title="No discovery report yet"
-                  />
-                )}
+                Public scan
               </button>
-            );
-          })}
+              <button
+                type="button"
+                role="radio"
+                disabled={!supportsAuth}
+                aria-disabled={!supportsAuth}
+                aria-checked={effectiveMode === 'auth'}
+                onClick={() => supportsAuth && setViewerMode('auth')}
+                title={
+                  !supportsAuth
+                    ? `${selectedPageSummary?.name || selectedPageId} is public-only (no auth mode)`
+                    : 'View Authenticated DOM discovery scan'
+                }
+                className={`px-2.5 py-1 text-xs font-mono rounded-md transition-all ${
+                  !supportsAuth
+                    ? 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-600 line-through decoration-slate-500/50'
+                    : effectiveMode === 'auth'
+                    ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 font-bold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                Auth scan
+              </button>
+            </div>
+
+            {supportsPublic && supportsAuth && statusData?.hasOtherModeReport && (
+              <button
+                type="button"
+                onClick={() => setCompareMode((prev) => !prev)}
+                className={`px-2.5 py-1 text-xs font-mono rounded-lg border transition-all ${
+                  compareMode
+                    ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 font-semibold'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-slate-900'
+                }`}
+              >
+                {compareMode ? 'Comparing variants' : 'Compare Public vs Auth'}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Selected Page Stats Row */}
@@ -479,54 +956,311 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
       {/* Main Elements Table Container */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
         {/* Filter Toolbar */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/40">
-          <div className="flex items-center gap-2 flex-1 min-w-[240px]">
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search text, tag, role, or selector..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400"
-              />
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col gap-3 bg-slate-50/50 dark:bg-slate-950/40">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+              {/* Search Box */}
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search text, region, component, container path, or selector..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400"
+                />
+              </div>
+
+              {/* Region Multi-Select Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setRegionDropdownOpen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg border font-mono transition-colors ${
+                    selectedRegions.size > 0
+                      ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-200 font-semibold'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  <MapPin className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <span>
+                    {selectedRegions.size === 0
+                      ? 'All Regions'
+                      : `${selectedRegions.size} Region${selectedRegions.size > 1 ? 's' : ''}`}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                </button>
+
+                {regionDropdownOpen && (
+                  <div className="absolute left-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-30 p-2 space-y-1">
+                    <div className="flex items-center justify-between px-2 py-1 border-b border-slate-100 dark:border-slate-800 text-[10px] font-mono text-slate-500">
+                      <span>Filter by Page Region</span>
+                      {selectedRegions.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRegions(new Set())}
+                          className="text-teal-600 dark:text-teal-400 hover:underline"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-60 overflow-y-auto space-y-0.5 py-1">
+                      {availableRegions.map((regKey) => {
+                        const meta = REGION_META[regKey] || REGION_META.unknown;
+                        const checked = selectedRegions.has(regKey);
+                        return (
+                          <label
+                            key={regKey}
+                            className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer text-xs font-mono"
+                          >
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleRegionFilter(regKey)}
+                                className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600"
+                              />
+                              <span
+                                className={`text-[10px] px-1.5 py-0.5 rounded border ${meta.badgeClass}`}
+                              >
+                                {meta.label}
+                              </span>
+                            </div>
+                            <span className="text-[10px] text-slate-400">
+                              {regionCounts[regKey] || 0}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Component Type Filter */}
+              <select
+                value={filterComponentType}
+                onChange={(e) => setFilterComponentType(e.target.value)}
+                className="px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-700 dark:text-slate-300 font-mono focus:outline-none"
+                title="Filter by Component Type"
+              >
+                <option value="all">All Components</option>
+                {availableComponentTypes.map((comp) => (
+                  <option key={comp} value={comp}>
+                    {COMPONENT_LABELS[comp] || comp}
+                  </option>
+                ))}
+              </select>
+
+              {/* Frame Filter */}
+              <select
+                value={filterFrame}
+                onChange={(e) => setFilterFrame(e.target.value)}
+                className="px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-700 dark:text-slate-300 font-mono focus:outline-none"
+                title="Filter by Frame Context"
+              >
+                <option value="all">All Frames</option>
+                <option value="main">Main Document Only</option>
+                <option value="iframe">Iframes Only</option>
+              </select>
             </div>
 
-            {/* Classification Filter */}
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-700 dark:text-slate-300 font-mono focus:outline-none"
-            >
-              <option value="all">All Types</option>
-              <option value="dynamic">Dynamic Only (Modals/Overlays)</option>
-              <option value="overlay">Foreground Overlays</option>
-              <option value="iframe">Embedded Iframes</option>
-            </select>
+            {/* Checkboxes & Group by Region Toggle */}
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
+                <input
+                  type="checkbox"
+                  checked={filterTransientOnly}
+                  onChange={(e) => setFilterTransientOnly(e.target.checked)}
+                  className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600"
+                />
+                <span>Transient Only</span>
+              </label>
+
+              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
+                <input
+                  type="checkbox"
+                  checked={filterUnapprovedOnly}
+                  onChange={(e) => setFilterUnapprovedOnly(e.target.checked)}
+                  className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600"
+                />
+                <span>Unapproved Only</span>
+              </label>
+
+              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
+                <input
+                  type="checkbox"
+                  checked={filterUniqueOnly}
+                  onChange={(e) => setFilterUniqueOnly(e.target.checked)}
+                  className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600"
+                />
+                <span>Unique Only</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setGroupByRegion((prev) => !prev)}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs transition-colors ${
+                  groupByRegion
+                    ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+                title="Group discovered elements by page region"
+              >
+                <FolderTree className="w-3.5 h-3.5" />
+                <span>Group by region</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
-            <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
-              <input
-                type="checkbox"
-                checked={filterUnapprovedOnly}
-                onChange={(e) => setFilterUnapprovedOnly(e.target.checked)}
-                className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600"
-              />
-              <span>Unapproved Only</span>
-            </label>
-
-            <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
-              <input
-                type="checkbox"
-                checked={filterUniqueOnly}
-                onChange={(e) => setFilterUniqueOnly(e.target.checked)}
-                className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600"
-              />
-              <span>Unique Only</span>
-            </label>
-          </div>
+          {/* Quick Region Filter Pills */}
+          {availableRegions.length > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+              <span className="text-[10px] font-mono uppercase text-slate-400 mr-1">
+                Regions:
+              </span>
+              {availableRegions.map((regKey) => {
+                const meta = REGION_META[regKey] || REGION_META.unknown;
+                const active = selectedRegions.has(regKey);
+                return (
+                  <button
+                    key={regKey}
+                    type="button"
+                    onClick={() => toggleRegionFilter(regKey)}
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded-md border transition-all flex items-center gap-1 ${
+                      active
+                        ? `${meta.badgeClass} ring-1 ring-current font-bold`
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                    }`}
+                  >
+                    <span>{meta.label}</span>
+                    <span className="opacity-60">({regionCounts[regKey]})</span>
+                  </button>
+                );
+              })}
+              {selectedRegions.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRegions(new Set())}
+                  className="text-[10px] font-mono text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-1.5"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
         </div>
+
+        {/* Public vs Auth Variant Comparison Bar */}
+        {compareMode && statusData?.hasOtherModeReport && (
+          <div
+            data-testid="variant-comparison-bar"
+            className="px-4 py-2.5 bg-purple-50/90 dark:bg-purple-950/50 border-b border-purple-200 dark:border-purple-800/70 flex flex-wrap items-center justify-between gap-2 text-xs font-mono"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-purple-900 dark:text-purple-200">
+              <span className="font-bold uppercase text-[10px] tracking-wider px-1.5 py-0.5 rounded bg-purple-200/70 dark:bg-purple-900/80 text-purple-800 dark:text-purple-200">
+                Public vs Auth Diff
+              </span>
+              <span className="text-[11px]">
+                Both modes:{' '}
+                <strong>{statusData.otherModeSummary?.sharedCount ?? 0}</strong>
+              </span>
+              <span className="text-purple-400">·</span>
+              <span className="text-[11px]">
+                Only in {effectiveMode === 'auth' ? 'Auth' : 'Public'}:{' '}
+                <strong>{statusData.otherModeSummary?.onlyInActiveCount ?? 0}</strong>
+              </span>
+              <span className="text-purple-400">·</span>
+              <span className="text-[11px]">
+                Only in {effectiveMode === 'auth' ? 'Public' : 'Auth'}:{' '}
+                <strong>{statusData.otherModeSummary?.onlyInOtherCount ?? 0}</strong>
+                {typeof statusData.otherModeSummary?.totalElements === 'number' && (
+                  <span className="opacity-70 ml-1">
+                    ({statusData.otherModeSummary.totalElements} total)
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All (${allElements.length})` },
+                  {
+                    id: 'current_only',
+                    label: `Only in ${effectiveMode === 'auth' ? 'Auth' : 'Public'} (${
+                      statusData.otherModeSummary?.onlyInActiveCount ?? 0
+                    })`,
+                  },
+                  {
+                    id: 'both',
+                    label: `In both (${statusData.otherModeSummary?.sharedCount ?? 0})`,
+                  },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setFilterVariantOnly(opt.id)}
+                  className={`px-2 py-0.5 rounded border text-[10px] transition-colors ${
+                    filterVariantOnly === opt.id
+                      ? 'bg-purple-600 text-white border-purple-600 font-semibold'
+                      : 'bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800 hover:bg-purple-100/70 dark:hover:bg-purple-900/40'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Active List Number Summary Bar */}
+        {allElements.length > 0 && (
+          <div
+            data-testid="active-list-bar"
+            className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs font-mono transition-colors ${
+              hasActiveFiltersOrSelection
+                ? 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800/60'
+                : 'bg-slate-50/70 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                Active List:{' '}
+                <span
+                  data-testid="active-list-count"
+                  className="text-teal-700 dark:text-teal-300 font-bold"
+                >
+                  {filteredElements.length}
+                </span>{' '}
+                / {allElements.length}{' '}
+                {filteredElements.length === 1 ? 'element' : 'elements'}
+              </span>
+              {activeFilterCount > 0 && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800">
+                  {activeFilterCount} {activeFilterCount === 1 ? 'filter' : 'filters'} active
+                </span>
+              )}
+              {selectedSelectors.size > 0 && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
+                  {selectedSelectors.size} checked
+                </span>
+              )}
+            </div>
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="text-[10px] text-teal-700 dark:text-teal-300 hover:underline font-semibold"
+              >
+                Reset all filters
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Batch Approval Action Bar */}
         {selectedSelectors.size > 0 && (
@@ -609,173 +1343,365 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                       <CheckSquare className="w-3.5 h-3.5 mx-auto" />
                     </button>
                   </th>
+                  <th className="p-3 w-12 text-right" title="Active list index">
+                    #
+                  </th>
                   <th className="p-3">Accessible Text / Content</th>
                   <th className="p-3">Tag &amp; Role</th>
-                  <th className="p-3">Classification</th>
+                  <th className="p-3">Location</th>
                   <th className="p-3">Frame Context</th>
                   <th className="p-3">Candidate Selector Strategy</th>
                   <th className="p-3">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
-                {filteredElements.map((el) => {
-                  const activeSelector = customSelectors[el.id] || el.bestSelector;
-                  const isSelected = selectedSelectors.has(activeSelector);
-                  const selectedCand = el.candidateSelectors.find(
-                    (c) => c.selector === activeSelector
-                  );
-
+                {(groupByRegion
+                  ? groupedElements.map((group) => ({
+                      region: group.region,
+                      meta: group.meta,
+                      items: group.items,
+                    }))
+                  : [{ region: '__all__', meta: null, items: filteredElements }]
+                ).map((section) => {
+                  const isCollapsed =
+                    groupByRegion && collapsedRegions.has(section.region);
                   return (
-                    <tr
-                      key={el.id}
-                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
-                        el.isAlreadyMonitored ? 'opacity-80' : ''
-                      }`}
-                    >
-                      {/* Checkbox */}
-                      <td className="p-3 text-center">
-                        {el.isAlreadyMonitored ? (
-                          <span title="Already monitored in config/pages.json" className="inline-block">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500 mx-auto" />
-                          </span>
-                        ) : (
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleToggleSelect(activeSelector)}
-                            className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600 focus:ring-0 cursor-pointer"
-                          />
-                        )}
-                      </td>
+                    <React.Fragment key={section.region}>
+                      {groupByRegion && section.meta && (
+                        <tr className="bg-slate-100/80 dark:bg-slate-900/90 border-y border-slate-200 dark:border-slate-800">
+                          <td colSpan={8} className="px-3 py-2">
+                            <div className="flex items-center justify-between">
+                              <button
+                                type="button"
+                                onClick={() => toggleCollapseRegion(section.region)}
+                                className="flex items-center gap-2 text-xs font-mono font-bold text-slate-800 dark:text-slate-200"
+                              >
+                                {isCollapsed ? (
+                                  <ChevronRight className="w-4 h-4 text-slate-500" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4 text-slate-500" />
+                                )}
+                                <span
+                                  className={`text-[11px] px-2 py-0.5 rounded border ${section.meta.badgeClass}`}
+                                >
+                                  {section.meta.label}
+                                </span>
+                                <span className="text-[11px] text-slate-500 font-normal">
+                                  ({section.items.length}{' '}
+                                  {section.items.length === 1 ? 'element' : 'elements'})
+                                </span>
+                              </button>
 
-                      {/* Text / Name */}
-                      <td className="p-3 max-w-xs font-sans">
-                        <div
-                          className="font-medium text-slate-900 dark:text-slate-100 truncate"
-                          title={el.text}
-                        >
-                          {el.text || (
-                            <span className="text-slate-400 italic font-mono text-[11px]">
-                              (no text content)
-                            </span>
-                          )}
-                        </div>
-                        {el.isForegroundOverlay && (
-                          <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-1 py-0.2 rounded border border-purple-200 dark:border-purple-800">
-                            Foreground Overlay
-                          </span>
-                        )}
-                      </td>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectAllFiltered(section.items)}
+                                className="text-[10px] font-mono text-teal-600 dark:text-teal-400 hover:underline"
+                              >
+                                Select region unapproved
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
 
-                      {/* Tag & Role */}
-                      <td className="p-3 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
-                        <span className="text-teal-600 dark:text-teal-400 font-bold">
-                          &lt;{el.tagName}&gt;
-                        </span>
-                        {el.role && (
-                          <span className="text-slate-500 ml-1">
-                            role=&quot;{el.role}&quot;
-                          </span>
-                        )}
-                      </td>
+                      {!isCollapsed &&
+                        section.items.map((el) => {
+                          const activeSelector =
+                            customSelectors[el.id] || el.bestSelector;
+                          const isSelected = selectedSelectors.has(activeSelector);
+                          const selectedCand = el.candidateSelectors.find(
+                            (c) => c.selector === activeSelector
+                          );
+                          const regionKey = el.region || 'main-content';
+                          const regionMeta =
+                            REGION_META[regionKey] || REGION_META.unknown;
+                          const compLabel =
+                            COMPONENT_LABELS[el.componentType || 'other'] || 'Element';
+                          const isMainFrame =
+                            !el.frameContext ||
+                            el.frameContext === 'main' ||
+                            el.framePath === 'Main Document';
+                          const displayTitle = el.title || el.text;
+                          const displayDesc =
+                            el.description && el.description !== displayTitle
+                              ? el.description
+                              : null;
 
-                      {/* Dynamic Classification */}
-                      <td className="p-3">
-                        <span
-                          className={`inline-block text-[10px] px-2 py-0.5 rounded font-mono border ${
-                            el.dynamicClassification === 'modal' ||
-                            el.dynamicClassification === 'dialog'
-                              ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-                              : el.dynamicClassification === 'dropdown'
-                              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-                              : el.dynamicClassification === 'tooltip'
-                              ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                          }`}
-                        >
-                          {el.dynamicClassification || 'standard'}
-                        </span>
-                      </td>
-
-                      {/* Frame Context */}
-                      <td
-                        className="p-3 text-[11px] text-slate-500 truncate max-w-[120px]"
-                        title={el.framePath}
-                      >
-                        {el.framePath === 'Main Document' ? (
-                          <span className="text-slate-400">Main</span>
-                        ) : (
-                          <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold">
-                            <Layers className="w-3 h-3" /> iframe
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Candidate Selectors */}
-                      <td className="p-3">
-                        <div className="flex flex-col gap-1 max-w-md">
-                          {el.candidateSelectors.length > 1 ? (
-                            <select
-                              value={activeSelector}
-                              onChange={(e) => {
-                                const newSel = e.target.value;
-                                setCustomSelectors((prev) => ({
-                                  ...prev,
-                                  [el.id]: newSel,
-                                }));
-                                if (isSelected) {
-                                  const next = new Set(selectedSelectors);
-                                  next.delete(activeSelector);
-                                  next.add(newSel);
-                                  setSelectedSelectors(next);
-                                }
-                              }}
-                              className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 max-w-sm truncate"
+                          return (
+                            <tr
+                              key={el.id}
+                              className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
+                                el.isAlreadyMonitored ? 'opacity-80' : ''
+                              }`}
                             >
-                              {el.candidateSelectors.map((c, idx) => (
-                                <option key={idx} value={c.selector}>
-                                  [{c.strategy}] {c.selector}{' '}
-                                  {c.isUnique ? '(unique)' : ''}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <code className="text-[11px] font-mono text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 max-w-xs truncate inline-block">
-                              {activeSelector}
-                            </code>
-                          )}
+                              {/* Checkbox */}
+                              <td className="p-3 text-center">
+                                {el.isAlreadyMonitored ? (
+                                  <span
+                                    title="Already monitored in config/pages.json"
+                                    className="inline-block"
+                                  >
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-500 mx-auto" />
+                                  </span>
+                                ) : (
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => handleToggleSelect(activeSelector)}
+                                    className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-teal-600 focus:ring-0 cursor-pointer"
+                                  />
+                                )}
+                              </td>
 
-                          <div className="flex items-center gap-2 text-[10px]">
-                            <span className="text-slate-400">
-                              Strategy: {selectedCand?.strategy || 'default'}
-                            </span>
-                            {selectedCand?.isUnique ? (
-                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                                ✓ Unique
-                              </span>
-                            ) : (
-                              <span className="text-amber-600 dark:text-amber-400">
-                                ⚠ Multi-match
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </td>
+                              {/* Active List Index */}
+                              <td className="p-3 text-right text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                                {filteredIndexMap.get(el.id) ?? '-'}
+                              </td>
 
-                      {/* Status */}
-                      <td className="p-3">
-                        {el.isAlreadyMonitored ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Monitored</span>
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
-                            Candidate
-                          </span>
-                        )}
-                      </td>
-                    </tr>
+                              {/* Accessible Text / Content */}
+                              <td className="p-3 max-w-xs font-sans">
+                                <div
+                                  className="font-medium text-slate-900 dark:text-slate-100 truncate"
+                                  title={
+                                    el.text
+                                      ? `Full accessible name: "${el.text}"`
+                                      : undefined
+                                  }
+                                >
+                                  {displayTitle || (
+                                    <span className="text-slate-400 italic font-mono text-[11px]">
+                                      (no text content)
+                                    </span>
+                                  )}
+                                </div>
+                                {displayDesc && (
+                                  <div
+                                    className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5"
+                                    title={el.text}
+                                  >
+                                    {displayDesc}
+                                  </div>
+                                )}
+                                <div className="flex flex-wrap items-center gap-1 mt-1">
+                                  {el.transient && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 text-[10px] font-mono text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.2 rounded border border-amber-200 dark:border-amber-800"
+                                      title={`Transient element (${el.appearsAfter || 'after mutation'})`}
+                                    >
+                                      <Clock className="w-2.5 h-2.5" />
+                                      <span>
+                                        {el.appearsAfter &&
+                                        el.appearsAfter !== 'on load'
+                                          ? el.appearsAfter
+                                          : 'Transient'}
+                                      </span>
+                                    </span>
+                                  )}
+                                  {el.isOverlay && (
+                                    <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-1.5 py-0.2 rounded border border-purple-200 dark:border-purple-800">
+                                      Overlay
+                                    </span>
+                                  )}
+                                  {el.isDuplicateAcrossRegions && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 text-[10px] font-mono text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-1.5 py-0.2 rounded border border-rose-200 dark:border-rose-800"
+                                      title="Same accessible name appears in multiple page regions — use region-scoped selector"
+                                    >
+                                      <Copy className="w-2.5 h-2.5" />
+                                      <span>Duplicate across regions</span>
+                                    </span>
+                                  )}
+                                  {compareMode && statusData?.hasOtherModeReport && (
+                                    <span
+                                      data-testid="variant-badge"
+                                      className={`inline-flex items-center text-[10px] font-mono px-1.5 py-0.2 rounded border ${
+                                        el.existsInOtherMode
+                                          ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800'
+                                          : effectiveMode === 'auth'
+                                          ? 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800'
+                                          : 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800'
+                                      }`}
+                                      title={
+                                        el.existsInOtherMode
+                                          ? 'Detected in both Public and Auth scans'
+                                          : effectiveMode === 'auth'
+                                          ? 'Detected only in Auth scan'
+                                          : 'Detected only in Public scan'
+                                      }
+                                    >
+                                      {el.existsInOtherMode
+                                        ? 'Both modes'
+                                        : effectiveMode === 'auth'
+                                        ? 'Auth only'
+                                        : 'Public only'}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* Tag & Role + Component Type Label */}
+                              <td className="p-3 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
+                                <div className="font-sans font-semibold text-xs text-slate-800 dark:text-slate-200">
+                                  {compLabel} · {regionMeta.shortLabel}
+                                </div>
+                                <div className="mt-0.5 text-[10px]">
+                                  <span className="text-teal-600 dark:text-teal-400 font-bold">
+                                    &lt;{el.tagName}&gt;
+                                  </span>
+                                  {el.role && (
+                                    <span className="text-slate-500 ml-1">
+                                      role=&quot;{el.role}&quot;
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* Location (Region Badge + Container Path + Sticky/Confidence) */}
+                              <td className="p-3 max-w-[240px]">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span
+                                    className={`inline-block text-[10px] px-2 py-0.5 rounded font-mono font-semibold border ${regionMeta.badgeClass}`}
+                                    title={
+                                      el.unknownReason ||
+                                      `Detected via ${el.regionConfidence || 'landmark'}`
+                                    }
+                                  >
+                                    {regionMeta.label}
+                                  </span>
+                                  {el.isFixedOrSticky && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                                      title="Fixed or sticky positioned ancestor"
+                                    >
+                                      <Pin className="w-2.5 h-2.5 text-rose-500" />
+                                      <span>Sticky</span>
+                                    </span>
+                                  )}
+                                  {el.regionConfidence === 'heuristic' && (
+                                    <span
+                                      className="text-[9px] px-1 py-0.2 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                                      title="Region inferred by geometry fallback (no semantic landmark ancestor)"
+                                    >
+                                      heuristic
+                                    </span>
+                                  )}
+                                </div>
+                                {el.containerPath && (
+                                  <div
+                                    className="text-[10px] text-slate-400 dark:text-slate-500 font-mono truncate mt-1"
+                                    title={`Ancestor path: ${el.containerPath}${
+                                      el.position
+                                        ? ` | Pos: (${el.position.x}, ${el.position.y}) ${el.position.width}×${el.position.height}px [${el.position.pageZone}]`
+                                        : ''
+                                    }`}
+                                  >
+                                    {el.containerPath}
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Frame Context */}
+                              <td
+                                className="p-3 text-[11px] text-slate-500 truncate max-w-[140px]"
+                                title={
+                                  isMainFrame
+                                    ? 'Main top-level document'
+                                    : `Iframe: ${el.frameContext || el.framePath}`
+                                }
+                              >
+                                {isMainFrame ? (
+                                  <span className="text-slate-400">Main</span>
+                                ) : (
+                                  <div className="flex flex-col">
+                                    <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold">
+                                      <Layers className="w-3 h-3 shrink-0" />
+                                      <span>iframe</span>
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 truncate">
+                                      {el.frameContext || el.framePath}
+                                    </span>
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Candidate Selectors */}
+                              <td className="p-3">
+                                <div className="flex flex-col gap-1 max-w-md">
+                                  {el.candidateSelectors.length > 1 ? (
+                                    <select
+                                      value={activeSelector}
+                                      onChange={(e) => {
+                                        const newSel = e.target.value;
+                                        setCustomSelectors((prev) => ({
+                                          ...prev,
+                                          [el.id]: newSel,
+                                        }));
+                                        if (isSelected) {
+                                          const next = new Set(selectedSelectors);
+                                          next.delete(activeSelector);
+                                          next.add(newSel);
+                                          setSelectedSelectors(next);
+                                        }
+                                      }}
+                                      className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 max-w-sm truncate"
+                                    >
+                                      {el.candidateSelectors.map((c, idx) => (
+                                        <option key={idx} value={c.selector}>
+                                          [{c.strategy}]{' '}
+                                          {c.playwrightExpression || c.selector}{' '}
+                                          {c.isUnique ? '(unique)' : ''}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  ) : (
+                                    <code className="text-[11px] font-mono text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 max-w-xs truncate inline-block">
+                                      {selectedCand?.playwrightExpression ||
+                                        activeSelector}
+                                    </code>
+                                  )}
+
+                                  <div className="flex items-center gap-2 text-[10px]">
+                                    <span className="text-slate-400">
+                                      Strategy: {selectedCand?.strategy || 'default'}
+                                    </span>
+                                    {selectedCand?.isUnique ? (
+                                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                        ✓ Unique
+                                      </span>
+                                    ) : (
+                                      <span className="text-amber-600 dark:text-amber-400">
+                                        ⚠ Multi-match
+                                      </span>
+                                    )}
+                                    {selectedCand?.playwrightExpression && (
+                                      <span
+                                        className="text-slate-400 truncate max-w-[180px]"
+                                        title={selectedCand.playwrightExpression}
+                                      >
+                                        {selectedCand.playwrightExpression}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Status */}
+                              <td className="p-3">
+                                {el.isAlreadyMonitored ? (
+                                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>Monitored</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+                                    Candidate
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </React.Fragment>
                   );
                 })}
               </tbody>

@@ -76,6 +76,24 @@ export interface ElementBaseline {
 
   /** Optional iframe selector to scope element search within (via frameLocator) */
   frame?: string;
+
+  /** Detected page region where the element resides (e.g. "top-bar", "primary-nav", "footer", "modal") */
+  region?: string;
+
+  /** Detected semantic component type (e.g. "button", "nav-link", "input", "card-link") */
+  componentType?: string;
+
+  /** Optional nearest stable ancestor selector used to scope the locator */
+  containerSelector?: string;
+
+  /** Frame context identifier: "main" or iframe name/URL */
+  frameContext?: string;
+
+  /** True if the element is transient (appears after mutation or inside a modal/overlay) */
+  transient?: boolean;
+
+  /** Optional selector of the trigger element that opens a transient modal/dropdown before checking */
+  triggeredBy?: string;
 }
 
 export interface InteractionConfig {
@@ -86,6 +104,35 @@ export interface InteractionConfig {
   waitMs?: number;
 }
 
+/** The two ways a page can be visited: anonymous or logged in. */
+export type Mode = 'public' | 'auth';
+
+/** Everything that differs between the public and the authenticated version of a page. */
+export interface PageVariantConfig {
+  url: string;
+  /** Only meaningful for the "auth" variant (defaults to .auth/vest.json). */
+  storageState?: string;
+  elements: ElementBaseline[];
+  /** Path of the generated baseline spec for this variant (optional). */
+  baselineSpecs?: string;
+  /** false = variant exists but has no approved baseline yet; runners skip it. Default true. */
+  enabled?: boolean;
+  watchedContainer?: string;
+  interactions?: InteractionConfig[];
+}
+
+/** Shape stored in config/pages.json (schema v2): one entry per page, one variant per mode. */
+export interface PageDefinition {
+  id: string;
+  name: string;
+  description?: string;
+  variants: Partial<Record<Mode, PageVariantConfig>>;
+}
+
+/**
+ * Flat, single-mode view of a page. This is what runners and specs consume:
+ * a PageDefinition resolved for exactly one mode.
+ */
 export interface PageConfig {
   id: string;
   name: string;
@@ -96,6 +143,12 @@ export interface PageConfig {
   elements: ElementBaseline[];
   watchedContainer?: string;
   interactions?: InteractionConfig[];
+  /** Mode this flat view was resolved for. */
+  mode?: Mode;
+  /** Modes the page supports (derived from which variants exist). */
+  supportedModes?: Mode[];
+  baselineSpecs?: string;
+  enabled?: boolean;
 }
 
 export interface SettingsConfig {

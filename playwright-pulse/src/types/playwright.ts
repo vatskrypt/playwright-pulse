@@ -106,6 +106,8 @@ export interface PlaywrightErrorItem {
   wcagTags?: string[];
   selectors?: string[];
   a11yImpact?: string;
+  screenshotUrl?: string;
+  targetSelector?: string;
 }
 
 export interface TestSuiteSummary {
@@ -162,6 +164,9 @@ export interface ProductItem {
   historicalRuns: HistoricalRun[];
   playwrightSpecs: PlaywrightSpecCode[];
   requiresAuth?: boolean;
+  mode?: 'public' | 'auth';
+  supportedModes?: Array<'public' | 'auth'>;
+  isAvailableInActiveMode?: boolean;
   selectedBrowser?: MonitorBrowser;
   monitorPage?: MonitorPageReport;
   monitorReport?: MonitorBrowserPageReport;

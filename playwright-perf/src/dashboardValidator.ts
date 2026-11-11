@@ -153,8 +153,10 @@ export interface DashboardAccessibility {
 }
 
 export interface DashboardElements {
-  status: 'passed' | 'failed' | 'skipped' | 'not_measured';
+  status: 'passed' | 'failed' | 'skipped' | 'not_measured' | 'auth_expired';
   missing: string[];
+  missingDetails?: { name: string; selector?: string }[];
+  screenshotRelPath?: string;
   optionalMissing?: string[];
   skippedReason?: string;
   reason?: string;
@@ -185,6 +187,13 @@ export interface DashboardBrowserPageEntry {
   elements: DashboardElements;
 }
 
+export interface DashboardPageVariantEntry {
+  mode: 'public' | 'auth';
+  requiresAuth: boolean;
+  url: string;
+  browsers: Record<BrowserProject, DashboardBrowserPageEntry>;
+}
+
 export interface DashboardPageFile {
   schemaVersion: number;
   generatedAt: string;
@@ -193,12 +202,14 @@ export interface DashboardPageFile {
   url: string;
   requiresAuth: boolean;
   browsers: Record<BrowserProject, DashboardBrowserPageEntry>;
+  variants?: Partial<Record<'public' | 'auth', DashboardPageVariantEntry>>;
 }
 
 export interface DashboardHistoryPoint {
   batchId: string;
   timestamp: string;
   browser: BrowserProject;
+  mode?: 'public' | 'auth';
   runCount: number;
   metrics: {
     lcp: number | null;
@@ -232,6 +243,7 @@ export interface DashboardIndexFile {
     name: string;
     url: string;
     requiresAuth: boolean;
+    supportedModes?: ('public' | 'auth')[];
   }[];
   browsers: BrowserProject[];
   runsPerPage: number;
@@ -269,7 +281,7 @@ export class DashboardContractValidationError extends Error {
 // ============================================================================
 
 const VALID_METRIC_STATUSES: MetricStatus[] = ['measured', 'unavailable', 'not_measured'];
-const VALID_ELEMENTS_STATUSES = ['passed', 'failed', 'skipped', 'not_measured'];
+const VALID_ELEMENTS_STATUSES = ['passed', 'failed', 'skipped', 'not_measured', 'auth_expired'];
 const VALID_A11Y_IMPACTS: A11yImpact[] = ['critical', 'serious', 'moderate', 'minor'];
 const VALID_RUNTIME_ERROR_TYPES = ['pageerror', 'console', 'requestfailed'];
 
@@ -975,6 +987,44 @@ export function validateDashboardPageFile(
       `Missing required browser entry for "${browserKey}"`
     );
     validateDashboardBrowserPageEntry(pageFile.browsers[browserKey], filePath, `browsers.${browserKey}`);
+  }
+
+  if (pageFile.variants !== undefined) {
+    assert(isPlainObject(pageFile.variants), filePath, 'variants', 'variants must be an object', pageFile.variants);
+    for (const modeKey of ['public', 'auth'] as const) {
+      const variantEntry = pageFile.variants[modeKey];
+      if (!variantEntry) continue;
+      const vp = `variants.${modeKey}`;
+      assert(isPlainObject(variantEntry), filePath, vp, `${vp} must be an object`, variantEntry);
+      assertRedactedUrl(variantEntry.url, filePath, `${vp}.url`);
+      assert(
+        typeof variantEntry.requiresAuth === 'boolean',
+        filePath,
+        `${vp}.requiresAuth`,
+        `${vp}.requiresAuth must be a boolean`,
+        variantEntry.requiresAuth
+      );
+      assert(
+        isPlainObject(variantEntry.browsers),
+        filePath,
+        `${vp}.browsers`,
+        `${vp}.browsers must be an object`,
+        variantEntry.browsers
+      );
+      for (const browserKey of VALID_BROWSERS) {
+        assert(
+          browserKey in variantEntry.browsers,
+          filePath,
+          `${vp}.browsers.${browserKey}`,
+          `Missing required browser entry for "${browserKey}" in ${vp}`
+        );
+        validateDashboardBrowserPageEntry(
+          variantEntry.browsers[browserKey],
+          filePath,
+          `${vp}.browsers.${browserKey}`
+        );
+      }
+    }
   }
 }
 

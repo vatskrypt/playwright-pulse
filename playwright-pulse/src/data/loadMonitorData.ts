@@ -170,45 +170,83 @@ function normalizeHistoryReport(
   };
 }
 
-function rewritePageReportAssetUrlsForSupabase(
-  pageReport: MonitorPageReport
-): MonitorPageReport {
-  if (!pageReport.browsers || typeof pageReport.browsers !== 'object') {
-    return pageReport;
+function rewriteBrowsersMapScreenshots(
+  browsers: MonitorPageReport['browsers']
+): MonitorPageReport['browsers'] {
+  if (!browsers || typeof browsers !== 'object') {
+    return browsers;
   }
 
   const clonedBrowsers: Record<string, any> = {};
-  for (const [browserKey, browserReport] of Object.entries(pageReport.browsers)) {
+  for (const [browserKey, browserReport] of Object.entries(browsers)) {
     if (!browserReport) continue;
-    const relPath =
+    let updatedReport = { ...browserReport };
+
+    // Rewrite LCP attribution screenshot
+    const lcpRelPath =
       browserReport.vitals?.lcp?.lcpAttribution?.screenshotRelPath;
     if (
-      typeof relPath === 'string' &&
-      relPath.length > 0 &&
-      !/^https?:\/\//i.test(relPath)
+      typeof lcpRelPath === 'string' &&
+      lcpRelPath.length > 0 &&
+      !/^https?:\/\//i.test(lcpRelPath)
     ) {
-      clonedBrowsers[browserKey] = {
-        ...browserReport,
+      updatedReport = {
+        ...updatedReport,
         vitals: {
-          ...browserReport.vitals,
+          ...updatedReport.vitals,
           lcp: {
-            ...browserReport.vitals.lcp,
+            ...updatedReport.vitals.lcp,
             lcpAttribution: {
-              ...browserReport.vitals.lcp.lcpAttribution,
-              screenshotRelPath: getSupabaseStorageUrl(relPath),
+              ...updatedReport.vitals.lcp?.lcpAttribution,
+              screenshotRelPath: getSupabaseStorageUrl(lcpRelPath),
             },
           },
         },
       };
-    } else {
-      clonedBrowsers[browserKey] = browserReport;
     }
+
+    // Rewrite Element baseline failure screenshot
+    const elRelPath = browserReport.elements?.screenshotRelPath;
+    if (
+      typeof elRelPath === 'string' &&
+      elRelPath.length > 0 &&
+      !/^https?:\/\//i.test(elRelPath)
+    ) {
+      updatedReport = {
+        ...updatedReport,
+        elements: {
+          ...updatedReport.elements,
+          screenshotRelPath: getSupabaseStorageUrl(elRelPath),
+        },
+      };
+    }
+
+    clonedBrowsers[browserKey] = updatedReport;
+  }
+  return clonedBrowsers as MonitorPageReport['browsers'];
+}
+
+function rewritePageReportAssetUrlsForSupabase(
+  pageReport: MonitorPageReport
+): MonitorPageReport {
+  const updated: MonitorPageReport = {
+    ...pageReport,
+    browsers: rewriteBrowsersMapScreenshots(pageReport.browsers),
+  };
+
+  if (pageReport.variants && typeof pageReport.variants === 'object') {
+    const clonedVariants: Record<string, any> = {};
+    for (const [modeKey, variantEntry] of Object.entries(pageReport.variants)) {
+      if (!variantEntry) continue;
+      clonedVariants[modeKey] = {
+        ...variantEntry,
+        browsers: rewriteBrowsersMapScreenshots(variantEntry.browsers),
+      };
+    }
+    updated.variants = clonedVariants as MonitorPageReport['variants'];
   }
 
-  return {
-    ...pageReport,
-    browsers: clonedBrowsers as MonitorPageReport['browsers'],
-  };
+  return updated;
 }
 
 async function loadMonitorDataFromSupabase(): Promise<MonitorDataset | null> {

@@ -101,36 +101,42 @@ async function main() {
     },
   });
 
-  // 1. Upload LCP viewport screenshots from assets/ to Supabase Storage
-  const assetsDir = path.join(sourceDir, 'assets');
+  // 1. Upload LCP viewport screenshots and element failure screenshots to Supabase Storage
+  const assetDirs = [
+    { dir: path.join(sourceDir, 'assets'), prefix: 'assets' },
+    { dir: path.join(sourceDir, 'element-failures'), prefix: 'element-failures' },
+    { dir: path.join(sourceDir, 'lcp-paint'), prefix: 'lcp-paint' },
+  ];
   let uploadedAssetsCount = 0;
 
-  if (fs.existsSync(assetsDir)) {
-    const assetFiles = fs
-      .readdirSync(assetsDir)
-      .filter((f) => /\.(png|jpg|jpeg|webp)$/i.test(f));
+  for (const { dir: targetDir, prefix } of assetDirs) {
+    if (fs.existsSync(targetDir)) {
+      const files = fs
+        .readdirSync(targetDir)
+        .filter((f) => /\.(png|jpg|jpeg|webp)$/i.test(f));
 
-    for (const fileName of assetFiles) {
-      const localFilePath = path.join(assetsDir, fileName);
-      const storagePath = `assets/${fileName}`;
-      const fileBuffer = fs.readFileSync(localFilePath);
-      const contentType = fileName.toLowerCase().endsWith('.png')
-        ? 'image/png'
-        : 'image/jpeg';
+      for (const fileName of files) {
+        const localFilePath = path.join(targetDir, fileName);
+        const storagePath = `${prefix}/${fileName}`;
+        const fileBuffer = fs.readFileSync(localFilePath);
+        const contentType = fileName.toLowerCase().endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
 
-      const { error: uploadErr } = await supabase.storage
-        .from(MONITOR_ASSETS_BUCKET)
-        .upload(storagePath, fileBuffer, {
-          contentType,
-          upsert: true,
-        });
+        const { error: uploadErr } = await supabase.storage
+          .from(MONITOR_ASSETS_BUCKET)
+          .upload(storagePath, fileBuffer, {
+            contentType,
+            upsert: true,
+          });
 
-      if (uploadErr) {
-        console.warn(
-          `[uploadToSupabase] Warning: failed to upload ${storagePath}: ${uploadErr.message}`
-        );
-      } else {
-        uploadedAssetsCount++;
+        if (uploadErr) {
+          console.warn(
+            `[uploadToSupabase] Warning: failed to upload ${storagePath}: ${uploadErr.message}`
+          );
+        } else {
+          uploadedAssetsCount++;
+        }
       }
     }
   }

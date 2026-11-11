@@ -200,11 +200,16 @@ export type MonitorElementStatus =
   | 'failed'
   | 'skipped'
   | 'not_measured'
-  | 'unavailable';
+  | 'unavailable'
+  | 'auth_expired';
+
+export type Mode = 'public' | 'auth';
 
 export interface MonitorElements {
   status: MonitorElementStatus;
   missing: string[];
+  missingDetails?: { name: string; selector?: string }[];
+  screenshotRelPath?: string;
   skippedReason?: string;
   reason?: string;
   total?: number;
@@ -247,6 +252,13 @@ export interface MonitorBrowserPageReport {
   elements: MonitorElements;
 }
 
+export interface MonitorPageVariantEntry {
+  mode: Mode;
+  requiresAuth: boolean;
+  url: string;
+  browsers: Partial<Record<MonitorBrowser, MonitorBrowserPageReport>>;
+}
+
 export interface MonitorPageReport {
   schemaVersion: number;
   generatedAt: string;
@@ -255,6 +267,7 @@ export interface MonitorPageReport {
   url: string;
   requiresAuth: boolean;
   browsers: Partial<Record<MonitorBrowser, MonitorBrowserPageReport>>;
+  variants?: Partial<Record<Mode, MonitorPageVariantEntry>>;
 }
 
 export interface MonitorHistoryMetrics {
@@ -274,6 +287,7 @@ export interface MonitorHistoryPoint {
   batchId: string;
   timestamp: string;
   browser: MonitorBrowser;
+  mode?: Mode;
   runCount?: number;
   metrics: MonitorHistoryMetrics;
 }
@@ -292,6 +306,7 @@ export interface MonitorIndexPageEntry {
   name: string;
   url: string;
   requiresAuth: boolean;
+  supportedModes?: Mode[];
 }
 
 export interface MonitorIndex {

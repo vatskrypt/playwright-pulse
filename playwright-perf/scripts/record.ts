@@ -222,9 +222,13 @@ function normalizeLocatorToSelector(rawTarget: string): string {
 function applyInteractionsToConfig(pageId: string, newInteractions: InteractionConfig[]): string {
   const pagesPath = path.resolve(process.cwd(), 'config/pages.json');
   const raw = fs.readFileSync(pagesPath, 'utf-8');
-  const pages: PageConfig[] = JSON.parse(raw);
+  const pages: any[] = JSON.parse(raw);
 
-  const targetPage = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+  const pageEntry = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+  // Interactions belong to one variant (the primary mode: public if present, else auth).
+  const targetPage = pageEntry?.variants
+    ? pageEntry.variants[pageEntry.variants.public ? 'public' : 'auth']
+    : pageEntry;
   if (!targetPage) {
     throw new Error(`Page "${pageId}" not found in config/pages.json`);
   }

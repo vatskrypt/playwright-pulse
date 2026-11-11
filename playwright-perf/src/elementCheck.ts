@@ -17,10 +17,14 @@
  *    Extra elements found in watchedContainer are added as test annotations without failing.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import type { PageConfig, ElementBaseline } from './types.ts';
 import { getSettings, getActivePages, checkAuthStatePreflight } from './config.ts';
 import { DASHBOARD_SCHEMA_VERSION, saveElementCheckResult } from './results.ts';
+import { resolveResultMode, resultsDir } from './modeStorage.ts';
+import { verifyPageMode } from './authVerify.ts';
 
 export interface ElementCheckOptions {
   page: Page;
@@ -36,6 +40,82 @@ interface SingleElementOutcome {
 }
 
 /**
+ * Resolves a Playwright Locator from an ElementBaseline, supporting:
+ * - Standard Playwright/CSS selectors (including `>>` and `role=...`)
+ * - Code-style expressions like `page.locator('header').getByRole('link', { name: 'About Us' })`
+ * - `containerSelector` scoping when the selector itself is not already scoped
+ * - `frame` / `frameContext` iframe scoping
+ */
+export function resolveElementLocator(page: Page, element: ElementBaseline) {
+  const rawSelector = element.selector.trim();
+  const root = element.frame ? page.frameLocator(element.frame) : page;
+
+  // Support Playwright code-style expressions (including optional .nth(N)) natively
+  if (rawSelector.startsWith('page.')) {
+    let expr = rawSelector.slice('page.'.length);
+    let nthIndex: number | null = null;
+    const trailingNth = expr.match(/\.nth\((\d+)\)$/);
+    if (trailingNth) {
+      nthIndex = Number(trailingNth[1]);
+      expr = expr.slice(0, -trailingNth[0].length);
+    }
+
+    let scoped: ReturnType<typeof root.locator> | null = null;
+    const locMatch = expr.match(/^locator\(['"](.+?)['"]\)\.?(.*)$/);
+    if (locMatch) {
+      scoped = root.locator(locMatch[1]);
+      expr = locMatch[2];
+    } else {
+      const dialogMatch = expr.match(/^getByRole\(['"]dialog['"]\)\.?(.*)$/);
+      if (dialogMatch) {
+        scoped = root.getByRole('dialog');
+        expr = dialogMatch[1];
+      }
+    }
+
+    const base = scoped || root;
+    let resolvedLoc: ReturnType<typeof root.locator> | null = null;
+
+    const roleNameMatch = expr.match(
+      /^getByRole\(['"]([^'"]+)['"](?:,\s*\{\s*name:\s*['"](.+?)['"]\s*\})?\)$/
+    );
+    if (roleNameMatch) {
+      const r = roleNameMatch[1] as Parameters<typeof base.getByRole>[0];
+      const n = roleNameMatch[2];
+      resolvedLoc = n ? base.getByRole(r, { name: n }) : base.getByRole(r);
+    } else {
+      const labelMatch = expr.match(/^getByLabel\(['"](.+?)['"]\)$/);
+      const placeholderMatch = expr.match(/^getByPlaceholder\(['"](.+?)['"]\)$/);
+      const textMatch = expr.match(/^getByText\(['"](.+?)['"]\)$/);
+      if (labelMatch) {
+        resolvedLoc = base.getByLabel(labelMatch[1]);
+      } else if (placeholderMatch) {
+        resolvedLoc = base.getByPlaceholder(placeholderMatch[1]);
+      } else if (textMatch) {
+        resolvedLoc = base.getByText(textMatch[1]);
+      }
+    }
+
+    if (resolvedLoc) {
+      return nthIndex !== null ? resolvedLoc.nth(nthIndex) : resolvedLoc;
+    }
+    if (scoped && !expr) {
+      return nthIndex !== null ? scoped.nth(nthIndex) : scoped;
+    }
+  }
+
+  if (
+    element.containerSelector &&
+    !rawSelector.includes('>>') &&
+    !rawSelector.startsWith(element.containerSelector)
+  ) {
+    return root.locator(element.containerSelector).locator(rawSelector);
+  }
+
+  return root.locator(rawSelector);
+}
+
+/**
  * Checks an individual element baseline.
  */
 async function checkSingleElement(
@@ -48,10 +128,26 @@ async function checkSingleElement(
   const checkMode = element.check || 'visible';
   const isMultiple = element.multiple === true;
 
-  // Resolve locator: frame-scoped if frame selector is provided, else page-scoped
-  const locator = element.frame
-    ? page.frameLocator(element.frame).locator(element.selector)
-    : page.locator(element.selector);
+  // If element is transient and has a configured trigger selector, try opening it if not yet visible
+  if (element.triggeredBy) {
+    try {
+      const initialLoc = resolveElementLocator(page, element);
+      const alreadyVisible = await initialLoc.first().isVisible().catch(() => false);
+      if (!alreadyVisible) {
+        const triggerLoc = element.frame
+          ? page.frameLocator(element.frame).locator(element.triggeredBy)
+          : page.locator(element.triggeredBy);
+        if ((await triggerLoc.count()) > 0) {
+          await triggerLoc.first().click({ timeout: 3000 }).catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore trigger failure and let the assertion report accurately
+    }
+  }
+
+  // Resolve locator: frame-scoped and/or container-scoped
+  const locator = resolveElementLocator(page, element);
 
   if (element.optional) {
     // Optional element: check presence/visibility without failing if absent
@@ -268,6 +364,7 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
       {
         schemaVersion: DASHBOARD_SCHEMA_VERSION,
         page: pageConfig.id,
+        mode: pageConfig.mode,
         browser: browserProject,
         browserVersion,
         status: 'failed',
@@ -278,6 +375,38 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
       timestamp
     );
     throw err;
+  }
+
+  // 4b. Post-load mode verification:
+  // If in auth mode, verify session is active. If expired, record 'auth_expired' and fail/skip clearly.
+  const activeMode = pageConfig.mode || (pageConfig.requiresAuth ? 'auth' : 'public');
+  const modeVerif = await verifyPageMode(page, page.context(), activeMode);
+  if (!modeVerif.verified) {
+    const expiredReason = modeVerif.reason || `Session verification failed for mode "${activeMode}"`;
+    test.info().annotations.push({
+      type: 'auth-verification-failure',
+      description: `[${browserName}] ${expiredReason}`,
+    });
+
+    if (modeVerif.status === 'auth_expired') {
+      saveElementCheckResult(
+        {
+          schemaVersion: DASHBOARD_SCHEMA_VERSION,
+          page: pageConfig.id,
+          mode: pageConfig.mode,
+          browser: browserProject,
+          browserVersion,
+          status: 'auth_expired',
+          missing: pageConfig.elements.filter((e) => !e.optional).map((e) => e.name),
+          optionalMissing: [],
+          skippedReason: 'Auth expired: session token expired or rejected by server',
+          durationMs: Math.max(0, Date.now() - startTime),
+        },
+        timestamp
+      );
+      expect.soft(false, `[${browserName}] Auth expired on "${pageConfig.name}": ${expiredReason}`).toBe(true);
+      return;
+    }
   }
 
   // 5. Run all element checks concurrently via Promise.all
@@ -302,10 +431,27 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
     .map((o) => o.name);
   const hasFailed = missing.length > 0 || test.info().errors.length > 0;
 
+  try {
+    const resolvedMode = resolveResultMode(pageConfig.id, pageConfig.mode);
+    const targetDir = resultsDir(pageConfig.id, browserProject, resolvedMode);
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+    const failShotPath = path.join(targetDir, 'element-failed.png');
+    if (hasFailed) {
+      await page.screenshot({ path: failShotPath, fullPage: false });
+    } else if (fs.existsSync(failShotPath)) {
+      fs.unlinkSync(failShotPath);
+    }
+  } catch {
+    // Non-fatal if page is closed or screenshot fails
+  }
+
   saveElementCheckResult(
     {
       schemaVersion: DASHBOARD_SCHEMA_VERSION,
       page: pageConfig.id,
+      mode: pageConfig.mode,
       browser: browserProject,
       browserVersion,
       status: hasFailed ? 'failed' : 'passed',

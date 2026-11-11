@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { resultsDir } from '../modeStorage.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
@@ -140,7 +141,7 @@ export async function collectAccessibility(
  * Finds the most recent a11y-*.json file in a browser results directory.
  */
 function getLatestA11yFilePath(pageId: string, browser: string): string | null {
-  const dir = path.resolve(process.cwd(), 'results', pageId, browser);
+  const dir = resultsDir(pageId, browser);
   if (!fs.existsSync(dir)) return null;
 
   const files = fs

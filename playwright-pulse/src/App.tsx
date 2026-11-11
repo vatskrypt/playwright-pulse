@@ -79,6 +79,25 @@ export default function App() {
   const [dataset, setDataset] = useState<MonitorDataset | null>(null);
   const [selectedBrowser, setSelectedBrowser] =
     useState<MonitorBrowser>('chromium');
+  const [activeMode, setActiveMode] = useState<'public' | 'auth'>(() => {
+    if (typeof window !== 'undefined') {
+      const urlParam = new URLSearchParams(window.location.search).get('mode');
+      if (urlParam === 'public' || urlParam === 'auth') return urlParam;
+      const stored = localStorage.getItem('pulse_active_mode');
+      if (stored === 'public' || stored === 'auth') return stored;
+    }
+    return 'public';
+  });
+
+  const handleToggleActiveMode = useCallback((newMode: 'public' | 'auth') => {
+    setActiveMode(newMode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('pulse_active_mode', newMode);
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', newMode);
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, []);
   const [demoProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
   const [selectedProductId, setSelectedProductId] = useState<string>(
     demoMode ? INITIAL_PRODUCTS[0].id : 'vest-call'
@@ -236,8 +255,22 @@ export default function App() {
     if (!dataset) {
       return [];
     }
-    return adaptMonitorData(dataset, selectedBrowser);
-  }, [demoMode, demoProducts, dataset, selectedBrowser]);
+    return adaptMonitorData(dataset, selectedBrowser, activeMode);
+  }, [demoMode, demoProducts, dataset, selectedBrowser, activeMode]);
+
+  // Auto-fallback: on Dashboard/Comparison, if current page is not available in activeMode, pick the first one that is
+  useEffect(() => {
+    if (activeView === 'discovery') return;
+    if (products.length > 0) {
+      const current = products.find((p) => p.id === selectedProductId);
+      if (current && current.isAvailableInActiveMode === false) {
+        const availablePage = products.find((p) => p.isAvailableInActiveMode !== false);
+        if (availablePage) {
+          setSelectedProductId(availablePage.id);
+        }
+      }
+    }
+  }, [activeMode, activeView, products, selectedProductId]);
 
   const currentProduct =
     products.find((p) => p.id === selectedProductId) || products[0];
@@ -308,6 +341,7 @@ export default function App() {
       type,
       pageId: isGlobalAction ? undefined : selectedProductId,
       browser: selectedBrowser,
+      mode: activeMode,
       runs: customRuns ?? runsCount,
       warmCache: customWarmCache ?? warmCache,
       headed: headedMode,
@@ -355,6 +389,8 @@ export default function App() {
         onToggleDarkMode={handleToggleDarkMode}
         onLockDashboard={authEnabled ? handleLockDashboard : undefined}
         userEmail={userEmail}
+        activeMode={activeMode}
+        onToggleActiveMode={handleToggleActiveMode}
         onRunAllTests={() => handleTriggerAction('all')}
         onAbortTest={handleAbortTest}
         onOpenSuiteControls={() => setIsTestRunnerOpen(true)}
@@ -535,6 +571,7 @@ export default function App() {
               products={products}
               selectedProductId={currentProduct.id}
               onSelectProduct={(id) => setSelectedProductId(id)}
+              activeMode={activeMode}
               availableBrowsers={dataset?.index.browsers}
               selectedBrowser={selectedBrowser}
               onSelectBrowser={(browser) => setSelectedBrowser(browser)}
@@ -619,12 +656,49 @@ export default function App() {
               /* Discovered Dynamic DOM Elements Inspector View */
               <DiscoveryViewer
                 initialPageId={selectedProductId}
+                activeMode={activeMode}
                 onSelectProduct={(id) => {
                   setSelectedProductId(id);
                 }}
-                onRunScan={() => handleTriggerAction('discover')}
-                onRunElements={() => handleTriggerAction('elements')}
+                onRunScan={(id, mode) => {
+                  void handleTriggerRequest({
+                    type: 'discover',
+                    pageId: id,
+                    browser: selectedBrowser,
+                    mode: mode || activeMode,
+                    runs: runsCount,
+                    warmCache: warmCache,
+                    headed: headedMode,
+                  });
+                }}
+                onRunInteractiveWatch={(id, mode, watchMinutes) => {
+                  void handleTriggerRequest({
+                    type: 'discover-watch',
+                    pageId: id,
+                    browser: selectedBrowser,
+                    mode: mode || activeMode,
+                    runs: runsCount,
+                    watchMinutes: watchMinutes ?? 2,
+                    warmCache: warmCache,
+                    headed: true,
+                  });
+                }}
+                onRunElements={(id, mode) => {
+                  void handleTriggerRequest({
+                    type: 'elements',
+                    pageId: id,
+                    browser: selectedBrowser,
+                    mode: mode || activeMode,
+                    runs: runsCount,
+                    warmCache: warmCache,
+                    headed: headedMode,
+                  });
+                }}
                 isTestRunning={Boolean(runnerStatus?.isRunning)}
+                isWatchRunning={Boolean(
+                  runnerStatus?.isRunning &&
+                    (runnerStatus.type === 'discover-watch' || runnerStatus.type === 'discover')
+                )}
                 isStaticHost={isStaticHost}
               />
             )}
@@ -663,6 +737,7 @@ export default function App() {
         currentPageId={selectedProductId}
         currentPageName={currentProduct?.name || selectedProductId}
         selectedBrowser={selectedBrowser}
+        defaultMode={activeMode}
         availablePages={availablePageOptions}
         defaultRuns={runsCount}
         defaultWarmCache={warmCache}

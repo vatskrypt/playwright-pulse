@@ -17,6 +17,8 @@ interface HeaderProps {
   onToggleDarkMode: () => void;
   onLockDashboard?: () => void;
   userEmail?: string;
+  activeMode: 'public' | 'auth';
+  onToggleActiveMode: (mode: 'public' | 'auth') => void;
   onRunAllTests: () => void;
   onAbortTest?: () => void;
   onOpenSuiteControls: () => void;
@@ -36,6 +38,8 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleDarkMode,
   onLockDashboard,
   userEmail,
+  activeMode,
+  onToggleActiveMode,
   onRunAllTests,
   onAbortTest,
   onOpenSuiteControls,
@@ -149,6 +153,46 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Export</span>
           </button>
         </nav>
+
+        {/* Zone 2.5: Site-wide Public vs Authenticated Mode Switch */}
+        <div className="flex items-center">
+          <div
+            role="radiogroup"
+            aria-label="Site-wide Mode Switch"
+            className="inline-flex rounded-lg p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-xs"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={activeMode === 'public'}
+              onClick={() => onToggleActiveMode('public')}
+              title="Switch to Public Mode (Anonymous visits, login button assertions, no auth storageState)"
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                activeMode === 'public'
+                  ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span>Public</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={activeMode === 'auth'}
+              onClick={() => onToggleActiveMode('auth')}
+              title="Switch to Authenticated Mode (Uses .auth/vest.json session, profile/sign-out checks)"
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                activeMode === 'auth'
+                  ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 font-semibold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+              <span>Authenticated</span>
+            </button>
+          </div>
+        </div>
 
         {/* Zone 3: Icon Utilities + Runner Controls */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">

@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '../src/fixtures.ts';
 import { getSettings, getActivePages, checkAuthStatePreflight } from '../src/config.ts';
+import { resultsDir } from '../src/modeStorage.ts';
 import { emulateNetworkConditions, setCPUThrottlingRate } from '../src/cdp.ts';
 import { collectNavigationTiming } from '../src/collectors/navigationTiming.ts';
 import { injectWebVitals, readLCP, collectRemainingWebVitals } from '../src/collectors/webVitals.ts';
@@ -24,6 +25,7 @@ import { createNetworkCollector } from '../src/collectors/network.ts';
 import { createRuntimeCollector } from '../src/collectors/runtime.ts';
 import { runInteractions } from '../src/interactions.ts';
 import { saveRunResult, type RunResult } from '../src/results.ts';
+import { verifyPageMode } from '../src/authVerify.ts';
 
 const settings = getSettings();
 const activePages = getActivePages();
@@ -142,6 +144,20 @@ for (const pageConfig of activePages) {
           timeout: settings.timeouts.navigationMs || 30000,
         });
 
+        // 5b. Verify loaded page matches expected mode (public vs auth)
+        const activeMode = pageConfig.mode || (pageConfig.requiresAuth ? 'auth' : 'public');
+        const modeVerif = await verifyPageMode(page, context, activeMode);
+        if (!modeVerif.verified) {
+          test.info().annotations.push({
+            type: 'auth-verification-failure',
+            description: `[${browserName}] ${modeVerif.reason || 'Mode verification failed'}`,
+          });
+          if (modeVerif.status === 'auth_expired') {
+            test.skip(true, `[${browserName}] Auth expired on "${pageConfig.name}". Session token rejected.`);
+            return;
+          }
+        }
+
         // 6. Wait idle to allow initial paint / LCP candidates to settle
         await page.waitForTimeout(1000);
 
@@ -201,12 +217,7 @@ for (const pageConfig of activePages) {
         // 8b. Capture clean initial-viewport screenshot on final cold run (after LCP & nav timings are read)
         if (!IS_WARM_CACHE && runIndex === TOTAL_RUNS && lcpMetric.status === 'measured') {
           try {
-            const lcpShotDir = path.resolve(
-              process.cwd(),
-              'results',
-              pageConfig.id,
-              testInfo.project.name
-            );
+            const lcpShotDir = resultsDir(pageConfig.id, testInfo.project.name, pageConfig.mode);
             fs.mkdirSync(lcpShotDir, { recursive: true });
             const lcpShotPath = path.join(lcpShotDir, 'lcp-paint.png');
             await page.screenshot({ path: lcpShotPath, fullPage: false, animations: 'disabled' });
@@ -245,6 +256,7 @@ for (const pageConfig of activePages) {
         // 12. Persist raw run result (explicitly labeled warmCache / cacheMode)
         const runResult: RunResult = {
           pageId: pageConfig.id,
+          mode: pageConfig.mode,
           pageName: pageConfig.name,
           url: pageConfig.url,
           browser: testInfo.project.name,

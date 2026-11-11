@@ -8,7 +8,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { SettingsConfig } from './types.ts';
+import type { Mode, SettingsConfig } from './types.ts';
+import { resolveResultMode, resultsDir } from './modeStorage.ts';
+import { maskDeep } from './mask.ts';
 
 export type MetricStatus = 'measured' | 'unavailable' | 'not_measured';
 
@@ -212,6 +214,8 @@ export interface RuntimeHealthMetrics {
 }
 
 export interface RunResult {
+  /** public | auth. Part of the storage path, so modes never mix. */
+  mode?: Mode;
   pageId: string;
   pageName: string;
   url: string;
@@ -302,6 +306,7 @@ export interface AccessibilityMetrics {
 }
 
 export interface AccessibilityRunResult {
+  mode?: Mode;
   pageId: string;
   pageName: string;
   url: string;
@@ -320,14 +325,15 @@ export function saveRunResult(result: RunResult): string {
   const safeTimestamp = result.timestamp.replace(/:/g, '-');
   const isWarm = result.warmCache === true || result.cacheMode === 'warm';
   const prefix = isWarm ? 'warm-' : '';
-  const targetDir = path.resolve(process.cwd(), 'results', result.pageId, result.browser);
+  const mode = resolveResultMode(result.pageId, result.mode);
+  const targetDir = resultsDir(result.pageId, result.browser, mode);
 
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
   }
 
   const filePath = path.join(targetDir, `${prefix}${safeTimestamp}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(result, null, 2), 'utf-8');
+  fs.writeFileSync(filePath, JSON.stringify(maskDeep({ ...result, mode }), null, 2), 'utf-8');
   console.log(
     `[Results] Saved ${isWarm ? 'WARM-CACHE ' : 'cold-cache '}run ${result.runNumber}/${result.runCount} to ${filePath}`
   );
@@ -336,10 +342,11 @@ export function saveRunResult(result: RunResult): string {
 
 export const DASHBOARD_SCHEMA_VERSION = 1;
 
-export type ElementCheckStatus = 'passed' | 'failed' | 'skipped';
+export type ElementCheckStatus = 'passed' | 'failed' | 'skipped' | 'auth_expired';
 
 export interface ElementCheckRunResult {
   schemaVersion: number;
+  mode?: Mode;
   page: string;
   browser: string;
   browserVersion: string;
@@ -355,14 +362,15 @@ export interface ElementCheckRunResult {
  */
 export function saveAccessibilityResult(result: AccessibilityRunResult): string {
   const safeTimestamp = result.timestamp.replace(/:/g, '-');
-  const targetDir = path.resolve(process.cwd(), 'results', result.pageId, result.browser);
+  const mode = resolveResultMode(result.pageId, result.mode);
+  const targetDir = resultsDir(result.pageId, result.browser, mode);
 
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
   }
 
   const filePath = path.join(targetDir, `a11y-${safeTimestamp}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(result, null, 2), 'utf-8');
+  fs.writeFileSync(filePath, JSON.stringify(maskDeep({ ...result, mode }), null, 2), 'utf-8');
   console.log(`[A11y Results] Saved accessibility report to ${filePath}`);
   return filePath;
 }
@@ -375,7 +383,8 @@ export function saveElementCheckResult(
   timestamp: string = new Date().toISOString()
 ): string {
   const safeTimestamp = timestamp.replace(/:/g, '-');
-  const targetDir = path.resolve(process.cwd(), 'results', result.page, result.browser);
+  const mode = resolveResultMode(result.page, result.mode);
+  const targetDir = resultsDir(result.page, result.browser, mode);
 
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
@@ -383,6 +392,7 @@ export function saveElementCheckResult(
 
   const payload: ElementCheckRunResult = {
     schemaVersion: result.schemaVersion,
+    mode,
     page: result.page,
     browser: result.browser,
     browserVersion: result.browserVersion,
@@ -394,7 +404,7 @@ export function saveElementCheckResult(
   };
 
   const filePath = path.join(targetDir, `elements-${safeTimestamp}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf-8');
+  fs.writeFileSync(filePath, JSON.stringify(maskDeep(payload), null, 2), 'utf-8');
   console.log(`[Element Results] Saved element check (${result.status}) to ${filePath}`);
   return filePath;
 }

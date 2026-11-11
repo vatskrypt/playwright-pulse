@@ -11,6 +11,7 @@ import {
   syncCrossBrowserA11yDiscrepancies,
 } from '../src/collectors/accessibility.ts';
 import { saveAccessibilityResult, type AccessibilityRunResult } from '../src/results.ts';
+import { resultsDir } from '../src/modeStorage.ts';
 
 test.describe('Phase 6: Accessibility Collector', () => {
   test('detects WCAG violations and groups them by impact', async ({ page }) => {
@@ -156,7 +157,7 @@ test.describe('Phase 6: Accessibility Collector', () => {
     expect(discrepancies.rules[0].missingInBrowsers).toEqual(['firefox', 'webkit']);
 
     // Clean up temporary dummy result directory
-    const dummyDir = path.resolve(process.cwd(), 'results', dummyPageId);
+    const dummyDir = resultsDir(dummyPageId);
     if (fs.existsSync(dummyDir)) {
       fs.rmSync(dummyDir, { recursive: true, force: true });
     }

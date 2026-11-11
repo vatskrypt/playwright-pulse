@@ -18,6 +18,7 @@ import {
   TestSuiteSummary,
   WebVitalDetail,
 } from '../types/playwright';
+import { getDefaultDataBaseUrl } from './loadMonitorData';
 
 const PAGE_ICON_MAP: Record<string, string> = {
   'vest-studio': 'Layers',
@@ -333,22 +334,36 @@ function adaptErrors(
 
   // 1. Missing baseline elements
   if (report.elements.status === 'failed') {
+    const screenshotUrl = report.elements.screenshotRelPath
+      ? /^https?:\/\//i.test(report.elements.screenshotRelPath)
+        ? report.elements.screenshotRelPath
+        : `${getDefaultDataBaseUrl()}/${report.elements.screenshotRelPath}`
+      : undefined;
+
     report.elements.missing.forEach((missingName, idx) => {
+      const detail = report.elements.missingDetails?.find((d) => d.name === missingName);
+      const selectorText = detail?.selector;
       items.push({
         id: `${pageReport.pageId}-${report.browser}-element-${idx}`,
         testTitle: `Missing baseline element: ${missingName}`,
-        specFile: `tests/elements/${pageReport.pageId}.elements.spec.ts`,
+        specFile: `tests/elements/${pageReport.pageId}.${pageReport.requiresAuth ? 'auth' : 'public'}.spec.ts`,
         line: 1,
         column: 1,
         severity: 'critical',
         browser: report.browser,
         device: '1280x720',
         errorType: 'ElementNotFound',
-        message: `Required element "${missingName}" was not found or failed baseline assertion on ${report.browser}.`,
+        message: selectorText
+          ? `Expected element "${missingName}" (selector: "${selectorText}") to be visible on ${report.browser}, but element(s) were not found within timeout.`
+          : `Required element "${missingName}" was not found or failed baseline assertion on ${report.browser}.`,
         locator: missingName,
+        targetSelector: selectorText,
+        screenshotUrl,
         durationMs: 0,
         timestamp,
-        stackTrace: `Element baseline check failed on ${report.browser} (${report.browserVersion})\nPage: ${pageReport.url}\nMissing element: ${missingName}`,
+        stackTrace: `Element baseline check failed on ${report.browser} (${report.browserVersion})\nPage: ${pageReport.url}\nMissing element: ${missingName}${
+          selectorText ? `\nSelector: ${selectorText}` : ''
+        }`,
         failingStep: `Verify baseline element "${missingName}"`,
         previousStep: `Navigate to ${pageReport.url}`,
         retries: 0,
@@ -481,15 +496,26 @@ function adaptElementSummary(
 
 function adaptHistory(
   historyReport: MonitorHistoryReport | undefined,
-  browser: MonitorBrowser
+  browser: MonitorBrowser,
+  activeMode?: 'public' | 'auth',
+  legacyPrimaryMode?: 'public' | 'auth'
 ): HistoricalRun[] {
   if (!historyReport || !Array.isArray(historyReport.points)) {
     return [];
   }
 
-  const filtered = historyReport.points.filter(
-    (pt: MonitorHistoryPoint) => pt.browser === browser
-  );
+  const filtered = historyReport.points.filter((pt: MonitorHistoryPoint) => {
+    if (pt.browser !== browser) return false;
+    if (activeMode) {
+      if (pt.mode) {
+        return pt.mode === activeMode;
+      }
+      if (legacyPrimaryMode) {
+        return legacyPrimaryMode === activeMode;
+      }
+    }
+    return true;
+  });
 
   return filtered.map((pt: MonitorHistoryPoint) => {
     const lcpMs = typeof pt.metrics.lcp === 'number' ? pt.metrics.lcp : NaN;
@@ -522,8 +548,12 @@ function adaptHistory(
 
 export function adaptMonitorData(
   dataset: MonitorDataset,
-  selectedBrowser: MonitorBrowser
+  selectedBrowser: MonitorBrowser,
+  activeMode?: 'public' | 'auth'
 ): ProductItem[] {
+  const DUAL_PAGES = new Set(['vest-call', 'vest-folio', 'vest-fire']);
+  const AUTH_ONLY = new Set(['vest-studio', 'vest-monitor']);
+
   return dataset.index.pages.map((pageEntry) => {
     const pageReport: MonitorPageReport = dataset.pages[pageEntry.id] ?? {
       schemaVersion: dataset.index.schemaVersion,
@@ -535,7 +565,46 @@ export function adaptMonitorData(
       browsers: {},
     };
 
-    const rawBrowserReport = pageReport.browsers[selectedBrowser];
+    const supportedModes: Array<'public' | 'auth'> =
+      pageEntry.supportedModes && pageEntry.supportedModes.length > 0
+        ? pageEntry.supportedModes
+        : DUAL_PAGES.has(pageEntry.id)
+        ? ['public', 'auth']
+        : AUTH_ONLY.has(pageEntry.id)
+        ? ['auth']
+        : ['public'];
+
+    const targetMode: 'public' | 'auth' =
+      activeMode || (pageReport.requiresAuth ? 'auth' : 'public');
+    const isAvailableInActiveMode = supportedModes.includes(targetMode);
+
+    // Select variant-specific telemetry cleanly without mixing public/auth data
+    const legacyMode: 'public' | 'auth' = pageReport.requiresAuth ? 'auth' : 'public';
+    let effectiveUrl = pageReport.url || pageEntry.url;
+    let effectiveRequiresAuth = targetMode === 'auth';
+    let rawBrowserReport: MonitorBrowserPageReport | undefined;
+
+    if (pageReport.variants) {
+      const activeVariant = pageReport.variants[targetMode];
+      if (activeVariant) {
+        effectiveUrl = activeVariant.url || effectiveUrl;
+        effectiveRequiresAuth = activeVariant.requiresAuth;
+        rawBrowserReport = activeVariant.browsers?.[selectedBrowser];
+      }
+    } else if (legacyMode === targetMode) {
+      effectiveRequiresAuth = pageReport.requiresAuth;
+      rawBrowserReport = pageReport.browsers[selectedBrowser];
+    }
+
+    const effectivePageReport: MonitorPageReport = {
+      ...pageReport,
+      url: effectiveUrl,
+      requiresAuth: effectiveRequiresAuth,
+      browsers: rawBrowserReport
+        ? { [selectedBrowser]: rawBrowserReport }
+        : {},
+    };
+
     const browserReport: MonitorBrowserPageReport = rawBrowserReport
       ? {
           ...rawBrowserReport,
@@ -544,7 +613,7 @@ export function adaptMonitorData(
       : createEmptyBrowserReport(selectedBrowser, pageEntry.id);
 
     const historyReport = dataset.history[pageEntry.id];
-    const errors = adaptErrors(pageReport, browserReport);
+    const errors = adaptErrors(effectivePageReport, browserReport);
     const testSummary = adaptElementSummary(
       browserReport.elements,
       browserReport,
@@ -552,7 +621,12 @@ export function adaptMonitorData(
       pageEntry.id
     );
     const performance = adaptPerformance(browserReport);
-    const historicalRuns = adaptHistory(historyReport, selectedBrowser);
+    const historicalRuns = adaptHistory(
+      historyReport,
+      selectedBrowser,
+      targetMode,
+      legacyMode
+    );
 
     let status: 'healthy' | 'degraded' | 'critical' = 'degraded';
     if (browserReport.elements.status === 'passed' && errors.length === 0) {
@@ -563,7 +637,7 @@ export function adaptMonitorData(
       status = 'degraded';
     }
 
-    const authLabel = pageReport.requiresAuth
+    const authLabel = effectiveRequiresAuth
       ? 'Requires Auth (.auth/vest.json)'
       : 'Public Page';
     const throttleLabel = browserReport.throttling.applied
@@ -574,7 +648,7 @@ export function adaptMonitorData(
       id: pageEntry.id,
       name: pageReport.pageName || pageEntry.name,
       tagline: `${authLabel} · ${selectedBrowser} (${browserReport.browserVersion}) · ${throttleLabel}`,
-      url: pageReport.url || pageEntry.url,
+      url: effectiveUrl,
       iconName: PAGE_ICON_MAP[pageEntry.id] || 'Layers',
       healthScore: 0,
       status,
@@ -583,9 +657,12 @@ export function adaptMonitorData(
       errors,
       historicalRuns,
       playwrightSpecs: [],
-      requiresAuth: pageReport.requiresAuth,
+      requiresAuth: effectiveRequiresAuth,
+      mode: targetMode,
+      supportedModes,
+      isAvailableInActiveMode,
       selectedBrowser,
-      monitorPage: pageReport,
+      monitorPage: effectivePageReport,
       monitorReport: browserReport,
       monitorHistory: historyReport,
       monitorIndex: dataset.index,
