@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-10T16:47:16.606Z",
+  "generatedAt": "2026-11-11T09:26:40.177Z",
   "pageId": "vest-monitor",
   "pageName": "VestMonitor",
   "url": "https://vestmind.in/portfolio-monitor",
@@ -13,25 +13,27 @@
         "applied": true
       },
       "runCount": 5,
-      "lastRunAt": "2026-11-10T13:40:32.149Z",
+      "lastRunAt": "2026-11-11T09:09:36.286Z",
       "warmCache": false,
       "vitals": {
         "lcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 2136,
-          "min": 2056,
-          "max": 2176,
+          "median": 2184,
+          "min": 2092,
+          "max": 2348,
           "n": 5,
+          "previousMedian": 2136,
+          "deltaPct": 2.25,
           "rating": "good",
           "lcpAttribution": {
             "resourceUrl": "https://vestmind.in/images/generated/VestMindIconTransparentBack-64.webp",
             "size": 2204,
             "subParts": {
-              "ttfbMs": 714.9,
-              "loadDelayMs": 1199.2,
-              "loadDurationMs": 237.1,
-              "renderDelayMs": 24.8
+              "ttfbMs": 710.1,
+              "loadDelayMs": 1082.9,
+              "loadDurationMs": 242.3,
+              "renderDelayMs": 56.7
             },
             "screenshotRelPath": "lcp-paint/vest-monitor-chromium.png"
           }
@@ -52,24 +54,30 @@
           "min": 0,
           "max": 0.0043,
           "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0,
           "rating": "good"
         },
         "fcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 1988,
-          "min": 1944,
-          "max": 2124,
+          "median": 2052,
+          "min": 2020,
+          "max": 2172,
           "n": 5,
+          "previousMedian": 1988,
+          "deltaPct": 3.22,
           "rating": "needs-improvement"
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 714.9,
-          "min": 706.2,
-          "max": 720.4,
+          "median": 710.1,
+          "min": 708.5,
+          "max": 711.9,
           "n": 5,
+          "previousMedian": 714.9,
+          "deltaPct": -0.67,
           "rating": "good"
         }
       },
@@ -77,26 +85,32 @@
         "total": {
           "unit": "ms",
           "status": "measured",
-          "median": 3296.5,
-          "min": 3135.1,
-          "max": 3876,
-          "n": 5
+          "median": 3386.2,
+          "min": 3322.2,
+          "max": 3541.8,
+          "n": 5,
+          "previousMedian": 3296.5,
+          "deltaPct": 2.72
         },
         "prefetchQueue": {
           "unit": "ms",
           "status": "measured",
-          "median": 0.1,
+          "median": 0.3,
           "min": 0.1,
-          "max": 0.2,
-          "n": 5
+          "max": 0.4,
+          "n": 5,
+          "previousMedian": 0.1,
+          "deltaPct": 200
         },
         "prefetchQueuePct": {
           "unit": "%",
           "status": "measured",
-          "median": 0,
+          "median": 0.01,
           "min": 0,
           "max": 0.01,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": null
         },
         "redirect": {
           "unit": "ms",
@@ -104,7 +118,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "redirectPct": {
           "unit": "%",
@@ -112,151 +128,189 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "dns": {
           "unit": "ms",
           "status": "measured",
-          "median": 1.1,
-          "min": 0.7,
-          "max": 1.4,
-          "n": 5
+          "median": 1.5,
+          "min": 0.8,
+          "max": 2.4,
+          "n": 5,
+          "previousMedian": 1.1,
+          "deltaPct": 36.36
         },
         "dnsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 0.03,
+          "median": 0.05,
           "min": 0.02,
-          "max": 0.04,
-          "n": 5
+          "max": 0.07,
+          "n": 5,
+          "previousMedian": 0.03,
+          "deltaPct": 66.67
         },
         "tcpConnect": {
           "unit": "ms",
           "status": "measured",
-          "median": 234.4,
-          "min": 231.9,
-          "max": 242,
-          "n": 5
+          "median": 232.3,
+          "min": 232,
+          "max": 233.7,
+          "n": 5,
+          "previousMedian": 234.4,
+          "deltaPct": -0.9
         },
         "tcpConnectPct": {
           "unit": "%",
           "status": "measured",
-          "median": 7.11,
-          "min": 6.03,
-          "max": 7.69,
-          "n": 5
+          "median": 6.9,
+          "min": 6.57,
+          "max": 6.99,
+          "n": 5,
+          "previousMedian": 7.11,
+          "deltaPct": -2.95
         },
         "tls": {
           "unit": "ms",
           "status": "measured",
-          "median": 237.7,
-          "min": 235.8,
-          "max": 239.5,
-          "n": 5
+          "median": 238,
+          "min": 237.3,
+          "max": 239.1,
+          "n": 5,
+          "previousMedian": 237.7,
+          "deltaPct": 0.13
         },
         "tlsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 7.15,
-          "min": 6.15,
-          "max": 7.58,
-          "n": 5
+          "median": 7.06,
+          "min": 6.72,
+          "max": 7.16,
+          "n": 5,
+          "previousMedian": 7.15,
+          "deltaPct": -1.26
         },
         "serverWait": {
           "unit": "ms",
           "status": "measured",
-          "median": 237.3,
-          "min": 234.3,
-          "max": 246.8,
-          "n": 5
+          "median": 236.5,
+          "min": 234.6,
+          "max": 238.3,
+          "n": 5,
+          "previousMedian": 237.3,
+          "deltaPct": -0.34
         },
         "serverWaitPct": {
           "unit": "%",
           "status": "measured",
-          "median": 7.11,
-          "min": 6.37,
-          "max": 7.64,
-          "n": 5
+          "median": 6.93,
+          "min": 6.66,
+          "max": 7.13,
+          "n": 5,
+          "previousMedian": 7.11,
+          "deltaPct": -2.53
         },
         "contentDownload": {
           "unit": "ms",
           "status": "measured",
-          "median": 244.1,
-          "min": 241.5,
-          "max": 244.7,
-          "n": 5
+          "median": 245,
+          "min": 242.7,
+          "max": 245.2,
+          "n": 5,
+          "previousMedian": 244.1,
+          "deltaPct": 0.37
         },
         "contentDownloadPct": {
           "unit": "%",
           "status": "measured",
-          "median": 7.41,
-          "min": 6.23,
-          "max": 7.74,
-          "n": 5
+          "median": 7.23,
+          "min": 6.92,
+          "max": 7.32,
+          "n": 5,
+          "previousMedian": 7.41,
+          "deltaPct": -2.43
         },
         "domProcessing": {
           "unit": "ms",
           "status": "measured",
-          "median": 2336.5,
-          "min": 2172,
-          "max": 2913.3,
-          "n": 5
+          "median": 2429.9,
+          "min": 2368.5,
+          "max": 2587.9,
+          "n": 5,
+          "previousMedian": 2336.5,
+          "deltaPct": 4
         },
         "domProcessingPct": {
           "unit": "%",
           "status": "measured",
-          "median": 70.89,
-          "min": 69.28,
-          "max": 75.16,
-          "n": 5
+          "median": 71.76,
+          "min": 71.29,
+          "max": 73.07,
+          "n": 5,
+          "previousMedian": 70.89,
+          "deltaPct": 1.23
         },
         "loadEvent": {
           "unit": "ms",
           "status": "measured",
-          "median": 0.8,
+          "median": 0.3,
           "min": 0.2,
-          "max": 1.2,
-          "n": 5
+          "max": 1.1,
+          "n": 5,
+          "previousMedian": 0.8,
+          "deltaPct": -62.5
         },
         "loadEventPct": {
           "unit": "%",
           "status": "measured",
-          "median": 0.02,
+          "median": 0.01,
           "min": 0.01,
-          "max": 0.04,
-          "n": 5
+          "max": 0.03,
+          "n": 5,
+          "previousMedian": 0.02,
+          "deltaPct": -50
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 714.9,
-          "min": 706.2,
-          "max": 720.4,
-          "n": 5
+          "median": 710.1,
+          "min": 708.5,
+          "max": 711.9,
+          "n": 5,
+          "previousMedian": 714.9,
+          "deltaPct": -0.67
         },
         "domInteractive": {
           "unit": "ms",
           "status": "measured",
-          "median": 1829.8,
-          "min": 1785.1,
-          "max": 1906.5,
-          "n": 5
+          "median": 1861.6,
+          "min": 1785,
+          "max": 1909.1,
+          "n": 5,
+          "previousMedian": 1829.8,
+          "deltaPct": 1.74
         },
         "firstPaint": {
           "unit": "ms",
           "status": "measured",
-          "median": 1728,
-          "min": 1704,
-          "max": 1764,
-          "n": 5
+          "median": 1724,
+          "min": 1716,
+          "max": 1772,
+          "n": 5,
+          "previousMedian": 1728,
+          "deltaPct": -0.23
         },
         "layoutAndPaint": {
           "unit": "ms",
           "status": "measured",
-          "median": 769.7,
-          "min": 746.1,
-          "max": 801.2,
-          "n": 5
+          "median": 767.9,
+          "min": 762.3,
+          "max": 818.7,
+          "n": 5,
+          "previousMedian": 769.7,
+          "deltaPct": -0.23
         },
         "cdpLayoutDuration": {
           "unit": "ms",
@@ -264,7 +318,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         }
       },
       "documentRequest": {
@@ -285,66 +341,82 @@
         "weight": {
           "unit": "bytes",
           "status": "measured",
-          "median": 1156803,
-          "min": 1098630,
-          "max": 1194120,
-          "n": 5
+          "median": 1158862,
+          "min": 1158622,
+          "max": 1209876,
+          "n": 5,
+          "previousMedian": 1156803,
+          "deltaPct": 0.18
         },
         "requests": {
           "unit": "requests",
           "status": "measured",
           "median": 82,
-          "min": 77,
-          "max": 82,
-          "n": 5
+          "min": 82,
+          "max": 83,
+          "n": 5,
+          "previousMedian": 82,
+          "deltaPct": 0
         },
         "jsBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 745536,
-          "min": 745105,
-          "max": 745717,
-          "n": 5
+          "median": 753296,
+          "min": 753261,
+          "max": 753375,
+          "n": 5,
+          "previousMedian": 745536,
+          "deltaPct": 1.04
         },
         "jsPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 64.46,
-          "min": 62.42,
-          "max": 67.86,
-          "n": 5
+          "median": 65.01,
+          "min": 62.26,
+          "max": 65.02,
+          "n": 5,
+          "previousMedian": 64.46,
+          "deltaPct": 0.85
         },
         "imagesBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 57900,
-          "min": 45781,
-          "max": 57900,
-          "n": 5
+          "median": 45782,
+          "min": 45782,
+          "max": 59394,
+          "n": 5,
+          "previousMedian": 57900,
+          "deltaPct": -20.93
         },
         "imagesPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 4.85,
-          "min": 4.03,
-          "max": 5.01,
-          "n": 5
+          "median": 3.95,
+          "min": 3.95,
+          "max": 4.91,
+          "n": 5,
+          "previousMedian": 4.85,
+          "deltaPct": -18.56
         },
         "cssFontBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 276613,
-          "min": 261021,
-          "max": 298610,
-          "n": 5
+          "median": 263240,
+          "min": 263153,
+          "max": 300758,
+          "n": 5,
+          "previousMedian": 276613,
+          "deltaPct": -4.83
         },
         "cssFontPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 24.38,
-          "min": 22.56,
-          "max": 25.02,
-          "n": 5
+          "median": 22.72,
+          "min": 22.71,
+          "max": 24.86,
+          "n": 5,
+          "previousMedian": 24.38,
+          "deltaPct": -6.81
         },
         "redirectCount": {
           "unit": "redirects",
@@ -352,7 +424,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "statusDistribution": {
           "status": "measured",
@@ -363,144 +437,56 @@
         },
         "slowRequests": [
           {
-            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
-            "ms": 2009.4
-          },
-          {
-            "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
-            "ms": 1717.05
-          },
-          {
-            "url": "https://vestmind.in/api/journey/landing",
-            "ms": 1318.7
-          },
-          {
             "url": "https://vestmind.in/api/investment-state",
-            "ms": 1804.63
+            "ms": 1920.43
           },
           {
-            "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
-            "ms": 1140.37
-          },
-          {
-            "url": "https://vestmind.in/components/primary-menu/primary-menu.js",
-            "ms": 1142.35
-          },
-          {
-            "url": "https://vestmind.in/components/site-footer/site-footer.js",
-            "ms": 1138.55
-          },
-          {
-            "url": "https://vestmind.in/components/primary-menu/primary-menu-post-login/primary-menu-post-login.js",
-            "ms": 1126.67
-          },
-          {
-            "url": "https://vestmind.in/components/primary-menu/products-dropdown/products-dropdown.js",
-            "ms": 1029.18
-          },
-          {
-            "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
-            "ms": 1116.21
-          },
-          {
-            "url": "https://vestmind.in/components/logo/logo.js",
-            "ms": 1072.12
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/vendor/xlsx.full.min.js",
-            "ms": 1403.09
+            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
+            "ms": 1853.31
           },
           {
             "url": "https://vestmind.in/api/portfolio/monitor/actions/sanskar12srd%40gmail.com",
-            "ms": 1361.2
+            "ms": 1852.73
           },
           {
-            "url": "https://vestmind.in/api/notifications/priority",
-            "ms": 1288.01
+            "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
+            "ms": 1608.81
+          },
+          {
+            "url": "https://vestmind.in/components/primary-menu/primary-menu.js",
+            "ms": 1161.92
+          },
+          {
+            "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
+            "ms": 1145.92
+          },
+          {
+            "url": "https://vestmind.in/components/site-footer/site-footer.js",
+            "ms": 1141.37
+          },
+          {
+            "url": "https://vestmind.in/components/primary-menu/primary-menu-post-login/primary-menu-post-login.js",
+            "ms": 1043.09
           },
           {
             "url": "https://vestmind.in/api/billing/subscription",
-            "ms": 1280.46
+            "ms": 1398.32
           },
           {
-            "url": "https://vestmind.in/api/i18n/languages",
-            "ms": 1212.16
+            "url": "https://vestmind.in/components/primary-menu/products-dropdown/products-dropdown.js",
+            "ms": 1132.82
           },
           {
-            "url": "https://vestmind.in/master-architect/assets/assets/risk-assessment.js",
-            "ms": 1194.9
+            "url": "https://vestmind.in/api/journey/landing",
+            "ms": 1317.21
           },
           {
-            "url": "https://vestmind.in/master-architect/assets/assets/memory/memory-prompt.js",
-            "ms": 1174.13
+            "url": "https://vestmind.in/components/logo/logo.js",
+            "ms": 1031.87
           },
           {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/portfolio-stress.js",
-            "ms": 1160.31
-          },
-          {
-            "url": "https://vestmind.in/api/auth/sso/me",
-            "ms": 1154.2
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/fund-valuation.js",
-            "ms": 1140.48
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/broker-connect/brokers.js",
-            "ms": 1137.17
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/fund-spectrum.js",
-            "ms": 1128.1
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/statement-guide/statement-guide.js",
-            "ms": 1092.06
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/stock-decision.js",
-            "ms": 1071.48
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/basic/basic-uploads.js",
-            "ms": 1071.07
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/basic/basic-host.js",
-            "ms": 1058.22
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/memory/memory-prompt.css",
-            "ms": 1055.37
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/portfolio-health/portfolio-health.js",
-            "ms": 1046.81
-          },
-          {
-            "url": "https://vestmind.in/assets/conversation-panel.css",
-            "ms": 1038.85
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/portfolio-stress.css",
-            "ms": 1038.77
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/stock-decision.css",
-            "ms": 1031.69
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/basic/basic.css",
-            "ms": 1010
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/broker-connect/broker-connect.css",
-            "ms": 1008.59
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/statement-guide/statement-guide.css",
-            "ms": 1004.72
+            "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
+            "ms": 1035.9
           }
         ]
       },
@@ -509,63 +495,28 @@
         "errors": [],
         "api": {
           "status": "measured",
-          "n": 52,
-          "avgMs": 740.32,
-          "p95Ms": 1602.903,
-          "p99Ms": 1774.0351,
+          "n": 65,
+          "avgMs": 835.27,
+          "p95Ms": 1853.194,
+          "p99Ms": 1901.7548,
           "errorRate": 0,
           "p95LowConfidence": false,
           "p99LowConfidence": true,
           "calls": [
             {
-              "url": "https://vestmind.in/api/notifications/priority",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 248.6,
-              "failed": false,
-              "timestamp": "2026-11-10T13:40:34.359Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 243.63,
-                "downloadMs": 4.72
-              },
-              "sizes": {
-                "requestHeadersSize": 1419,
-                "requestBodySize": 0,
-                "responseHeadersSize": 0,
-                "responseBodySize": 1570,
-                "transferSize": 1570
-              },
-              "requestHeaders": {
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
-                "referer": "https://vestmind.in/portfolio-monitor"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "cache-control": "private, no-store",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:34 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
               "url": "https://vestmind.in/api/i18n/languages",
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 240,
+              "durationMs": 244.91,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:34.411Z",
+              "timestamp": "2026-11-11T09:09:38.412Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 237.43,
-                "downloadMs": 2.35
+                "ttfbMs": 242.12,
+                "downloadMs": 2.42
               },
               "sizes": {
                 "requestHeadersSize": 636,
@@ -583,7 +534,42 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:34 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:38 GMT",
+                "content-encoding": "gzip"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/notifications/priority",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 271.46,
+              "failed": false,
+              "timestamp": "2026-11-11T09:09:38.415Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 265.44,
+                "downloadMs": 5.72
+              },
+              "sizes": {
+                "requestHeadersSize": 1419,
+                "requestBodySize": 0,
+                "responseHeadersSize": 0,
+                "responseBodySize": 2226,
+                "transferSize": 2226
+              },
+              "requestHeaders": {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+                "referer": "https://vestmind.in/portfolio-monitor"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "cache-control": "private, no-store",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:09:38 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -593,15 +579,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 243.2,
+              "durationMs": 255.51,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:34.536Z",
+              "timestamp": "2026-11-11T09:09:38.594Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 240.75,
-                "downloadMs": 2.27
+                "ttfbMs": 250.49,
+                "downloadMs": 4.76
               },
               "sizes": {
                 "requestHeadersSize": 1354,
@@ -617,7 +603,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:34 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:38 GMT",
                 "content-length": "479"
               },
               "postData": null
@@ -627,22 +613,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 429.48,
+              "durationMs": 439.76,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:35.525Z",
+              "timestamp": "2026-11-11T09:09:39.651Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 426.6,
-                "downloadMs": 2.67
+                "ttfbMs": 430.33,
+                "downloadMs": 6.54
               },
               "sizes": {
                 "requestHeadersSize": 1449,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 3429,
-                "transferSize": 3429
+                "responseBodySize": 3406,
+                "transferSize": 3406
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -651,7 +637,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:35 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:39 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -661,22 +647,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 463.58,
+              "durationMs": 482.65,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:35.557Z",
+              "timestamp": "2026-11-11T09:09:39.651Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 457.72,
-                "downloadMs": 5.7
+                "ttfbMs": 471.95,
+                "downloadMs": 7.55
               },
               "sizes": {
                 "requestHeadersSize": 1469,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 5276,
-                "transferSize": 5276
+                "responseBodySize": 5329,
+                "transferSize": 5329
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -685,41 +671,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:35 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 758.78,
-              "failed": false,
-              "timestamp": "2026-11-10T13:40:35.850Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 747.81,
-                "downloadMs": 10.49
-              },
-              "sizes": {
-                "requestHeadersSize": 1473,
-                "requestBodySize": 0,
-                "responseHeadersSize": 0,
-                "responseBodySize": 14614,
-                "transferSize": 14614
-              },
-              "requestHeaders": {
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
-                "referer": "https://vestmind.in/monitor/basic/"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:35 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:39 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -729,15 +681,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 486.25,
+              "durationMs": 537.4,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:35.952Z",
+              "timestamp": "2026-11-11T09:09:40.173Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 485.25,
-                "downloadMs": 0.71
+                "ttfbMs": 536.14,
+                "downloadMs": 0.74
               },
               "sizes": {
                 "requestHeadersSize": 685,
@@ -755,7 +707,41 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:35 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
+                "content-encoding": "gzip"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 1024.72,
+              "failed": false,
+              "timestamp": "2026-11-11T09:09:40.179Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 1007.19,
+                "downloadMs": 15.28
+              },
+              "sizes": {
+                "requestHeadersSize": 1473,
+                "requestBodySize": 0,
+                "responseHeadersSize": 0,
+                "responseBodySize": 16101,
+                "transferSize": 16101
+              },
+              "requestHeaders": {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+                "referer": "https://vestmind.in/monitor/basic/"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -765,22 +751,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1252.4,
+              "durationMs": 1416.96,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:36.351Z",
+              "timestamp": "2026-11-11T09:09:40.580Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1245.03,
-                "downloadMs": 6.05
+                "ttfbMs": 1406.71,
+                "downloadMs": 7.15
               },
               "sizes": {
                 "requestHeadersSize": 1471,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 6821,
-                "transferSize": 6821
+                "responseBodySize": 8296,
+                "transferSize": 8296
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -789,7 +775,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:36 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -799,22 +785,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1257.39,
+              "durationMs": 1430.05,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:36.357Z",
+              "timestamp": "2026-11-11T09:09:40.584Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1253.83,
-                "downloadMs": 3.45
+                "ttfbMs": 1420.63,
+                "downloadMs": 6.84
               },
               "sizes": {
                 "requestHeadersSize": 1481,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 5432,
-                "transferSize": 5432
+                "responseBodySize": 5522,
+                "transferSize": 5522
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -823,7 +809,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:36 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -833,22 +819,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 750.03,
+              "durationMs": 986.74,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:36.381Z",
+              "timestamp": "2026-11-11T09:09:40.663Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 748.66,
-                "downloadMs": 1.12
+                "ttfbMs": 985.12,
+                "downloadMs": 1.4
               },
               "sizes": {
                 "requestHeadersSize": 1405,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 485,
-                "transferSize": 485
+                "responseBodySize": 495,
+                "transferSize": 495
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -858,8 +844,43 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:36 GMT",
-                "content-length": "133"
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
+                "content-length": "143"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/billing/subscription",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 1093.62,
+              "failed": false,
+              "timestamp": "2026-11-11T09:09:41.000Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 1092.31,
+                "downloadMs": 1.04
+              },
+              "sizes": {
+                "requestHeadersSize": 1415,
+                "requestBodySize": 0,
+                "responseHeadersSize": 0,
+                "responseBodySize": 1086,
+                "transferSize": 1086
+              },
+              "requestHeaders": {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+                "referer": "https://vestmind.in/portfolio-monitor"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "cache-control": "no-store",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
+                "content-encoding": "gzip"
               },
               "postData": null
             },
@@ -868,22 +889,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1380.4,
+              "durationMs": 1623.97,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:36.483Z",
+              "timestamp": "2026-11-11T09:09:41.000Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1364.49,
-                "downloadMs": 15.78
+                "ttfbMs": 1604.39,
+                "downloadMs": 17.23
               },
               "sizes": {
                 "requestHeadersSize": 1403,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 16475,
-                "transferSize": 16475
+                "responseBodySize": 16962,
+                "transferSize": 16962
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -893,42 +914,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "private, no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:36 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/billing/subscription",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 851.55,
-              "failed": false,
-              "timestamp": "2026-11-10T13:40:36.674Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 850.5,
-                "downloadMs": 0.84
-              },
-              "sizes": {
-                "requestHeadersSize": 1415,
-                "requestBodySize": 0,
-                "responseHeadersSize": 0,
-                "responseBodySize": 1087,
-                "transferSize": 1087
-              },
-              "requestHeaders": {
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
-                "referer": "https://vestmind.in/portfolio-monitor"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "cache-control": "no-store",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:36 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:40 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -938,15 +924,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 248.7,
+              "durationMs": 248.4,
               "failed": false,
-              "timestamp": "2026-11-10T13:40:36.794Z",
+              "timestamp": "2026-11-11T09:09:41.124Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 245.13,
-                "downloadMs": 3.28
+                "ttfbMs": 245.56,
+                "downloadMs": 2.54
               },
               "sizes": {
                 "requestHeadersSize": 1399,
@@ -962,7 +948,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:40:36 GMT",
+                "date": "Wed, 11 Nov 2026 09:09:41 GMT",
                 "content-length": "664"
               },
               "postData": null
@@ -1006,25 +992,27 @@
         "reason": "Chromium unthrottled control group"
       },
       "runCount": 5,
-      "lastRunAt": "2026-11-10T13:52:12.547Z",
+      "lastRunAt": "2026-11-11T09:21:52.485Z",
       "warmCache": false,
       "vitals": {
         "lcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 2128,
-          "min": 1956,
-          "max": 2136,
+          "median": 2004,
+          "min": 1916,
+          "max": 2100,
           "n": 5,
+          "previousMedian": 2128,
+          "deltaPct": -5.83,
           "rating": "good",
           "lcpAttribution": {
             "resourceUrl": "https://vestmind.in/images/generated/VestMindIconTransparentBack-64.webp",
             "size": 2204,
             "subParts": {
-              "ttfbMs": 708.2,
-              "loadDelayMs": 1169.8,
-              "loadDurationMs": 235.9,
-              "renderDelayMs": 14.1
+              "ttfbMs": 699,
+              "loadDelayMs": 1150.8,
+              "loadDurationMs": 232.3,
+              "renderDelayMs": 17.9
             },
             "screenshotRelPath": "lcp-paint/vest-monitor-chromium-unthrottled.png"
           }
@@ -1041,28 +1029,34 @@
         "cls": {
           "unit": "",
           "status": "measured",
-          "median": 0,
+          "median": 0.0043,
           "min": 0,
           "max": 0.0043,
           "n": 5,
+          "previousMedian": 0,
+          "deltaPct": null,
           "rating": "good"
         },
         "fcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 1956,
-          "min": 1756,
-          "max": 1968,
+          "median": 1896,
+          "min": 1708,
+          "max": 1972,
           "n": 5,
+          "previousMedian": 1956,
+          "deltaPct": -3.07,
           "rating": "needs-improvement"
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 713.1,
-          "min": 708.2,
-          "max": 719.9,
+          "median": 699,
+          "min": 693.6,
+          "max": 717.8,
           "n": 5,
+          "previousMedian": 713.1,
+          "deltaPct": -1.98,
           "rating": "good"
         }
       },
@@ -1070,26 +1064,32 @@
         "total": {
           "unit": "ms",
           "status": "measured",
-          "median": 2757.5,
-          "min": 2743.5,
-          "max": 2806.9,
-          "n": 5
+          "median": 2781.1,
+          "min": 2711.1,
+          "max": 2859.3,
+          "n": 5,
+          "previousMedian": 2757.5,
+          "deltaPct": 0.86
         },
         "prefetchQueue": {
           "unit": "ms",
           "status": "measured",
-          "median": 0.4,
+          "median": 0.1,
           "min": 0,
-          "max": 0.9,
-          "n": 5
+          "max": 0.5,
+          "n": 5,
+          "previousMedian": 0.4,
+          "deltaPct": -75
         },
         "prefetchQueuePct": {
           "unit": "%",
           "status": "measured",
-          "median": 0.01,
+          "median": 0,
           "min": 0,
-          "max": 0.03,
-          "n": 5
+          "max": 0.02,
+          "n": 5,
+          "previousMedian": 0.01,
+          "deltaPct": -100
         },
         "redirect": {
           "unit": "ms",
@@ -1097,7 +1097,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "redirectPct": {
           "unit": "%",
@@ -1105,111 +1107,139 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "dns": {
           "unit": "ms",
           "status": "measured",
-          "median": 0.9,
-          "min": 0.7,
-          "max": 1.7,
-          "n": 5
+          "median": 1.2,
+          "min": 0.8,
+          "max": 1.5,
+          "n": 5,
+          "previousMedian": 0.9,
+          "deltaPct": 33.33
         },
         "dnsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 0.03,
-          "min": 0.02,
+          "median": 0.04,
+          "min": 0.03,
           "max": 0.06,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0.03,
+          "deltaPct": 33.33
         },
         "tcpConnect": {
           "unit": "ms",
           "status": "measured",
-          "median": 234.6,
-          "min": 233.6,
-          "max": 238.2,
-          "n": 5
+          "median": 229.2,
+          "min": 227.6,
+          "max": 235.8,
+          "n": 5,
+          "previousMedian": 234.6,
+          "deltaPct": -2.3
         },
         "tcpConnectPct": {
           "unit": "%",
           "status": "measured",
-          "median": 8.51,
-          "min": 8.34,
-          "max": 8.56,
-          "n": 5
+          "median": 8.34,
+          "min": 8.24,
+          "max": 8.44,
+          "n": 5,
+          "previousMedian": 8.51,
+          "deltaPct": -2
         },
         "tls": {
           "unit": "ms",
           "status": "measured",
-          "median": 237.2,
-          "min": 236.8,
-          "max": 237.5,
-          "n": 5
+          "median": 233.1,
+          "min": 231.4,
+          "max": 240.5,
+          "n": 5,
+          "previousMedian": 237.2,
+          "deltaPct": -1.73
         },
         "tlsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 8.6,
-          "min": 8.45,
-          "max": 8.65,
-          "n": 5
+          "median": 8.48,
+          "min": 8.38,
+          "max": 8.55,
+          "n": 5,
+          "previousMedian": 8.6,
+          "deltaPct": -1.4
         },
         "serverWait": {
           "unit": "ms",
           "status": "measured",
-          "median": 236.5,
-          "min": 235.6,
-          "max": 244.4,
-          "n": 5
+          "median": 235,
+          "min": 229.4,
+          "max": 238.2,
+          "n": 5,
+          "previousMedian": 236.5,
+          "deltaPct": -0.63
         },
         "serverWaitPct": {
           "unit": "%",
           "status": "measured",
-          "median": 8.56,
-          "min": 8.43,
-          "max": 8.91,
-          "n": 5
+          "median": 8.45,
+          "min": 8.33,
+          "max": 8.49,
+          "n": 5,
+          "previousMedian": 8.56,
+          "deltaPct": -1.29
         },
         "contentDownload": {
           "unit": "ms",
           "status": "measured",
-          "median": 233.9,
-          "min": 233.5,
-          "max": 236.2,
-          "n": 5
+          "median": 230.3,
+          "min": 227.7,
+          "max": 237.9,
+          "n": 5,
+          "previousMedian": 233.9,
+          "deltaPct": -1.54
         },
         "contentDownloadPct": {
           "unit": "%",
           "status": "measured",
-          "median": 8.49,
-          "min": 8.33,
-          "max": 8.61,
-          "n": 5
+          "median": 8.33,
+          "min": 8.28,
+          "max": 8.4,
+          "n": 5,
+          "previousMedian": 8.49,
+          "deltaPct": -1.88
         },
         "domProcessing": {
           "unit": "ms",
           "status": "measured",
-          "median": 1811.6,
-          "min": 1787.3,
-          "max": 1862.6,
-          "n": 5
+          "median": 1851.5,
+          "min": 1789.5,
+          "max": 1903.3,
+          "n": 5,
+          "previousMedian": 1811.6,
+          "deltaPct": 2.2
         },
         "domProcessingPct": {
           "unit": "%",
           "status": "measured",
-          "median": 65.78,
-          "min": 65.15,
-          "max": 66.36,
-          "n": 5
+          "median": 66.23,
+          "min": 66.01,
+          "max": 66.57,
+          "n": 5,
+          "previousMedian": 65.78,
+          "deltaPct": 0.68
         },
         "loadEvent": {
           "unit": "ms",
           "status": "measured",
-          "median": 0.2,
+          "median": 0.3,
           "min": 0.1,
           "max": 0.3,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0.2,
+          "deltaPct": 50
         },
         "loadEventPct": {
           "unit": "%",
@@ -1217,39 +1247,49 @@
           "median": 0.01,
           "min": 0,
           "max": 0.01,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0.01,
+          "deltaPct": 0
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 713.1,
-          "min": 708.2,
-          "max": 719.9,
-          "n": 5
+          "median": 699,
+          "min": 693.6,
+          "max": 717.8,
+          "n": 5,
+          "previousMedian": 713.1,
+          "deltaPct": -1.98
         },
         "domInteractive": {
           "unit": "ms",
           "status": "measured",
-          "median": 1875.2,
-          "min": 1697.4,
-          "max": 1880.1,
-          "n": 5
+          "median": 1711.7,
+          "min": 1638.5,
+          "max": 1848.3,
+          "n": 5,
+          "previousMedian": 1875.2,
+          "deltaPct": -8.72
         },
         "firstPaint": {
           "unit": "ms",
           "status": "measured",
-          "median": 1680,
-          "min": 1672,
-          "max": 1696,
-          "n": 5
+          "median": 1664,
+          "min": 1648,
+          "max": 1716,
+          "n": 5,
+          "previousMedian": 1680,
+          "deltaPct": -0.95
         },
         "layoutAndPaint": {
           "unit": "ms",
           "status": "measured",
-          "median": 731.2,
-          "min": 719.9,
-          "max": 751.9,
-          "n": 5
+          "median": 734.5,
+          "min": 726.6,
+          "max": 760.3,
+          "n": 5,
+          "previousMedian": 731.2,
+          "deltaPct": 0.45
         },
         "cdpLayoutDuration": {
           "unit": "ms",
@@ -1257,15 +1297,17 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         }
       },
       "documentRequest": {
         "url": "https://vestmind.in/portfolio-monitor",
         "method": "GET",
         "status": 200,
-        "transferSize": 30830,
-        "bodySize": 30830,
+        "transferSize": 30809,
+        "bodySize": 30809,
         "headers": {
           "server": "nginx/1.24.0 (Ubuntu)",
           "cache-control": "public, max-age=0",
@@ -1278,66 +1320,82 @@
         "weight": {
           "unit": "bytes",
           "status": "measured",
-          "median": 1143499,
-          "min": 1125096,
-          "max": 1194113,
-          "n": 5
+          "median": 1209474,
+          "min": 1157536,
+          "max": 1209771,
+          "n": 5,
+          "previousMedian": 1143499,
+          "deltaPct": 5.77
         },
         "requests": {
           "unit": "requests",
           "status": "measured",
           "median": 82,
-          "min": 77,
+          "min": 82,
           "max": 82,
-          "n": 5
+          "n": 5,
+          "previousMedian": 82,
+          "deltaPct": 0
         },
         "jsBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 745505,
-          "min": 745197,
-          "max": 745610,
-          "n": 5
+          "median": 753244,
+          "min": 753159,
+          "max": 753335,
+          "n": 5,
+          "previousMedian": 745505,
+          "deltaPct": 1.04
         },
         "jsPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 65.2,
-          "min": 62.43,
-          "max": 66.23,
-          "n": 5
+          "median": 62.27,
+          "min": 62.27,
+          "max": 65.07,
+          "n": 5,
+          "previousMedian": 65.2,
+          "deltaPct": -4.49
         },
         "imagesBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 45783,
-          "min": 45782,
-          "max": 57901,
-          "n": 5
+          "median": 59395,
+          "min": 45783,
+          "max": 59404,
+          "n": 5,
+          "previousMedian": 45783,
+          "deltaPct": 29.73
         },
         "imagesPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 4.07,
-          "min": 4,
-          "max": 4.85,
-          "n": 5
+          "median": 4.91,
+          "min": 3.95,
+          "max": 4.91,
+          "n": 5,
+          "previousMedian": 4.07,
+          "deltaPct": 20.64
         },
         "cssFontBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 261105,
-          "min": 261077,
-          "max": 298640,
-          "n": 5
+          "median": 300686,
+          "min": 263162,
+          "max": 300735,
+          "n": 5,
+          "previousMedian": 261105,
+          "deltaPct": 15.16
         },
         "cssFontPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 23.19,
-          "min": 22.83,
-          "max": 25.01,
-          "n": 5
+          "median": 24.85,
+          "min": 22.72,
+          "max": 24.86,
+          "n": 5,
+          "previousMedian": 23.19,
+          "deltaPct": 7.16
         },
         "redirectCount": {
           "unit": "redirects",
@@ -1345,43 +1403,65 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "statusDistribution": {
           "status": "measured",
-          "2xx": 77,
+          "2xx": 82,
           "3xx": 0,
           "4xx": 0,
           "5xx": 0
         },
         "slowRequests": [
           {
+            "url": "https://vestmind.in/api/investment-state",
+            "ms": 1737.03
+          },
+          {
             "url": "https://vestmind.in/api/portfolio/monitor/actions/sanskar12srd%40gmail.com",
-            "ms": 1908.52
+            "ms": 1712.73
           },
           {
             "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
-            "ms": 1633.16
+            "ms": 1601.58
           },
           {
             "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
-            "ms": 1382.33
-          },
-          {
-            "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
-            "ms": 1148.64
+            "ms": 1372.74
           },
           {
             "url": "https://vestmind.in/components/site-footer/site-footer.js",
-            "ms": 1148.28
+            "ms": 1130.59
+          },
+          {
+            "url": "https://vestmind.in/api/billing/subscription",
+            "ms": 1081.48
+          },
+          {
+            "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
+            "ms": 1168.5
+          },
+          {
+            "url": "https://vestmind.in/components/primary-menu/products-dropdown/products-dropdown.js",
+            "ms": 1169.63
+          },
+          {
+            "url": "https://vestmind.in/components/primary-menu/primary-menu-post-login/primary-menu-post-login.js",
+            "ms": 1128.24
+          },
+          {
+            "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
+            "ms": 1017.1
+          },
+          {
+            "url": "https://vestmind.in/components/logo/logo.js",
+            "ms": 1016.39
           },
           {
             "url": "https://vestmind.in/components/primary-menu/primary-menu.js",
-            "ms": 1002.38
-          },
-          {
-            "url": "https://vestmind.in/api/investment-state",
-            "ms": 1694.95
+            "ms": 1166.49
           }
         ]
       },
@@ -1390,28 +1470,63 @@
         "errors": [],
         "api": {
           "status": "measured",
-          "n": 52,
-          "avgMs": 692.24,
-          "p95Ms": 1502.453,
-          "p99Ms": 1653.1618,
+          "n": 59,
+          "avgMs": 674.59,
+          "p95Ms": 1438.653,
+          "p99Ms": 1599.405,
           "errorRate": 0,
           "p95LowConfidence": false,
           "p99LowConfidence": true,
           "calls": [
             {
-              "url": "https://vestmind.in/api/i18n/languages",
+              "url": "https://vestmind.in/api/notifications/priority",
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 241.8,
+              "durationMs": 241.34,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:14.692Z",
+              "timestamp": "2026-11-11T09:21:54.622Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 240.2,
-                "downloadMs": 1.36
+                "ttfbMs": 239.99,
+                "downloadMs": 0.87
+              },
+              "sizes": {
+                "requestHeadersSize": 1419,
+                "requestBodySize": 0,
+                "responseHeadersSize": 0,
+                "responseBodySize": 2225,
+                "transferSize": 2225
+              },
+              "requestHeaders": {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+                "referer": "https://vestmind.in/portfolio-monitor"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "cache-control": "private, no-store",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:21:54 GMT",
+                "content-encoding": "gzip"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/i18n/languages",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 235,
+              "failed": false,
+              "timestamp": "2026-11-11T09:21:54.632Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 233.89,
+                "downloadMs": 0.92
               },
               "sizes": {
                 "requestHeadersSize": 636,
@@ -1429,42 +1544,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:14 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/notifications/priority",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 246.74,
-              "failed": false,
-              "timestamp": "2026-11-10T13:52:14.692Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 245.87,
-                "downloadMs": 0.66
-              },
-              "sizes": {
-                "requestHeadersSize": 1419,
-                "requestBodySize": 0,
-                "responseHeadersSize": 0,
-                "responseBodySize": 1568,
-                "transferSize": 1568
-              },
-              "requestHeaders": {
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
-                "referer": "https://vestmind.in/portfolio-monitor"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "cache-control": "private, no-store",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:14 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:54 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1474,15 +1554,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 241.95,
+              "durationMs": 238.61,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:14.759Z",
+              "timestamp": "2026-11-11T09:21:54.705Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 240.06,
-                "downloadMs": 1.78
+                "ttfbMs": 236.42,
+                "downloadMs": 1.97
               },
               "sizes": {
                 "requestHeadersSize": 1354,
@@ -1498,8 +1578,76 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:14 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:54 GMT",
                 "content-length": "479"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/portfolio/monitor/target/sanskar12srd%40gmail.com",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 439.82,
+              "failed": false,
+              "timestamp": "2026-11-11T09:21:55.620Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 435.66,
+                "downloadMs": 3.9
+              },
+              "sizes": {
+                "requestHeadersSize": 1469,
+                "requestBodySize": 0,
+                "responseHeadersSize": 0,
+                "responseBodySize": 5332,
+                "transferSize": 5332
+              },
+              "requestHeaders": {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+                "referer": "https://vestmind.in/monitor/basic/"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:21:55 GMT",
+                "content-encoding": "gzip"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/portfolio/user/sanskar12srd%40gmail.com",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 465.58,
+              "failed": false,
+              "timestamp": "2026-11-11T09:21:55.645Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 460.87,
+                "downloadMs": 4.15
+              },
+              "sizes": {
+                "requestHeadersSize": 1449,
+                "requestBodySize": 0,
+                "responseHeadersSize": 0,
+                "responseBodySize": 3405,
+                "transferSize": 3405
+              },
+              "requestHeaders": {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+                "referer": "https://vestmind.in/monitor/basic/"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:21:55 GMT",
+                "content-encoding": "gzip"
               },
               "postData": null
             },
@@ -1508,15 +1656,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 265.2,
+              "durationMs": 370.7,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:15.578Z",
+              "timestamp": "2026-11-11T09:21:55.667Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 264.23,
-                "downloadMs": 0.67
+                "ttfbMs": 368.78,
+                "downloadMs": 1.62
               },
               "sizes": {
                 "requestHeadersSize": 685,
@@ -1534,75 +1682,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:15 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/portfolio/monitor/target/sanskar12srd%40gmail.com",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 366.48,
-              "failed": false,
-              "timestamp": "2026-11-10T13:52:15.596Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 364.73,
-                "downloadMs": 1.63
-              },
-              "sizes": {
-                "requestHeadersSize": 1469,
-                "requestBodySize": 0,
-                "responseHeadersSize": 0,
-                "responseBodySize": 5272,
-                "transferSize": 5272
-              },
-              "requestHeaders": {
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
-                "referer": "https://vestmind.in/monitor/basic/"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:15 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/portfolio/user/sanskar12srd%40gmail.com",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 418.99,
-              "failed": false,
-              "timestamp": "2026-11-10T13:52:15.649Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 418.1,
-                "downloadMs": 0.8
-              },
-              "sizes": {
-                "requestHeadersSize": 1449,
-                "requestBodySize": 0,
-                "responseHeadersSize": 0,
-                "responseBodySize": 3428,
-                "transferSize": 3428
-              },
-              "requestHeaders": {
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
-                "referer": "https://vestmind.in/monitor/basic/"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:15 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:55 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1612,22 +1692,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 649.73,
+              "durationMs": 841.35,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:15.875Z",
+              "timestamp": "2026-11-11T09:21:56.021Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 643.63,
-                "downloadMs": 5.85
+                "ttfbMs": 835.12,
+                "downloadMs": 4.07
               },
               "sizes": {
                 "requestHeadersSize": 1473,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 14576,
-                "transferSize": 14576
+                "responseBodySize": 16104,
+                "transferSize": 16104
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -1636,7 +1716,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:15 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:55 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1646,22 +1726,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 936.68,
+              "durationMs": 1026.25,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:16.166Z",
+              "timestamp": "2026-11-11T09:21:56.206Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 932.86,
-                "downloadMs": 3.7
+                "ttfbMs": 1017.51,
+                "downloadMs": 8.32
               },
               "sizes": {
                 "requestHeadersSize": 1471,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 6819,
-                "transferSize": 6819
+                "responseBodySize": 8298,
+                "transferSize": 8298
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -1670,7 +1750,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:16 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:56 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1680,22 +1760,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1158.69,
+              "durationMs": 1244.6,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:16.394Z",
+              "timestamp": "2026-11-11T09:21:56.537Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1154.08,
-                "downloadMs": 4.35
+                "ttfbMs": 1239.6,
+                "downloadMs": 4.72
               },
               "sizes": {
                 "requestHeadersSize": 1481,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 5432,
-                "transferSize": 5432
+                "responseBodySize": 5524,
+                "transferSize": 5524
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -1704,7 +1784,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:16 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:56 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1714,22 +1794,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 513.13,
+              "durationMs": 608.17,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:16.578Z",
+              "timestamp": "2026-11-11T09:21:56.537Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 511.28,
-                "downloadMs": 1.53
+                "ttfbMs": 606.43,
+                "downloadMs": 1.42
               },
               "sizes": {
                 "requestHeadersSize": 1405,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 485,
-                "transferSize": 485
+                "responseBodySize": 495,
+                "transferSize": 495
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -1739,8 +1819,8 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:16 GMT",
-                "content-length": "133"
+                "date": "Wed, 11 Nov 2026 09:21:56 GMT",
+                "content-length": "143"
               },
               "postData": null
             },
@@ -1749,22 +1829,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1279.42,
+              "durationMs": 1374.57,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:16.578Z",
+              "timestamp": "2026-11-11T09:21:56.563Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1275.14,
-                "downloadMs": 4.13
+                "ttfbMs": 1366.92,
+                "downloadMs": 7.52
               },
               "sizes": {
                 "requestHeadersSize": 1403,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 16483,
-                "transferSize": 16483
+                "responseBodySize": 16977,
+                "transferSize": 16977
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -1774,7 +1854,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "private, no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:16 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:56 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1784,22 +1864,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 580.1,
+              "durationMs": 670.05,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:16.578Z",
+              "timestamp": "2026-11-11T09:21:56.579Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 576.3,
-                "downloadMs": 3.68
+                "ttfbMs": 669.03,
+                "downloadMs": 0.85
               },
               "sizes": {
                 "requestHeadersSize": 1415,
                 "requestBodySize": 0,
                 "responseHeadersSize": 0,
-                "responseBodySize": 1087,
-                "transferSize": 1087
+                "responseBodySize": 1090,
+                "transferSize": 1090
               },
               "requestHeaders": {
                 "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
@@ -1809,7 +1889,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:16 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:56 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -1819,15 +1899,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 247.67,
+              "durationMs": 246.31,
               "failed": false,
-              "timestamp": "2026-11-10T13:52:16.775Z",
+              "timestamp": "2026-11-11T09:21:56.825Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 243.28,
-                "downloadMs": 4.18
+                "ttfbMs": 242.29,
+                "downloadMs": 3.67
               },
               "sizes": {
                 "requestHeadersSize": 1399,
@@ -1843,7 +1923,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:52:16 GMT",
+                "date": "Wed, 11 Nov 2026 09:21:56 GMT",
                 "content-length": "664"
               },
               "postData": null
@@ -1876,33 +1956,35 @@
         "reason": "Engine does not support Chrome DevTools Protocol"
       },
       "runCount": 5,
-      "lastRunAt": "2026-11-10T13:44:22.106Z",
+      "lastRunAt": "2026-11-11T09:13:40.434Z",
       "warmCache": false,
       "vitals": {
         "lcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 1788,
-          "min": 1736,
-          "max": 1953,
+          "median": 1757,
+          "min": 1729,
+          "max": 1983,
           "n": 5,
+          "previousMedian": 1788,
+          "deltaPct": -1.73,
           "rating": "good",
           "lcpAttribution": {
             "target": "#primary-navigation>a.investor-nav",
             "tagName": "a",
-            "textSnippet": "VestStudio",
-            "size": 1450,
+            "textSnippet": "VestFire",
+            "size": 1061,
             "rect": {
-              "x": 403,
+              "x": 824,
               "y": 11,
-              "width": 73,
+              "width": 53,
               "height": 72
             },
             "subParts": {
-              "ttfbMs": 709,
+              "ttfbMs": 714,
               "loadDelayMs": 0,
               "loadDurationMs": 0,
-              "renderDelayMs": 1027
+              "renderDelayMs": 1218
             },
             "screenshotRelPath": "lcp-paint/vest-monitor-firefox.png"
           }
@@ -1932,19 +2014,23 @@
         "fcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 1788,
-          "min": 1736,
-          "max": 1953,
+          "median": 1757,
+          "min": 1729,
+          "max": 1983,
           "n": 5,
-          "rating": "good"
+          "previousMedian": 1788,
+          "deltaPct": -1.73,
+          "rating": "needs-improvement"
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 721,
-          "min": 704,
-          "max": 733,
+          "median": 714,
+          "min": 695,
+          "max": 721,
           "n": 5,
+          "previousMedian": 721,
+          "deltaPct": -0.97,
           "rating": "good"
         }
       },
@@ -1952,10 +2038,12 @@
         "total": {
           "unit": "ms",
           "status": "measured",
-          "median": 2947,
-          "min": 2683,
-          "max": 3196,
-          "n": 5
+          "median": 2795,
+          "min": 2718,
+          "max": 3032,
+          "n": 5,
+          "previousMedian": 2947,
+          "deltaPct": -5.16
         },
         "prefetchQueue": {
           "unit": "ms",
@@ -1963,7 +2051,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "prefetchQueuePct": {
           "unit": "%",
@@ -1971,7 +2061,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "redirect": {
           "unit": "ms",
@@ -1979,7 +2071,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "redirectPct": {
           "unit": "%",
@@ -1987,71 +2081,89 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "dns": {
           "unit": "ms",
           "status": "measured",
-          "median": 7,
-          "min": 0,
-          "max": 11,
-          "n": 5
+          "median": 6,
+          "min": 2,
+          "max": 15,
+          "n": 5,
+          "previousMedian": 7,
+          "deltaPct": -14.29
         },
         "dnsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 0.22,
-          "min": 0,
-          "max": 0.4,
-          "n": 5
+          "median": 0.21,
+          "min": 0.07,
+          "max": 0.54,
+          "n": 5,
+          "previousMedian": 0.22,
+          "deltaPct": -4.55
         },
         "tcpConnect": {
           "unit": "ms",
           "status": "measured",
-          "median": 233,
-          "min": 229,
-          "max": 252,
-          "n": 5
+          "median": 231,
+          "min": 228,
+          "max": 237,
+          "n": 5,
+          "previousMedian": 233,
+          "deltaPct": -0.86
         },
         "tcpConnectPct": {
           "unit": "%",
           "status": "measured",
-          "median": 8.47,
-          "min": 7.35,
-          "max": 8.65,
-          "n": 5
+          "median": 8.16,
+          "min": 7.62,
+          "max": 8.43,
+          "n": 5,
+          "previousMedian": 8.47,
+          "deltaPct": -3.66
         },
         "tls": {
           "unit": "ms",
           "status": "measured",
-          "median": 234,
-          "min": 233,
-          "max": 235,
-          "n": 5
+          "median": 232,
+          "min": 229,
+          "max": 239,
+          "n": 5,
+          "previousMedian": 234,
+          "deltaPct": -0.85
         },
         "tlsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 7.94,
-          "min": 7.29,
-          "max": 8.68,
-          "n": 5
+          "median": 8.19,
+          "min": 7.65,
+          "max": 8.5,
+          "n": 5,
+          "previousMedian": 7.94,
+          "deltaPct": 3.15
         },
         "serverWait": {
           "unit": "ms",
           "status": "measured",
-          "median": 236,
-          "min": 235,
-          "max": 239,
-          "n": 5
+          "median": 233,
+          "min": 230,
+          "max": 241,
+          "n": 5,
+          "previousMedian": 236,
+          "deltaPct": -1.27
         },
         "serverWaitPct": {
           "unit": "%",
           "status": "measured",
-          "median": 8.04,
-          "min": 7.38,
-          "max": 8.76,
-          "n": 5
+          "median": 8.23,
+          "min": 7.68,
+          "max": 8.57,
+          "n": 5,
+          "previousMedian": 8.04,
+          "deltaPct": 2.36
         },
         "contentDownload": {
           "unit": "ms",
@@ -2059,7 +2171,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "contentDownloadPct": {
           "unit": "%",
@@ -2067,23 +2181,29 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "domProcessing": {
           "unit": "ms",
           "status": "measured",
-          "median": 2241,
-          "min": 1974,
-          "max": 2475,
-          "n": 5
+          "median": 2100,
+          "min": 2017,
+          "max": 2317,
+          "n": 5,
+          "previousMedian": 2241,
+          "deltaPct": -6.29
         },
         "domProcessingPct": {
           "unit": "%",
           "status": "measured",
-          "median": 75.33,
-          "min": 73.42,
-          "max": 77.44,
-          "n": 5
+          "median": 75.13,
+          "min": 74.04,
+          "max": 76.42,
+          "n": 5,
+          "previousMedian": 75.33,
+          "deltaPct": -0.27
         },
         "loadEvent": {
           "unit": "ms",
@@ -2091,31 +2211,39 @@
           "median": 0,
           "min": 0,
           "max": 1,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "loadEventPct": {
           "unit": "%",
           "status": "measured",
           "median": 0,
           "min": 0,
-          "max": 0.03,
-          "n": 5
+          "max": 0.04,
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 721,
-          "min": 704,
-          "max": 733,
-          "n": 5
+          "median": 714,
+          "min": 695,
+          "max": 721,
+          "n": 5,
+          "previousMedian": 721,
+          "deltaPct": -0.97
         },
         "domInteractive": {
           "unit": "ms",
           "status": "measured",
-          "median": 1745,
-          "min": 1691,
-          "max": 1912,
-          "n": 5
+          "median": 1684,
+          "min": 1664,
+          "max": 1929,
+          "n": 5,
+          "previousMedian": 1745,
+          "deltaPct": -3.5
         },
         "firstPaint": {
           "unit": "ms",
@@ -2126,7 +2254,7 @@
           "max": null,
           "n": 0,
           "fallback": {
-            "value": 1728,
+            "value": 1724,
             "from": "chromium"
           }
         },
@@ -2139,7 +2267,7 @@
           "max": null,
           "n": 0,
           "fallback": {
-            "value": 769.7,
+            "value": 767.9,
             "from": "chromium"
           }
         },
@@ -2161,8 +2289,8 @@
         "url": "https://vestmind.in/portfolio-monitor",
         "method": "GET",
         "status": 200,
-        "transferSize": 30705,
-        "bodySize": 30259,
+        "transferSize": 30717,
+        "bodySize": 30271,
         "headers": {
           "server": "nginx/1.24.0 (Ubuntu)",
           "cache-control": "public, max-age=0",
@@ -2175,66 +2303,82 @@
         "weight": {
           "unit": "bytes",
           "status": "measured",
-          "median": 1223979,
-          "min": 1151995,
-          "max": 1504556,
-          "n": 5
+          "median": 1520466,
+          "min": 1191960,
+          "max": 1520540,
+          "n": 5,
+          "previousMedian": 1223979,
+          "deltaPct": 24.22
         },
         "requests": {
           "unit": "requests",
           "status": "measured",
-          "median": 76,
-          "min": 71,
+          "median": 83,
+          "min": 73,
           "max": 83,
-          "n": 5
+          "n": 5,
+          "previousMedian": 76,
+          "deltaPct": 9.21
         },
         "jsBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 776060,
-          "min": 775469,
-          "max": 776107,
-          "n": 5
+          "median": 783827,
+          "min": 783757,
+          "max": 783873,
+          "n": 5,
+          "previousMedian": 776060,
+          "deltaPct": 1
         },
         "jsPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 63.41,
-          "min": 51.56,
-          "max": 67.32,
-          "n": 5
+          "median": 51.55,
+          "min": 51.55,
+          "max": 65.75,
+          "n": 5,
+          "previousMedian": 63.41,
+          "deltaPct": -18.7
         },
         "imagesBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 64450,
+          "median": 78330,
           "min": 64450,
-          "max": 76836,
-          "n": 5
+          "max": 78330,
+          "n": 5,
+          "previousMedian": 64450,
+          "deltaPct": 21.54
         },
         "imagesPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 5.27,
-          "min": 4.66,
-          "max": 5.59,
-          "n": 5
+          "median": 5.15,
+          "min": 5.15,
+          "max": 5.41,
+          "n": 5,
+          "previousMedian": 5.27,
+          "deltaPct": -2.28
         },
         "cssFontBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 290533,
-          "min": 262739,
-          "max": 557963,
-          "n": 5
+          "median": 560108,
+          "min": 264769,
+          "max": 560148,
+          "n": 5,
+          "previousMedian": 290533,
+          "deltaPct": 92.79
         },
         "cssFontPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 23.74,
-          "min": 22.81,
-          "max": 37.08,
-          "n": 5
+          "median": 36.84,
+          "min": 22.21,
+          "max": 36.84,
+          "n": 5,
+          "previousMedian": 23.74,
+          "deltaPct": 55.18
         },
         "redirectCount": {
           "unit": "redirects",
@@ -2242,103 +2386,53 @@
           "median": 1,
           "min": 1,
           "max": 1,
-          "n": 5
+          "n": 5,
+          "previousMedian": 1,
+          "deltaPct": 0
         },
         "statusDistribution": {
           "status": "measured",
-          "2xx": 75,
+          "2xx": 82,
           "3xx": 1,
           "4xx": 0,
           "5xx": 0
         },
         "slowRequests": [
           {
-            "url": "https://vestmind.in/apple-touch-icon.png",
-            "ms": 1296.52
-          },
-          {
-            "url": "https://vestmind.in/favicon-32.png",
-            "ms": 1286.64
-          },
-          {
-            "url": "https://vestmind.in/api/portfolio/user/sanskar12srd%40gmail.com",
-            "ms": 1107.58
-          },
-          {
-            "url": "https://vestmind.in/api/portfolio/monitor/target/sanskar12srd%40gmail.com",
-            "ms": 1104.22
-          },
-          {
-            "url": "https://vestmind.in/api/investment-state",
-            "ms": 1649.74
+            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
+            "ms": 1777.34
           },
           {
             "url": "https://vestmind.in/api/portfolio/monitor/actions/sanskar12srd%40gmail.com",
-            "ms": 1433.63
-          },
-          {
-            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
-            "ms": 1520.16
-          },
-          {
-            "url": "https://vestmind.in/api/billing/subscription",
-            "ms": 1328.37
+            "ms": 1541.8
           },
           {
             "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
-            "ms": 1514.43
+            "ms": 1524.77
           },
           {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/portfolio-stress.js",
-            "ms": 1034.99
+            "url": "https://vestmind.in/favicon-32.png",
+            "ms": 1167.24
           },
           {
-            "url": "https://vestmind.in/master-architect/assets/assets/memory/memory-prompt.js",
-            "ms": 1034.79
+            "url": "https://vestmind.in/apple-touch-icon.png",
+            "ms": 1165.66
           },
           {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/fund-spectrum.js",
-            "ms": 1032.91
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/broker-connect/brokers.js",
-            "ms": 1032.71
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/vendor/xlsx.full.min.js",
-            "ms": 1032.58
-          },
-          {
-            "url": "https://vestmind.in/monitor/basic/basic-chat.js",
-            "ms": 1032.55
-          },
-          {
-            "url": "https://vestmind.in/monitor/basic/basic-monitor.js",
-            "ms": 1032.42
-          },
-          {
-            "url": "https://vestmind.in/monitor/valuation-view.js",
-            "ms": 1031.92
-          },
-          {
-            "url": "https://vestmind.in/monitor/basic/basic-trade.js",
-            "ms": 1031.67
-          },
-          {
-            "url": "https://vestmind.in/logos/logos.js",
-            "ms": 1030.11
-          },
-          {
-            "url": "https://vestmind.in/master-architect/assets/assets/selection/fund-valuation.js",
-            "ms": 1029.49
-          },
-          {
-            "url": "https://vestmind.in/api/journey/landing",
-            "ms": 1011.77
+            "url": "https://vestmind.in/api/investment-state",
+            "ms": 1501.66
           },
           {
             "url": "https://vestmind.in/images/generated/vestmindLandingHero-1920.avif",
-            "ms": 1137.46
+            "ms": 1112.07
+          },
+          {
+            "url": "https://vestmind.in/components/logo/logo.js",
+            "ms": 1154.6
+          },
+          {
+            "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
+            "ms": 1011.86
           }
         ]
       },
@@ -2347,28 +2441,64 @@
         "errors": [],
         "api": {
           "status": "measured",
-          "n": 57,
-          "avgMs": 757.16,
-          "p95Ms": 1515.576,
-          "p99Ms": 1587.9664,
+          "n": 60,
+          "avgMs": 648.29,
+          "p95Ms": 1365.164,
+          "p99Ms": 1531.7523,
           "errorRate": 0,
           "p95LowConfidence": false,
           "p99LowConfidence": true,
           "calls": [
             {
-              "url": "https://vestmind.in/api/i18n/languages",
+              "url": "https://vestmind.in/api/notifications/priority",
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 241.79,
+              "durationMs": 241.01,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:24.074Z",
+              "timestamp": "2026-11-11T09:13:42.582Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 239.05,
-                "downloadMs": 0.81
+                "ttfbMs": 239.24,
+                "downloadMs": 0.11
+              },
+              "sizes": {
+                "requestHeadersSize": 1143,
+                "requestBodySize": 0,
+                "responseHeadersSize": 525,
+                "responseBodySize": 1837,
+                "transferSize": 2362
+              },
+              "requestHeaders": {
+                "accept": "*/*",
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+                "referer": "https://vestmind.in/portfolio-monitor"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "cache-control": "private, no-store",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:13:42 GMT",
+                "content-encoding": "gzip"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/i18n/languages",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 235.87,
+              "failed": false,
+              "timestamp": "2026-11-11T09:13:42.584Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 232.59,
+                "downloadMs": 0.09
               },
               "sizes": {
                 "requestHeadersSize": 411,
@@ -2386,43 +2516,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:23 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/notifications/priority",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 248.64,
-              "failed": false,
-              "timestamp": "2026-11-10T13:44:24.075Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 246.79,
-                "downloadMs": 0.07
-              },
-              "sizes": {
-                "requestHeadersSize": 1143,
-                "requestBodySize": 0,
-                "responseHeadersSize": 525,
-                "responseBodySize": 1188,
-                "transferSize": 1713
-              },
-              "requestHeaders": {
-                "accept": "*/*",
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
-                "referer": "https://vestmind.in/portfolio-monitor"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "cache-control": "private, no-store",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:23 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:42 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2432,15 +2526,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 240.38,
+              "durationMs": 244.44,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:24.096Z",
+              "timestamp": "2026-11-11T09:13:42.620Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 238.63,
-                "downloadMs": 0.03
+                "ttfbMs": 234.9,
+                "downloadMs": 0.06
               },
               "sizes": {
                 "requestHeadersSize": 1132,
@@ -2457,7 +2551,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:23 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:42 GMT",
                 "content-length": "479"
               },
               "postData": null
@@ -2467,22 +2561,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 478.09,
+              "durationMs": 414.56,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:25.175Z",
+              "timestamp": "2026-11-11T09:13:43.789Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 461.64,
-                "downloadMs": 0.54
+                "ttfbMs": 406.28,
+                "downloadMs": 0.98
               },
               "sizes": {
                 "requestHeadersSize": 1209,
                 "requestBodySize": 0,
                 "responseHeadersSize": 491,
-                "responseBodySize": 4877,
-                "transferSize": 5368
+                "responseBodySize": 4929,
+                "transferSize": 5420
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -2492,7 +2586,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:43 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2502,15 +2596,15 @@
               "method": "GET",
               "status": 304,
               "statusText": "304",
-              "durationMs": 377.64,
+              "durationMs": 300.27,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:25.185Z",
+              "timestamp": "2026-11-11T09:13:43.790Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 375.35,
-                "downloadMs": 0.03
+                "ttfbMs": 298.2,
+                "downloadMs": 0.08
               },
               "sizes": {
                 "requestHeadersSize": 408,
@@ -2527,7 +2621,7 @@
               "responseHeaders": {
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT"
+                "date": "Wed, 11 Nov 2026 09:13:43 GMT"
               },
               "postData": null
             },
@@ -2536,22 +2630,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 505.43,
+              "durationMs": 433.99,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:25.205Z",
+              "timestamp": "2026-11-11T09:13:43.808Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 492.13,
-                "downloadMs": 0.1
+                "ttfbMs": 428.74,
+                "downloadMs": 1.16
               },
               "sizes": {
                 "requestHeadersSize": 1199,
                 "requestBodySize": 0,
                 "responseHeadersSize": 491,
-                "responseBodySize": 3063,
-                "transferSize": 3554
+                "responseBodySize": 3041,
+                "transferSize": 3532
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -2561,7 +2655,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:43 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2571,22 +2665,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 901.05,
+              "durationMs": 623.91,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:25.598Z",
+              "timestamp": "2026-11-11T09:13:43.995Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 881.87,
-                "downloadMs": 3.24
+                "ttfbMs": 617.95,
+                "downloadMs": 1.32
               },
               "sizes": {
                 "requestHeadersSize": 1211,
                 "requestBodySize": 0,
-                "responseHeadersSize": 491,
-                "responseBodySize": 14112,
-                "transferSize": 14603
+                "responseHeadersSize": 492,
+                "responseBodySize": 15610,
+                "transferSize": 16102
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -2596,7 +2690,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:43 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2606,22 +2700,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1176.06,
+              "durationMs": 927.04,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:25.878Z",
+              "timestamp": "2026-11-11T09:13:44.303Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1163.81,
-                "downloadMs": 0.12
+                "ttfbMs": 921.68,
+                "downloadMs": 1.06
               },
               "sizes": {
                 "requestHeadersSize": 1210,
                 "requestBodySize": 0,
                 "responseHeadersSize": 491,
-                "responseBodySize": 6420,
-                "transferSize": 6911
+                "responseBodySize": 7888,
+                "transferSize": 8379
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -2631,7 +2725,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:44 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2641,22 +2735,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1187.36,
+              "durationMs": 1174.56,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:25.888Z",
+              "timestamp": "2026-11-11T09:13:44.555Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1172.98,
-                "downloadMs": 1.78
+                "ttfbMs": 1166.45,
+                "downloadMs": 1.96
               },
               "sizes": {
                 "requestHeadersSize": 1215,
                 "requestBodySize": 0,
                 "responseHeadersSize": 491,
-                "responseBodySize": 5057,
-                "transferSize": 5548
+                "responseBodySize": 5148,
+                "transferSize": 5639
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -2666,7 +2760,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:44 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2676,22 +2770,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 713.88,
+              "durationMs": 778.79,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:26.047Z",
+              "timestamp": "2026-11-11T09:13:44.624Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 712.14,
+                "ttfbMs": 776.83,
                 "downloadMs": 0.07
               },
               "sizes": {
                 "requestHeadersSize": 1136,
                 "requestBodySize": 0,
                 "responseHeadersSize": 511,
-                "responseBodySize": 133,
-                "transferSize": 644
+                "responseBodySize": 143,
+                "transferSize": 654
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -2702,8 +2796,44 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:25 GMT",
-                "content-length": "133"
+                "date": "Wed, 11 Nov 2026 09:13:44 GMT",
+                "content-length": "143"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/investment-state",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 1357.98,
+              "failed": false,
+              "timestamp": "2026-11-11T09:13:44.736Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 1346.68,
+                "downloadMs": 3.68
+              },
+              "sizes": {
+                "requestHeadersSize": 1176,
+                "requestBodySize": 0,
+                "responseHeadersSize": 526,
+                "responseBodySize": 16394,
+                "transferSize": 16920
+              },
+              "requestHeaders": {
+                "accept": "*/*",
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+                "referer": "https://vestmind.in/monitor/basic/"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "cache-control": "private, no-store",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:13:44 GMT",
+                "content-encoding": "gzip"
               },
               "postData": null
             },
@@ -2712,14 +2842,14 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 851.37,
+              "durationMs": 887.48,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:26.185Z",
+              "timestamp": "2026-11-11T09:13:44.738Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 849.71,
+                "ttfbMs": 886.25,
                 "downloadMs": 0.09
               },
               "sizes": {
@@ -2738,43 +2868,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:26 GMT",
-                "content-encoding": "gzip"
-              },
-              "postData": null
-            },
-            {
-              "url": "https://vestmind.in/api/investment-state",
-              "method": "GET",
-              "status": 200,
-              "statusText": "OK",
-              "durationMs": 1487.95,
-              "failed": false,
-              "timestamp": "2026-11-10T13:44:26.188Z",
-              "timing": {
-                "dnsMs": null,
-                "tcpMs": null,
-                "tlsMs": null,
-                "ttfbMs": 1472.68,
-                "downloadMs": 2.65
-              },
-              "sizes": {
-                "requestHeadersSize": 1176,
-                "requestBodySize": 0,
-                "responseHeadersSize": 526,
-                "responseBodySize": 16005,
-                "transferSize": 16531
-              },
-              "requestHeaders": {
-                "accept": "*/*",
-                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
-                "referer": "https://vestmind.in/monitor/basic/"
-              },
-              "responseHeaders": {
-                "content-type": "application/json; charset=utf-8",
-                "cache-control": "private, no-store",
-                "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:26 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:44 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -2784,15 +2878,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 259.79,
+              "durationMs": 250.58,
               "failed": false,
-              "timestamp": "2026-11-10T13:44:26.501Z",
+              "timestamp": "2026-11-11T09:13:45.077Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 251.23,
-                "downloadMs": 0.03
+                "ttfbMs": 239.6,
+                "downloadMs": 0.04
               },
               "sizes": {
                 "requestHeadersSize": 1174,
@@ -2809,7 +2903,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:44:26 GMT",
+                "date": "Wed, 11 Nov 2026 09:13:44 GMT",
                 "content-length": "664"
               },
               "postData": null
@@ -2821,11 +2915,162 @@
         "status": "measured",
         "bySeverity": {
           "critical": 0,
-          "serious": 1,
+          "serious": 3,
           "moderate": 0,
           "minor": 0
         },
         "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+            "wcagTags": [
+              "wcag2aa",
+              "wcag143"
+            ],
+            "selectors": [
+              "#frame-pulse .vmb-hello-sub > span",
+              "#frame-pulse time",
+              "#frame-pulse .is-sell > .vmb-tool-hint[aria-hidden=\"true\"]",
+              "#frame-pulse button[data-vmb-tool=\"cash\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+              "#frame-pulse button[data-vmb-tool=\"buy\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+              "#frame-pulse button[data-vmb-tool=\"memory\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+              "#frame-pulse button[data-vmb-tool=\"chat\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+              "#frame-pulse button[data-vmb-tool=\"stress\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+              "#frame-pulse article:nth-child(2) > .vmb-label",
+              "#frame-pulse article:nth-child(2) > small",
+              "#frame-pulse article:nth-child(3) > .vmb-label",
+              "#frame-pulse article:nth-child(3) > .is-up",
+              "#frame-pulse article:nth-child(3) > small:nth-child(3)",
+              "#frame-pulse small:nth-child(3) > .is-up",
+              "#frame-pulse .vmb-progress",
+              "#frame-pulse .vmb-card[data-sheet=\"plan\"][aria-haspopup=\"dialog\"] > span > b",
+              "#frame-pulse .vmb-card[data-sheet=\"plan\"][aria-haspopup=\"dialog\"] > span > small",
+              "#frame-pulse button[data-sheet=\"goals\"] > span > b",
+              "#frame-pulse button[data-sheet=\"goals\"] > span > small",
+              "#frame-pulse button[data-sheet=\"watching\"] > span > b",
+              "#frame-pulse button[data-sheet=\"watching\"] > span > small",
+              "#frame-pulse .vmb-event-shortcut > span > b",
+              "#frame-pulse .vmb-event-shortcut > span > small",
+              "#frame-pulse #vmb-portfolio-title",
+              "#frame-pulse section[aria-labelledby=\"vmb-portfolio-title\"] > .vmb-panel-head > span",
+              "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-name",
+              "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-sub > .is-add.vmb-chip",
+              "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-foot > span",
+              "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-foot > em",
+              "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-name",
+              "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-sub > .is-add.vmb-chip",
+              "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-foot > span",
+              "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-foot > em",
+              "#frame-pulse button[data-class=\"cash\"] > .vmb-tile-name",
+              "#frame-pulse .vmb-tile-sub > .is-hold.vmb-chip",
+              "#frame-pulse button[data-class=\"cash\"] > .vmb-tile-foot > span",
+              "#frame-pulse button[data-class=\"cash\"] > .vmb-tile-foot > em",
+              "#frame-pulse .vmb-detail-head > b",
+              "#frame-pulse .vmb-detail-head > span:nth-child(2)",
+              "#frame-pulse .vmb-detail-head > .is-add.vmb-chip",
+              "#frame-pulse .vmb-detail-head > strong",
+              "#frame-pulse strong > small",
+              "#frame-pulse .vmb-why",
+              "#frame-pulse .vmb-why > b",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-name > b",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-name > small:nth-child(2)",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-name > .vmb-price-stamp",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-value.vmb-row-num > small",
+              "#frame-pulse .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-return.vmb-row-num > small",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-name > b",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-name > small:nth-child(2)",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-name > .vmb-price-stamp",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-value.vmb-row-num > small",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-return.vmb-row-num > .is-down.vmb-fig",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-return.vmb-row-num > small",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-mark.vmb-mark-logo[aria-hidden=\"true\"] > .vm-logo-stock.vm-logo[aria-hidden=\"true\"]",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-name > b",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-name > small:nth-child(2)",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-name > .vmb-price-stamp",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-value.vmb-row-num > small",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-return.vmb-row-num > .is-down.vmb-fig",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-return.vmb-row-num > small",
+              "#frame-pulse .vmb-row-plan > .is-hold.vmb-chip",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-mark.vmb-mark-logo[aria-hidden=\"true\"] > .vm-logo-stock.vm-logo[aria-hidden=\"true\"]",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-name > b",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-name > small:nth-child(2)",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-name > .vmb-price-stamp",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-value.vmb-row-num > small",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-return.vmb-row-num > .is-down.vmb-fig",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-return.vmb-row-num > small",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "#frame-pulse div[data-detail=\"class\"] > .vmb-link",
+              "#frame-pulse .vmb-status",
+              "#frame-pulse div[data-detail=\"action\"] > .vmb-quiet",
+              "#frame-pulse .vmb-note",
+              "#frame-pulse .vmb-detail:nth-child(5) > .vmb-label",
+              "#frame-pulse .vmb-detail:nth-child(5) > .vmb-gaps > li > p",
+              "#frame-pulse .vmb-retained > .vmb-label",
+              "#frame-pulse .vmb-retained > .vmb-quiet",
+              "#frame-pulse .vmb-retained > .vmb-gaps > li:nth-child(1) > p",
+              "#frame-pulse li:nth-child(2) > p",
+              "#frame-pulse li:nth-child(3) > p",
+              "#frame-pulse #vmb-forward-title",
+              "#frame-pulse .vmb-forward > .vmb-panel-head > span",
+              "#frame-pulse .vmb-panel-head > span > .vmb-fig",
+              "#frame-pulse .vmb-forward > .vmb-lede",
+              "#frame-pulse .vmb-forward > .vmb-label",
+              "#frame-pulse .vmb-split:nth-child(1) > .vmb-label",
+              "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(1) > b",
+              "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(1) > .vmb-fig",
+              "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(1) > .vmb-fig > small",
+              "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(2) > b",
+              "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(2) > .vmb-fig",
+              "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(2) > .vmb-fig > small",
+              "#frame-pulse .vmb-split:nth-child(2) > .vmb-label",
+              "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > b",
+              "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > .vmb-fig",
+              "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > .vmb-fig > small",
+              "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(2) > b",
+              "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(2) > .vmb-fig",
+              "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(2) > .vmb-fig > small",
+              "#frame-pulse ul > li:nth-child(3) > b",
+              "#frame-pulse ul > li:nth-child(3) > .vmb-fig",
+              "#frame-pulse li:nth-child(3) > .vmb-fig > small",
+              "#frame-pulse .vmb-routing > li:nth-child(1) > .vmb-row-name > b",
+              "#frame-pulse .vmb-routing > li:nth-child(1) > .vmb-row-name > small",
+              "#frame-pulse li:nth-child(1) > .vmb-route-to",
+              "#frame-pulse li:nth-child(1) > .vmb-leg-amount.vmb-fig",
+              "#frame-pulse .vmb-routing > li:nth-child(2) > .vmb-row-name > b",
+              "#frame-pulse .vmb-routing > li:nth-child(2) > .vmb-row-name > small",
+              "#frame-pulse li:nth-child(2) > .vmb-route-to",
+              "#frame-pulse li:nth-child(2) > .vmb-leg-amount.vmb-fig",
+              "#frame-pulse .vmb-routing > li:nth-child(3) > .vmb-row-name > b",
+              "#frame-pulse .vmb-routing > li:nth-child(3) > .vmb-row-name > small",
+              "#frame-pulse li:nth-child(3) > .vmb-route-to",
+              "#frame-pulse li:nth-child(3) > .vmb-leg-amount.vmb-fig",
+              "#frame-pulse footer > span",
+              "#frame-pulse footer > span > b",
+              "#frame-pulse .vmb-link[data-sheet=\"plan\"][aria-haspopup=\"dialog\"]",
+              "#frame-pulse #vmb-update-title",
+              "#frame-pulse .vmb-update > .vmb-panel-head > span",
+              "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-name > b",
+              "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+              "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-actions > label > span[data-slot-label=\"\"]",
+              "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-name > b",
+              "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+              "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-actions > label > span[data-slot-label=\"\"]",
+              "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-name > b",
+              "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+              "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-actions > label > span[data-slot-label=\"\"]"
+            ]
+          },
           {
             "id": "label-content-name-mismatch",
             "impact": "serious",
@@ -2835,7 +3080,24 @@
               "wcag253"
             ],
             "selectors": [
-              "#user-badge"
+              "#user-badge",
+              "#frame-pulse button[data-vmb-tool=\"memory\"]",
+              "#frame-pulse li[data-holding=\"INF179K01UT0\"]",
+              "#frame-pulse li[data-holding=\"INF109K011O5\"]",
+              "#frame-pulse li[data-holding=\"INE00WV01027\"]",
+              "#frame-pulse li[data-holding=\"INE00GO01025\"]"
+            ]
+          },
+          {
+            "id": "list",
+            "impact": "serious",
+            "description": "Ensure that lists are structured correctly",
+            "wcagTags": [
+              "wcag2a",
+              "wcag131"
+            ],
+            "selectors": [
+              "#frame-pulse div[data-detail=\"class\"] > .vmb-rows"
             ]
           }
         ]
@@ -2853,16 +3115,18 @@
         "reason": "Engine does not support Chrome DevTools Protocol"
       },
       "runCount": 5,
-      "lastRunAt": "2026-11-10T13:48:02.872Z",
+      "lastRunAt": "2026-11-11T09:17:27.095Z",
       "warmCache": false,
       "vitals": {
         "lcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 2647,
-          "min": 2596,
-          "max": 2688,
+          "median": 2760,
+          "min": 2564,
+          "max": 2834,
           "n": 5,
+          "previousMedian": 2647,
+          "deltaPct": 4.27,
           "rating": "needs-improvement",
           "lcpAttribution": {
             "target": "#user-email",
@@ -2876,10 +3140,10 @@
               "height": 13
             },
             "subParts": {
-              "ttfbMs": 753,
+              "ttfbMs": 739,
               "loadDelayMs": 0,
               "loadDurationMs": 0,
-              "renderDelayMs": 1932
+              "renderDelayMs": 2095
             },
             "screenshotRelPath": "lcp-paint/vest-monitor-webkit.png"
           }
@@ -2909,19 +3173,23 @@
         "fcp": {
           "unit": "ms",
           "status": "measured",
-          "median": 2201,
-          "min": 2193,
-          "max": 2249,
+          "median": 2252,
+          "min": 2027,
+          "max": 2273,
           "n": 5,
+          "previousMedian": 2201,
+          "deltaPct": 2.32,
           "rating": "needs-improvement"
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 730,
-          "min": 723,
-          "max": 753,
+          "median": 736,
+          "min": 725,
+          "max": 752,
           "n": 5,
+          "previousMedian": 730,
+          "deltaPct": 0.82,
           "rating": "good"
         }
       },
@@ -2929,26 +3197,32 @@
         "total": {
           "unit": "ms",
           "status": "measured",
-          "median": 2181,
-          "min": 2173,
-          "max": 2229,
-          "n": 5
+          "median": 2227,
+          "min": 2003,
+          "max": 2247,
+          "n": 5,
+          "previousMedian": 2181,
+          "deltaPct": 2.11
         },
         "prefetchQueue": {
           "unit": "ms",
           "status": "measured",
           "median": 1,
           "min": 1,
-          "max": 1,
-          "n": 5
+          "max": 4,
+          "n": 5,
+          "previousMedian": 1,
+          "deltaPct": 0
         },
         "prefetchQueuePct": {
           "unit": "%",
           "status": "measured",
           "median": 0.05,
           "min": 0.04,
-          "max": 0.05,
-          "n": 5
+          "max": 0.18,
+          "n": 5,
+          "previousMedian": 0.05,
+          "deltaPct": 0
         },
         "redirect": {
           "unit": "ms",
@@ -2956,7 +3230,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "redirectPct": {
           "unit": "%",
@@ -2964,103 +3240,129 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "dns": {
           "unit": "ms",
           "status": "measured",
-          "median": 14,
+          "median": 5,
           "min": 2,
-          "max": 24,
-          "n": 5
+          "max": 17,
+          "n": 5,
+          "previousMedian": 14,
+          "deltaPct": -64.29
         },
         "dnsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 0.64,
+          "median": 0.22,
           "min": 0.09,
-          "max": 1.08,
-          "n": 5
+          "max": 0.76,
+          "n": 5,
+          "previousMedian": 0.64,
+          "deltaPct": -65.63
         },
         "tcpConnect": {
           "unit": "ms",
           "status": "measured",
-          "median": 247,
-          "min": 246,
-          "max": 256,
-          "n": 5
+          "median": 252,
+          "min": 247,
+          "max": 254,
+          "n": 5,
+          "previousMedian": 247,
+          "deltaPct": 2.02
         },
         "tcpConnectPct": {
           "unit": "%",
           "status": "measured",
-          "median": 11.37,
-          "min": 11.23,
-          "max": 11.48,
-          "n": 5
+          "median": 11.38,
+          "min": 11.26,
+          "max": 12.43,
+          "n": 5,
+          "previousMedian": 11.37,
+          "deltaPct": 0.09
         },
         "tls": {
           "unit": "ms",
           "status": "measured",
-          "median": 237,
-          "min": 235,
-          "max": 237,
-          "n": 5
+          "median": 239,
+          "min": 234,
+          "max": 241,
+          "n": 5,
+          "previousMedian": 237,
+          "deltaPct": 0.84
         },
         "tlsPct": {
           "unit": "%",
           "status": "measured",
-          "median": 10.81,
-          "min": 10.59,
-          "max": 10.91,
-          "n": 5
+          "median": 10.78,
+          "min": 10.73,
+          "max": 11.78,
+          "n": 5,
+          "previousMedian": 10.81,
+          "deltaPct": -0.28
         },
         "serverWait": {
           "unit": "ms",
           "status": "measured",
-          "median": 236,
-          "min": 234,
-          "max": 237,
-          "n": 5
+          "median": 237,
+          "min": 236,
+          "max": 242,
+          "n": 5,
+          "previousMedian": 236,
+          "deltaPct": 0.42
         },
         "serverWaitPct": {
           "unit": "%",
           "status": "measured",
           "median": 10.77,
-          "min": 10.59,
-          "max": 10.87,
-          "n": 5
+          "min": 10.64,
+          "max": 11.78,
+          "n": 5,
+          "previousMedian": 10.77,
+          "deltaPct": 0
         },
         "contentDownload": {
           "unit": "ms",
           "status": "measured",
-          "median": 234,
-          "min": 232,
-          "max": 236,
-          "n": 5
+          "median": 236,
+          "min": 231,
+          "max": 237,
+          "n": 5,
+          "previousMedian": 234,
+          "deltaPct": 0.85
         },
         "contentDownloadPct": {
           "unit": "%",
           "status": "measured",
-          "median": 10.68,
-          "min": 10.59,
-          "max": 10.77,
-          "n": 5
+          "median": 10.6,
+          "min": 10.55,
+          "max": 11.58,
+          "n": 5,
+          "previousMedian": 10.68,
+          "deltaPct": -0.75
         },
         "domProcessing": {
           "unit": "ms",
           "status": "measured",
-          "median": 1220,
-          "min": 1210,
-          "max": 1239,
-          "n": 5
+          "median": 1238,
+          "min": 1046,
+          "max": 1270,
+          "n": 5,
+          "previousMedian": 1220,
+          "deltaPct": 1.48
         },
         "domProcessingPct": {
           "unit": "%",
           "status": "measured",
-          "median": 55.68,
-          "min": 55.5,
-          "max": 55.96,
-          "n": 5
+          "median": 55.81,
+          "min": 52.22,
+          "max": 56.52,
+          "n": 5,
+          "previousMedian": 55.68,
+          "deltaPct": 0.23
         },
         "loadEvent": {
           "unit": "ms",
@@ -3068,7 +3370,9 @@
           "median": 1,
           "min": 0,
           "max": 1,
-          "n": 5
+          "n": 5,
+          "previousMedian": 1,
+          "deltaPct": 0
         },
         "loadEventPct": {
           "unit": "%",
@@ -3076,23 +3380,29 @@
           "median": 0.04,
           "min": 0,
           "max": 0.05,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0.04,
+          "deltaPct": 0
         },
         "ttfb": {
           "unit": "ms",
           "status": "measured",
-          "median": 730,
-          "min": 723,
-          "max": 753,
-          "n": 5
+          "median": 736,
+          "min": 725,
+          "max": 752,
+          "n": 5,
+          "previousMedian": 730,
+          "deltaPct": 0.82
         },
         "domInteractive": {
           "unit": "ms",
           "status": "measured",
-          "median": 1932,
-          "min": 1925,
-          "max": 1978,
-          "n": 5
+          "median": 1973,
+          "min": 1748,
+          "max": 1988,
+          "n": 5,
+          "previousMedian": 1932,
+          "deltaPct": 2.12
         },
         "firstPaint": {
           "unit": "ms",
@@ -3103,7 +3413,7 @@
           "max": null,
           "n": 0,
           "fallback": {
-            "value": 1728,
+            "value": 1724,
             "from": "chromium"
           }
         },
@@ -3116,7 +3426,7 @@
           "max": null,
           "n": 0,
           "fallback": {
-            "value": 769.7,
+            "value": 767.9,
             "from": "chromium"
           }
         },
@@ -3139,8 +3449,8 @@
         "method": "GET",
         "status": 200,
         "statusText": "OK",
-        "transferSize": 30879,
-        "bodySize": 30581,
+        "transferSize": 30809,
+        "bodySize": 30511,
         "headers": {
           "server": "nginx/1.24.0 (Ubuntu)",
           "cache-control": "public, max-age=0",
@@ -3153,34 +3463,42 @@
         "weight": {
           "unit": "bytes",
           "status": "measured",
-          "median": 1126602,
-          "min": 1117841,
-          "max": 1153557,
-          "n": 5
+          "median": 1137229,
+          "min": 1137059,
+          "max": 1167547,
+          "n": 5,
+          "previousMedian": 1126602,
+          "deltaPct": 0.94
         },
         "requests": {
           "unit": "requests",
           "status": "measured",
           "median": 69,
-          "min": 67,
-          "max": 72,
-          "n": 5
+          "min": 69,
+          "max": 73,
+          "n": 5,
+          "previousMedian": 69,
+          "deltaPct": 0
         },
         "jsBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 746056,
-          "min": 745944,
-          "max": 746133,
-          "n": 5
+          "median": 753707,
+          "min": 753375,
+          "max": 753787,
+          "n": 5,
+          "previousMedian": 746056,
+          "deltaPct": 1.03
         },
         "jsPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 66.22,
-          "min": 64.67,
-          "max": 66.73,
-          "n": 5
+          "median": 66.28,
+          "min": 64.55,
+          "max": 66.29,
+          "n": 5,
+          "previousMedian": 66.22,
+          "deltaPct": 0.09
         },
         "imagesBytes": {
           "unit": "bytes",
@@ -3188,31 +3506,39 @@
           "median": 71925,
           "min": 71925,
           "max": 71925,
-          "n": 5
+          "n": 5,
+          "previousMedian": 71925,
+          "deltaPct": 0
         },
         "imagesPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 6.38,
-          "min": 6.24,
-          "max": 6.43,
-          "n": 5
+          "median": 6.32,
+          "min": 6.16,
+          "max": 6.33,
+          "n": 5,
+          "previousMedian": 6.38,
+          "deltaPct": -0.94
         },
         "cssFontBytes": {
           "unit": "bytes",
           "status": "measured",
-          "median": 261920,
-          "min": 261884,
-          "max": 261984,
-          "n": 5
+          "median": 264107,
+          "min": 264034,
+          "max": 264120,
+          "n": 5,
+          "previousMedian": 261920,
+          "deltaPct": 0.83
         },
         "cssFontPctOfTransfer": {
           "unit": "%",
           "status": "measured",
-          "median": 23.25,
-          "min": 22.71,
-          "max": 23.43,
-          "n": 5
+          "median": 23.22,
+          "min": 22.62,
+          "max": 23.22,
+          "n": 5,
+          "previousMedian": 23.25,
+          "deltaPct": -0.13
         },
         "redirectCount": {
           "unit": "redirects",
@@ -3220,7 +3546,9 @@
           "median": 0,
           "min": 0,
           "max": 0,
-          "n": 5
+          "n": 5,
+          "previousMedian": 0,
+          "deltaPct": 0
         },
         "statusDistribution": {
           "status": "measured",
@@ -3231,16 +3559,24 @@
         },
         "slowRequests": [
           {
-            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
-            "ms": 1352.65
+            "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin.153fc85b.woff2",
+            "ms": 1157.45
           },
           {
-            "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
-            "ms": 1327.34
+            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/sanskar12srd%40gmail.com",
+            "ms": 1349.62
           },
           {
             "url": "https://vestmind.in/api/portfolio/monitor/actions/sanskar12srd%40gmail.com",
-            "ms": 1114.14
+            "ms": 1318.86
+          },
+          {
+            "url": "https://vestmind.in/images/generated/vestmindLandingHero-3200.avif",
+            "ms": 1164.13
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
+            "ms": 1059.85
           }
         ]
       },
@@ -3249,10 +3585,10 @@
         "errors": [],
         "api": {
           "status": "measured",
-          "n": 27,
-          "avgMs": 357.27,
-          "p95Ms": 668.835,
-          "p99Ms": 1012.3734,
+          "n": 33,
+          "avgMs": 426.86,
+          "p95Ms": 907.486,
+          "p99Ms": 1235.9768,
           "errorRate": 0,
           "p95LowConfidence": false,
           "p99LowConfidence": true,
@@ -3262,15 +3598,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 248.69,
+              "durationMs": 249.3,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:05.197Z",
+              "timestamp": "2026-11-11T09:17:29.462Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 247.12,
-                "downloadMs": 1.51
+                "ttfbMs": 248.23,
+                "downloadMs": 1
               },
               "sizes": {
                 "requestHeadersSize": 418,
@@ -3288,7 +3624,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:05 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:29 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -3298,22 +3634,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 254.96,
+              "durationMs": 256.18,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:05.199Z",
+              "timestamp": "2026-11-11T09:17:29.465Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 253.88,
-                "downloadMs": 1
+                "ttfbMs": 254.16,
+                "downloadMs": 1.94
               },
               "sizes": {
                 "requestHeadersSize": 1193,
                 "requestBodySize": 0,
                 "responseHeadersSize": 354,
-                "responseBodySize": 1216,
-                "transferSize": 1570
+                "responseBodySize": 1873,
+                "transferSize": 2227
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -3324,7 +3660,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "private, no-store",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:05 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:29 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -3334,15 +3670,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 249.02,
+              "durationMs": 247.61,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:05.200Z",
+              "timestamp": "2026-11-11T09:17:29.468Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 248.16,
-                "downloadMs": 0.76
+                "ttfbMs": 246.58,
+                "downloadMs": 0.93
               },
               "sizes": {
                 "requestHeadersSize": 1139,
@@ -3359,8 +3695,43 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:05 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:29 GMT",
                 "content-length": "479"
+              },
+              "postData": null
+            },
+            {
+              "url": "https://vestmind.in/api/portfolio/monitor/target/sanskar12srd%40gmail.com",
+              "method": "GET",
+              "status": 200,
+              "statusText": "OK",
+              "durationMs": 424.59,
+              "failed": false,
+              "timestamp": "2026-11-11T09:17:30.810Z",
+              "timing": {
+                "dnsMs": null,
+                "tcpMs": null,
+                "tlsMs": null,
+                "ttfbMs": 423.52,
+                "downloadMs": 1
+              },
+              "sizes": {
+                "requestHeadersSize": 1216,
+                "requestBodySize": 0,
+                "responseHeadersSize": 330,
+                "responseBodySize": 4998,
+                "transferSize": 5328
+              },
+              "requestHeaders": {
+                "accept": "*/*",
+                "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+                "referer": "https://vestmind.in/monitor/basic/"
+              },
+              "responseHeaders": {
+                "content-type": "application/json; charset=utf-8",
+                "server": "nginx/1.24.0 (Ubuntu)",
+                "date": "Wed, 11 Nov 2026 09:17:30 GMT",
+                "content-encoding": "gzip"
               },
               "postData": null
             },
@@ -3369,15 +3740,15 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 332.16,
+              "durationMs": 322.25,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:06.497Z",
+              "timestamp": "2026-11-11T09:17:30.810Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 328.83,
-                "downloadMs": 3.24
+                "ttfbMs": 320.5,
+                "downloadMs": 1.65
               },
               "sizes": {
                 "requestHeadersSize": 415,
@@ -3395,7 +3766,7 @@
                 "content-type": "application/json; charset=utf-8",
                 "cache-control": "no-cache",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:06 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:30 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -3405,22 +3776,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 493.25,
+              "durationMs": 569.05,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:06.497Z",
+              "timestamp": "2026-11-11T09:17:30.810Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 490.37,
-                "downloadMs": 2.38
+                "ttfbMs": 567.46,
+                "downloadMs": 1.53
               },
               "sizes": {
                 "requestHeadersSize": 1206,
                 "requestBodySize": 0,
-                "responseHeadersSize": 330,
-                "responseBodySize": 3099,
-                "transferSize": 3429
+                "responseHeadersSize": 331,
+                "responseBodySize": 3080,
+                "transferSize": 3411
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -3430,32 +3801,32 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:06 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:30 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
             },
             {
-              "url": "https://vestmind.in/api/portfolio/monitor/target/sanskar12srd%40gmail.com",
+              "url": "https://vestmind.in/api/portfolio/monitor/insights/sanskar12srd%40gmail.com",
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 543.08,
+              "durationMs": 1059.85,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:06.497Z",
+              "timestamp": "2026-11-11T09:17:31.135Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 540.05,
-                "downloadMs": 2.53
+                "ttfbMs": 1057.74,
+                "downloadMs": 1.99
               },
               "sizes": {
-                "requestHeadersSize": 1216,
+                "requestHeadersSize": 1218,
                 "requestBodySize": 0,
                 "responseHeadersSize": 330,
-                "responseBodySize": 4944,
-                "transferSize": 5274
+                "responseBodySize": 15760,
+                "transferSize": 16090
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -3465,7 +3836,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:06 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:31 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
@@ -3475,22 +3846,22 @@
               "method": "GET",
               "status": 200,
               "statusText": "OK",
-              "durationMs": 1114.14,
+              "durationMs": 1318.86,
               "failed": false,
-              "timestamp": "2026-11-10T13:48:06.934Z",
+              "timestamp": "2026-11-11T09:17:31.395Z",
               "timing": {
                 "dnsMs": null,
                 "tcpMs": null,
                 "tlsMs": null,
-                "ttfbMs": 1111.26,
-                "downloadMs": 2.41
+                "ttfbMs": 1315.74,
+                "downloadMs": 2.85
               },
               "sizes": {
                 "requestHeadersSize": 1217,
                 "requestBodySize": 0,
-                "responseHeadersSize": 330,
-                "responseBodySize": 6492,
-                "transferSize": 6822
+                "responseHeadersSize": 329,
+                "responseBodySize": 7969,
+                "transferSize": 8298
               },
               "requestHeaders": {
                 "accept": "*/*",
@@ -3500,7 +3871,7 @@
               "responseHeaders": {
                 "content-type": "application/json; charset=utf-8",
                 "server": "nginx/1.24.0 (Ubuntu)",
-                "date": "Tue, 10 Nov 2026 13:48:06 GMT",
+                "date": "Wed, 11 Nov 2026 09:17:31 GMT",
                 "content-encoding": "gzip"
               },
               "postData": null
