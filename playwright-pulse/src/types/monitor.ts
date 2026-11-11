@@ -252,10 +252,23 @@ export interface MonitorBrowserPageReport {
   elements: MonitorElements;
 }
 
+export interface MonitorConfigElement {
+  name: string;
+  selector: string;
+  check?: string;
+  optional?: boolean;
+  expectText?: boolean;
+  timeoutMs?: number;
+  frame?: string;
+  triggeredBy?: string;
+  multiple?: boolean;
+}
+
 export interface MonitorPageVariantEntry {
   mode: Mode;
   requiresAuth: boolean;
   url: string;
+  elements?: MonitorConfigElement[];
   browsers: Partial<Record<MonitorBrowser, MonitorBrowserPageReport>>;
 }
 
@@ -266,6 +279,7 @@ export interface MonitorPageReport {
   pageName: string;
   url: string;
   requiresAuth: boolean;
+  elements?: MonitorConfigElement[];
   browsers: Partial<Record<MonitorBrowser, MonitorBrowserPageReport>>;
   variants?: Partial<Record<Mode, MonitorPageVariantEntry>>;
 }

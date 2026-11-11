@@ -596,6 +596,11 @@ export function adaptMonitorData(
       rawBrowserReport = pageReport.browsers[selectedBrowser];
     }
 
+    const baselineElements =
+      pageReport.variants?.[targetMode]?.elements ||
+      pageReport.elements ||
+      [];
+
     const effectivePageReport: MonitorPageReport = {
       ...pageReport,
       url: effectiveUrl,
@@ -657,6 +662,7 @@ export function adaptMonitorData(
       errors,
       historicalRuns,
       playwrightSpecs: [],
+      baselineElements,
       requiresAuth: effectiveRequiresAuth,
       mode: targetMode,
       supportedModes,

@@ -19,6 +19,7 @@ import {
 import { ProductItem } from '../types/playwright';
 import { MonitorBrowser } from '../types/monitor';
 import { PAGE_BASELINE_ELEMENT_COUNTS } from '../data/adaptMonitorData';
+import { BaselineElementsModal } from './BaselineElementsModal';
 
 interface ProductHeroSummaryProps {
   product: ProductItem;
@@ -59,6 +60,7 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
   const [activeInfoPopover, setActiveInfoPopover] = useState<
     'elements' | 'discover' | 'probe' | 'elementsCount' | null
   >(null);
+  const [isBaselineModalOpen, setIsBaselineModalOpen] = useState(false);
   const { testSummary } = product;
   const browserReport = product.monitorReport;
   const elements = browserReport?.elements;
@@ -345,22 +347,27 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
         {/* Right Column: Element Counters & Quick Actions */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:border-l lg:border-slate-200 lg:dark:border-slate-800 lg:pl-6">
           {/* Element Baseline Counters */}
-          <div className="grid grid-cols-4 gap-2.5 text-center bg-slate-50 dark:bg-slate-950/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
+          <div
+            onClick={() => setIsBaselineModalOpen(true)}
+            title="Click to view all baseline elements from config/pages.json"
+            className="grid grid-cols-4 gap-2.5 text-center bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100/80 dark:hover:bg-slate-950 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-500/50 dark:hover:border-teal-500/50 cursor-pointer transition-all shadow-xs group"
+          >
             <div
               className="relative px-2 py-0.5"
               onMouseLeave={() => setActiveInfoPopover(null)}
             >
               <div className="flex items-center justify-center gap-1">
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase">
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
                   Elements
                 </span>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setActiveInfoPopover((prev) =>
                       prev === 'elementsCount' ? null : 'elementsCount'
-                    )
-                  }
+                    );
+                  }}
                   onMouseEnter={() => setActiveInfoPopover('elementsCount')}
                   title="What does Elements mean?"
                   className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
@@ -368,12 +375,15 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
                   <HelpCircle className="w-3 h-3" />
                 </button>
               </div>
-              <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
                 {elements ? elementsTotal : testSummary.total}
               </div>
 
               {activeInfoPopover === 'elementsCount' && (
-                <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 z-40 w-72 sm:w-80 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl text-xs space-y-2 text-slate-700 dark:text-slate-300 text-left">
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 z-40 w-72 sm:w-80 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl text-xs space-y-2 text-slate-700 dark:text-slate-300 text-left"
+                >
                   <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-800">
                     <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                       <CheckSquare className="w-3.5 h-3.5 text-rose-500" />
@@ -404,8 +414,8 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
                       <div className="text-sm font-bold text-amber-600 dark:text-amber-400">{elements ? elementsSkipped : testSummary.skipped}</div>
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Use <em>"Discover Dynamic DOM"</em> to find interactive client-rendered components and approve them into this baseline.
+                  <p className="text-[11px] text-teal-600 dark:text-teal-400 font-medium">
+                    Click anywhere on this card to open the complete baseline element selector list.
                   </p>
                 </div>
               )}
@@ -506,6 +516,13 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
           </div>
         </div>
       )}
+      {/* Baseline Elements Modal */}
+      <BaselineElementsModal
+        isOpen={isBaselineModalOpen}
+        onClose={() => setIsBaselineModalOpen(false)}
+        product={product}
+        onOpenDiscovery={onViewDiscoveredDom}
+      />
     </div>
   );
 };

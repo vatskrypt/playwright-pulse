@@ -1844,6 +1844,17 @@ export function emitDashboardContract(report: FullAggregatedReport): {
         mode: variantMode,
         requiresAuth: variantMode === 'auth',
         url: redactUrl(variantConfig.url),
+        elements: (variantConfig.elements || []).map((e) => ({
+          name: e.name,
+          selector: e.selector,
+          ...(e.check ? { check: e.check } : {}),
+          ...(e.optional !== undefined ? { optional: e.optional } : {}),
+          ...(e.expectText !== undefined ? { expectText: e.expectText } : {}),
+          ...(e.timeoutMs !== undefined ? { timeoutMs: e.timeoutMs } : {}),
+          ...(e.frame ? { frame: e.frame } : {}),
+          ...(e.triggeredBy ? { triggeredBy: e.triggeredBy } : {}),
+          ...(e.multiple !== undefined ? { multiple: e.multiple } : {}),
+        })),
         browsers: browsersRecord,
       };
 
@@ -1914,6 +1925,7 @@ export function emitDashboardContract(report: FullAggregatedReport): {
       pageName: def.name,
       url: primaryVariant.url,
       requiresAuth: primaryVariant.requiresAuth,
+      elements: primaryVariant.elements,
       browsers: primaryVariant.browsers,
       variants: variantsMap,
     };

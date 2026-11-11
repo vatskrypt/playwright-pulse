@@ -163,6 +163,17 @@ export interface ProductItem {
   errors: PlaywrightErrorItem[];
   historicalRuns: HistoricalRun[];
   playwrightSpecs: PlaywrightSpecCode[];
+  baselineElements?: Array<{
+    name: string;
+    selector: string;
+    check?: string;
+    optional?: boolean;
+    expectText?: boolean;
+    timeoutMs?: number;
+    frame?: string;
+    triggeredBy?: string;
+    multiple?: boolean;
+  }>;
   requiresAuth?: boolean;
   mode?: 'public' | 'auth';
   supportedModes?: Array<'public' | 'auth'>;

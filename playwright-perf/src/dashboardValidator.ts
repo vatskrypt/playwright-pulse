@@ -191,6 +191,17 @@ export interface DashboardPageVariantEntry {
   mode: 'public' | 'auth';
   requiresAuth: boolean;
   url: string;
+  elements?: {
+    name: string;
+    selector: string;
+    check?: string;
+    optional?: boolean;
+    expectText?: boolean;
+    timeoutMs?: number;
+    frame?: string;
+    triggeredBy?: string;
+    multiple?: boolean;
+  }[];
   browsers: Record<BrowserProject, DashboardBrowserPageEntry>;
 }
 
@@ -201,6 +212,17 @@ export interface DashboardPageFile {
   pageName: string;
   url: string;
   requiresAuth: boolean;
+  elements?: {
+    name: string;
+    selector: string;
+    check?: string;
+    optional?: boolean;
+    expectText?: boolean;
+    timeoutMs?: number;
+    frame?: string;
+    triggeredBy?: string;
+    multiple?: boolean;
+  }[];
   browsers: Record<BrowserProject, DashboardBrowserPageEntry>;
   variants?: Partial<Record<'public' | 'auth', DashboardPageVariantEntry>>;
 }
