@@ -94,7 +94,11 @@ function killActiveProcessTree(): void {
 const AUTH_COOKIE_NAME = 'pulse_auth_session';
 const DEFAULT_DASHBOARD_PASSCODE = 'vestmind2026';
 
-function getDashboardAuthConfig(): { enabled: boolean; passcode: string } {
+function getDashboardAuthConfig(): {
+  enabled: boolean;
+  passcode: string;
+  hasSupabaseServiceKey: boolean;
+} {
   const envPath = path.resolve(__dirname, '.env');
   let fileEnv: Record<string, string> = {};
   try {
@@ -103,6 +107,31 @@ function getDashboardAuthConfig(): { enabled: boolean; passcode: string } {
     }
   } catch {
     // Ignore malformed .env read error
+  }
+
+  const supabaseUrl = (
+    process.env.VITE_SUPABASE_URL ??
+    fileEnv.VITE_SUPABASE_URL ??
+    ''
+  ).trim();
+  const supabaseAnonKey = (
+    process.env.VITE_SUPABASE_ANON_KEY ??
+    fileEnv.VITE_SUPABASE_ANON_KEY ??
+    ''
+  ).trim();
+  const supabaseServiceKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    fileEnv.SUPABASE_SERVICE_ROLE_KEY ??
+    ''
+  ).trim();
+
+  // When Supabase Email+Password auth is active, disable the legacy passcode cookie check on local dev endpoints
+  if (supabaseUrl.length > 0 && supabaseAnonKey.length > 0) {
+    return {
+      enabled: false,
+      passcode: '',
+      hasSupabaseServiceKey: supabaseServiceKey.length > 0,
+    };
   }
 
   const disabledRaw =
@@ -118,6 +147,7 @@ function getDashboardAuthConfig(): { enabled: boolean; passcode: string } {
   return {
     enabled: enabled && passcode.length > 0,
     passcode,
+    hasSupabaseServiceKey: false,
   };
 }
 
@@ -1009,6 +1039,35 @@ export function playwrightTestRunnerPlugin(): Plugin {
                       currentRun.logs.push(
                         '[Runner] Synced reports/dashboard/*.json -> public/data/ successfully.'
                       );
+
+                      // Also sync to Supabase if SUPABASE_SERVICE_ROLE_KEY is configured in .env
+                      const { hasSupabaseServiceKey } = getDashboardAuthConfig();
+                      if (hasSupabaseServiceKey) {
+                        const uploadScript = path.resolve(
+                          __dirname,
+                          'scripts/uploadToSupabase.ts'
+                        );
+                        const uploadRes = spawnSync(
+                          'npx',
+                          ['tsx', uploadScript],
+                          {
+                            cwd: __dirname,
+                            shell: true,
+                            encoding: 'utf-8',
+                          }
+                        );
+                        if (uploadRes.status === 0) {
+                          currentRun.logs.push(
+                            '[Runner] Synced latest batch to Supabase (monitor_snapshots) successfully.'
+                          );
+                        } else {
+                          currentRun.logs.push(
+                            `[Runner WARN] Supabase upload exited with ${uploadRes.status}: ${(
+                              uploadRes.stderr || uploadRes.stdout || ''
+                            ).trim()}`
+                          );
+                        }
+                      }
                     } else {
                       currentRun.logs.push(
                         `[Runner WARN] ${sourceDashboardDir} not found to sync.`
