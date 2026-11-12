@@ -11,10 +11,13 @@
  * 6. Multi-metric candidate selectors with strict uniqueness and container scoping.
  * 7. Dual report outputs: JSON and executive Markdown with mutation timeline and visibility transitions.
  *
- * Strictly read-only: no clicks, form submits, uploads, dismissals, or state modifications.
+ * Passive scans observe only. Opt-in exploration uses bounded, isolated interaction paths.
  */
 
 import type { Page, Frame } from '@playwright/test';
+import type { ElementInteractionMetadata } from '../interactionSchema.ts';
+import { guardDiscoveryPage } from '../interactionReplay.ts';
+import { exploreInteractions, type ExplorationOptions, type ExplorationAttempt } from './exploration.ts';
 
 export type DynamicUIClassification =
   | 'modal'
@@ -109,7 +112,7 @@ export interface CandidateSelector {
   isUniqueVisible: boolean;
   isUniqueInContainer: boolean;
   containerSelector?: string;
-  verified: false;
+  verified: boolean;
   approved: false;
 }
 
@@ -129,7 +132,13 @@ export interface SemanticContainerInfo {
   label: string | null;
 }
 
-export interface DiscoveredElement {
+export interface DiscoveredElement extends Partial<ElementInteractionMetadata> {
+  /** Snapshot-only DOM address used to validate candidate identity through Playwright. */
+  observationSelector?: string;
+  /** Non-sensitive DOM text retained across CSS visibility changes for semantic identity. */
+  identityText?: string;
+  /** Preferred selector actually validated against the observed node by Playwright. */
+  selector?: string;
   id: string;
   frameId: string;
   tag: string;
@@ -168,6 +177,13 @@ export interface DiscoveredElement {
   appearsAfter?: string;
   transient?: boolean;
   triggeredBy?: string;
+  candidatePreconditions?: {
+    selector: string;
+    action: 'click' | 'hover';
+    triggerType: 'details-summary' | 'aria-expanded' | 'aria-controls' | 'dropdown-controller';
+    menuContainerSelector?: string;
+    sharedPreconditionGroup?: string;
+  }[];
   isDuplicateAcrossRegions?: boolean;
 
   // Dynamic & Temporal Extensions
@@ -259,6 +275,7 @@ export interface DiscoveredFrame {
 }
 
 export interface DiscoveryReport {
+  interactionDiscovery?: { attempts: ExplorationAttempt[]; truncated: boolean };
   pageId: string;
   url: string;
   mode?: 'public' | 'auth';
@@ -298,6 +315,9 @@ export interface WatchProgressEvent {
 }
 
 export interface DiscoveryOptions {
+  exploration?: ExplorationOptions;
+  includeHidden?: boolean;
+  mode?: 'public' | 'auth';
   pageId?: string;
   settleMs?: number;
   readinessSelector?: string;
@@ -349,7 +369,8 @@ export function isStableId(id: string | null): boolean {
  */
 async function scanDocumentContext(
   contextTarget: Page | Frame,
-  frameId: string
+  frameId: string,
+  includeHidden = false
 ): Promise<{
   elements: Omit<DiscoveredElement, 'frameId'>[];
   modals: DiscoveredModal[];
@@ -363,7 +384,7 @@ async function scanDocumentContext(
     selector: string;
   }>;
 }> {
-  return await contextTarget.evaluate((fId) => {
+  return await contextTarget.evaluate(({ fId, includeHidden }) => {
     // Provide __name fallback for tsx/esbuild transpilation
     // @ts-ignore
     (window as any).__name = (window as any).__name || ((fn: any) => fn);
@@ -371,6 +392,13 @@ async function scanDocumentContext(
     function isElementVisible(el: HTMLElement): boolean {
       if (el.tagName.toLowerCase() === 'body') return true;
       if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+      // Closed details can retain descendant geometry while rendering only their summary.
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        if (parent.tagName === 'DETAILS' && !(parent as HTMLDetailsElement).open) {
+          const summary = parent.querySelector(':scope > summary');
+          if (!summary?.contains(el)) return false;
+        }
+      }
       const style = window.getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
         return false;
@@ -772,17 +800,30 @@ async function scanDocumentContext(
           }
         }
 
-        // Priority 2: Dropdowns / Menus
+        // Priority 2: Dropdowns / Menus / Interactive Ancestors
         if (!dropdownRoot) {
-          if (
+          if (cTag === 'details') {
+            dropdownRoot = curr;
+            const summary = curr.querySelector<HTMLElement>('summary');
+            if (summary) {
+              triggeredBy = buildNodeStepSelector(summary);
+            }
+          } else if (
             cRole === 'menu' ||
             cRole === 'listbox' ||
-            /\b(dropdown-menu|menu-list|select-menu|autocomplete-list)\b/i.test(cIdClass)
+            /\b(dropdown-menu|menu-list|select-menu|autocomplete-list|products-menu__dropdown)\b/i.test(cIdClass)
           ) {
             dropdownRoot = curr;
+            // Check for previous sibling or ancestor trigger button
+            const siblingBtn = curr.previousElementSibling?.matches('button, [role="button"], summary')
+              ? (curr.previousElementSibling as HTMLElement)
+              : null;
+            if (siblingBtn) {
+              triggeredBy = buildNodeStepSelector(siblingBtn);
+            }
           } else if (curr.id) {
             const controller = document.querySelector<HTMLElement>(
-              `[aria-controls="${CSS.escape(curr.id)}"][aria-expanded="true"], [aria-owns="${CSS.escape(curr.id)}"][aria-expanded="true"]`
+              `[aria-controls="${CSS.escape(curr.id)}"][aria-expanded="true"], [aria-owns="${CSS.escape(curr.id)}"][aria-expanded="true"], [aria-controls="${CSS.escape(curr.id)}"], [aria-owns="${CSS.escape(curr.id)}"]`
             );
             if (controller) {
               dropdownRoot = curr;
@@ -1258,6 +1299,7 @@ async function scanDocumentContext(
 
     // 3. Query target interactive, upload, heading, and intro-copy elements
     const interactiveQuery = [
+      'summary',
       'button',
       'a[href]',
       'input',
@@ -1305,7 +1347,7 @@ async function scanDocumentContext(
     const elementsToProcess = candidateNodes.filter((el) => {
       const isFileInput = el.tagName.toLowerCase() === 'input' && (el as HTMLInputElement).type === 'file';
       if (isFileInput) return true;
-      return isElementVisible(el);
+      return includeHidden || isElementVisible(el);
     });
 
     const elements = elementsToProcess.map((el, idx) => {
@@ -1565,6 +1607,17 @@ async function scanDocumentContext(
 
       return {
         id: `elem-${idx + 1}`,
+        identityText: isSensitiveField ? '' : (el.textContent || '').replace(/\s+/g, ' ').trim(),
+        observationSelector: (() => {
+          const parts: string[] = [];
+          let node: Element | null = el;
+          while (node) {
+            const siblings = node.parentElement ? Array.from(node.parentElement.children).filter(s => s.tagName === node!.tagName) : [node];
+            parts.unshift(`${node.tagName.toLowerCase()}:nth-of-type(${siblings.indexOf(node) + 1})`);
+            node = node.parentElement;
+          }
+          return parts.join(' > ');
+        })(),
         tag,
         role,
         accessibleName: accName,
@@ -1596,6 +1649,19 @@ async function scanDocumentContext(
         triggeredBy: locInfo.triggeredBy,
         isForegroundOverlay,
         overlayContext,
+        candidatePreconditions: locInfo.triggeredBy
+          ? [
+              {
+                selector: locInfo.triggeredBy,
+                action: 'click' as const,
+                triggerType: 'dropdown-controller' as const,
+                menuContainerSelector: locInfo.containerSelector,
+                sharedPreconditionGroup: locInfo.containerSelector
+                  ? `menu-${locInfo.containerSelector}`
+                  : undefined,
+              },
+            ]
+          : undefined,
         candidateSelectors: candidates,
       };
     });
@@ -1695,7 +1761,7 @@ async function scanDocumentContext(
       fileInputsCount,
       childIframes,
     };
-  }, frameId);
+  }, { fId: frameId, includeHidden });
 }
 
 /**
@@ -1706,7 +1772,8 @@ async function scanFrameRecursive(
   frameId: string,
   selector: string,
   depth: number,
-  maxDepth: number
+  maxDepth: number,
+  includeHidden = false
 ): Promise<DiscoveredFrame> {
   const isPage = 'mainFrame' in frame;
   const frameUrl = frame.url();
@@ -1721,7 +1788,7 @@ async function scanFrameRecursive(
       }
     }
 
-    const scanned = await scanDocumentContext(frame, frameId);
+    const scanned = await scanDocumentContext(frame, frameId, includeHidden);
     const frameContextValue = isPage
       ? 'main'
       : frameName && frameName !== frameId
@@ -1785,7 +1852,8 @@ async function scanFrameRecursive(
               childFrameId,
               childInfo.selector,
               depth + 1,
-              maxDepth
+              maxDepth,
+              includeHidden
             );
             frameResult.nestedFrames?.push(nested);
           } catch (err: any) {
@@ -2127,6 +2195,46 @@ export async function discoverPageElements(
   page: Page,
   options: DiscoveryOptions = {}
 ): Promise<DiscoveryReport> {
+  if (options.exploration && options.interactiveWatch) {
+    throw new Error('Run automatic exploration separately from manual watch so recorded paths start from a known initial state.');
+  }
+  const discoveryStarted = Date.now();
+  const guard = await guardDiscoveryPage(page, options.exploration?.urlPolicy);
+  try {
+    const report = await observePageElements(page, { ...options,
+      includeHidden: options.includeHidden || Boolean(options.exploration),
+      shouldStop: () => Boolean(options.shouldStop?.() || guard.violations.length),
+    });
+    await guard.assert();
+    report.mode = options.mode ?? 'public';
+    if (options.exploration) {
+      const explored = await exploreInteractions(page, report, options.exploration,
+        target => observePageElements(target, { ...options, exploration: undefined, includeHidden: true,
+          settleMs: 0, monitoringTimeoutMs: 0, enableMutationObserver: false, interactiveWatch: false }), options.shouldStop);
+      await guard.assert();
+      report.elements = explored.elements;
+      report.totalElements = explored.elements.length;
+      report.mainDocumentElements = explored.elements.filter(el => el.frameId === 'main').length;
+      report.iframeElements = report.totalElements - report.mainDocumentElements;
+      report.dynamicElements = explored.elements.filter(el => el.discoveryState === 'interaction-required' || el.isDynamic);
+      report.interactionDiscovery = { attempts: explored.attempts, truncated: explored.truncated };
+      report.summary.totalInteractive = report.totalElements;
+      report.summary.totalVisible = explored.elements.filter(el => el.isVisible).length;
+      report.summary.totalHidden = report.totalElements - report.summary.totalVisible;
+      report.summary.totalDynamicElements = report.dynamicElements.length;
+      report.summary.totalFileInputs = explored.elements.filter(el => el.type === 'file').length;
+      report.summary.uniqueSelectorsCount = explored.elements.filter(el => el.candidateSelectors.some(c => c.verified && c.isUnique)).length;
+      report.summary.ambiguousSelectorsCount = report.totalElements - report.summary.uniqueSelectorsCount;
+      report.summary.monitoringDurationMs = Date.now() - discoveryStarted;
+    }
+    return report;
+  } finally { await guard.dispose(); }
+}
+
+async function observePageElements(
+  page: Page,
+  options: DiscoveryOptions = {}
+): Promise<DiscoveryReport> {
   const currentUrl = page.url();
   assertProductionGuard(currentUrl, options.allowProd);
 
@@ -2149,7 +2257,7 @@ export async function discoverPageElements(
   }
 
   // 2. Initial Scan (immediately after navigation)
-  const initialMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+  const initialMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth, options.includeHidden);
   const initialElements = collectAllElements(initialMainFrame);
   const initialModals = collectAllModals(initialMainFrame);
 
@@ -2188,7 +2296,7 @@ export async function discoverPageElements(
   }
 
   // 4. Settled Scan
-  const settledMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+  const settledMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth, options.includeHidden);
   const settledElements = collectAllElements(settledMainFrame);
   const settledModals = collectAllModals(settledMainFrame);
 
@@ -2450,7 +2558,7 @@ export async function discoverPageElements(
       // In interactiveWatch mode (or when new modal/dialog opens), snapshot elements every tick
       if (options.interactiveWatch || currentActiveModals > settledModals.length) {
         try {
-          const tickFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+          const tickFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth, options.includeHidden);
           latestMainFrame = tickFrame;
           const tickElements = collectAllElements(tickFrame);
           const tickModals = collectAllModals(tickFrame);
@@ -2479,7 +2587,7 @@ export async function discoverPageElements(
   if (!page.isClosed()) {
     try {
       latestUrl = page.url();
-      finalMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth);
+      finalMainFrame = await scanFrameRecursive(page, 'main', 'window.document', 1, maxDepth, options.includeHidden);
       await harvestAllFramesTemporal();
     } catch {
       // Fall back cleanly to latest captured snapshot
@@ -2721,5 +2829,23 @@ export function generateDiscoveryMarkdownReport(report: DiscoveryReport): string
     lines.push('');
   }
 
+  if (report.interactionDiscovery) {
+    lines.push('## 6. Interaction Discovery');
+    lines.push(`Branches attempted: ${report.interactionDiscovery.attempts.length}. Remaining paths: ${report.interactionDiscovery.truncated ? 'yes (budget or stop signal)' : 'no'}.`);
+    lines.push('');
+    for (const element of report.elements) {
+      if (!element.interactionPath?.length) continue;
+      const label = (element.accessibleName || element.elementId || element.id).replace(/[\r\n]/g, ' ');
+      lines.push(`### ${label}`);
+      lines.push(`Initial visibility: ${element.initialVisibility}. Path: ${element.pathValidation}. Approval: ${element.approvalStatus}.`);
+      element.interactionPath.forEach((step, index) => {
+        lines.push(`${index + 1}. ${step.action}: ${JSON.stringify(step.target)}${step.framePath?.length ? ` (frame: ${step.framePath.join(' > ')})` : ''}`);
+      });
+      lines.push('');
+    }
+    const failed = report.interactionDiscovery.attempts.filter(attempt => !attempt.success);
+    lines.push(`Failed or blocked branches: ${failed.length}. Full step diagnostics are in the JSON report.`);
+    lines.push('');
+  }
   return lines.join('\n');
 }

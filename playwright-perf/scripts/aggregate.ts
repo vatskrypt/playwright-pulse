@@ -23,6 +23,7 @@
  */
 
 import fs from 'node:fs';
+import { publishInteractionArtifacts } from '../src/interactionArtifacts.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -1731,6 +1732,7 @@ function buildVariantDashboardBrowsers(
 
         elements = {
           status: elRes.status,
+          interactionResults: publishInteractionArtifacts(elRes.interactionResults),
           missing: missingList,
           ...(missingDetails && missingDetails.length > 0 ? { missingDetails } : {}),
           ...(elScreenshotRelPath ? { screenshotRelPath: elScreenshotRelPath } : {}),
@@ -1845,6 +1847,10 @@ export function emitDashboardContract(report: FullAggregatedReport): {
         requiresAuth: variantMode === 'auth',
         url: redactUrl(variantConfig.url),
         elements: (variantConfig.elements || []).map((e) => ({
+          interaction: { elementSchemaVersion: e.elementSchemaVersion, id: e.id, pageId: e.pageId, mode: e.mode,
+            interactionPath: e.interactionPath, expectedState: e.expectedState, initialVisibility: e.initialVisibility,
+            discoveryState: e.discoveryState, framePath: e.framePath, urlPolicy: e.urlPolicy,
+            approvalStatus: e.approvalStatus, pathValidation: e.pathValidation, reviewReasons: e.reviewReasons },
           name: e.name,
           selector: e.selector,
           ...(e.check ? { check: e.check } : {}),

@@ -340,11 +340,29 @@ export function saveRunResult(result: RunResult): string {
   return filePath;
 }
 
-export const DASHBOARD_SCHEMA_VERSION = 1;
+export const DASHBOARD_SCHEMA_VERSION = 2;
 
 export type ElementCheckStatus = 'passed' | 'failed' | 'skipped' | 'auth_expired';
 
+export type ElementFailureCategory =
+  | 'missing_from_dom'
+  | 'present_hidden'
+  | 'trigger_missing'
+  | 'interaction_failed'
+  | 'hidden_after_interaction'
+  | 'assertion_failed';
+
+export interface DetailedElementFailure {
+  diagnostics?: Awaited<ReturnType<typeof import('./verifyInteractionElement.ts').verifyInteractionElement>>;
+  name: string;
+  selector: string;
+  category: ElementFailureCategory;
+  message: string;
+  triggerSelector?: string;
+}
+
 export interface ElementCheckRunResult {
+  interactionResults?: Array<{ name: string; selector: string; optional: boolean } & Awaited<ReturnType<typeof import('./verifyInteractionElement.ts').verifyInteractionElement>>>;
   schemaVersion: number;
   mode?: Mode;
   page: string;
@@ -353,6 +371,7 @@ export interface ElementCheckRunResult {
   status: ElementCheckStatus;
   missing: string[];
   optionalMissing: string[];
+  missingDetails?: DetailedElementFailure[];
   skippedReason?: string;
   durationMs: number;
 }
@@ -399,6 +418,8 @@ export function saveElementCheckResult(
     status: result.status,
     missing: result.missing,
     optionalMissing: result.optionalMissing,
+    ...(result.missingDetails !== undefined ? { missingDetails: result.missingDetails } : {}),
+    ...(result.interactionResults !== undefined ? { interactionResults: result.interactionResults } : {}),
     ...(result.skippedReason !== undefined ? { skippedReason: result.skippedReason } : {}),
     durationMs: result.durationMs,
   };

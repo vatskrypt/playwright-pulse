@@ -59,7 +59,7 @@ function assertSchemaVersion(data: unknown, file: string): void {
   }
 
   const actual = (data as { schemaVersion?: unknown }).schemaVersion;
-  if (actual !== EXPECTED_SCHEMA_VERSION) {
+  if (actual !== EXPECTED_SCHEMA_VERSION && actual !== 1) {
     throw new MonitorLoadError({
       kind: "schema_mismatch",
       file,
@@ -221,6 +221,13 @@ function rewriteBrowsersMapScreenshots(
       };
     }
 
+    if (updatedReport.elements?.interactionResults) {
+      updatedReport = { ...updatedReport, elements: { ...updatedReport.elements,
+        interactionResults: updatedReport.elements.interactionResults.map(result => ({ ...result,
+          screenshot: result.screenshot?.startsWith('interaction-artifacts/') ? getSupabaseStorageUrl(result.screenshot) : result.screenshot,
+        })),
+      } };
+    }
     clonedBrowsers[browserKey] = updatedReport;
   }
   return clonedBrowsers as MonitorPageReport['browsers'];

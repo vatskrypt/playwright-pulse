@@ -103,6 +103,7 @@ async function main() {
 
   // 1. Upload LCP viewport screenshots and element failure screenshots to Supabase Storage
   const assetDirs = [
+    { dir: path.join(sourceDir, 'interaction-artifacts'), prefix: 'interaction-artifacts' },
     { dir: path.join(sourceDir, 'assets'), prefix: 'assets' },
     { dir: path.join(sourceDir, 'element-failures'), prefix: 'element-failures' },
     { dir: path.join(sourceDir, 'lcp-paint'), prefix: 'lcp-paint' },

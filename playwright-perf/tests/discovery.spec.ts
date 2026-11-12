@@ -168,7 +168,9 @@ test.describe('DOM Discovery Utility', () => {
       monitoringTimeoutMs: 100,
     });
 
-    expect(report.totalElements).toBe(2);
+    // Discovery includes visible semantic content as well as interactive controls.
+    expect(report.totalElements).toBe(3);
+    expect(report.elements.some(e => e.tag === 'h3' && e.accessibleName === 'Upload CAS Statement')).toBe(true);
 
     const ids = report.elements.map((e) => e.elementId);
     expect(ids).toContain('visible-btn');
@@ -297,8 +299,9 @@ test.describe('DOM Discovery Utility', () => {
     expect(report.frames[0].accessible).toBe(true);
 
     expect(report.mainDocumentElements).toBe(1);
-    expect(report.iframeElements).toBe(4);
-    expect(report.totalElements).toBe(5);
+    expect(report.iframeElements).toBe(5);
+    expect(report.totalElements).toBe(6);
+    expect(report.elements.some(e => e.tag === 'h2' && e.accessibleName === 'Welcome to VestStudio')).toBe(true);
 
     const zerodhaBtn = report.elements.find((e) => e.accessibleName === 'Zerodha');
     expect(zerodhaBtn).toBeDefined();

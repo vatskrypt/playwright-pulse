@@ -49,7 +49,9 @@
  * ============================================================================
  */
 
-export interface ElementBaseline {
+import type { ElementInteractionMetadata } from './interactionSchema.ts';
+
+export interface ElementBaseline extends Partial<ElementInteractionMetadata> {
   /** Descriptive name of the element (e.g. "Search Input", "Account Card") */
   name: string;
 
@@ -94,6 +96,37 @@ export interface ElementBaseline {
 
   /** Optional selector of the trigger element that opens a transient modal/dropdown before checking */
   triggeredBy?: string;
+
+  /** Precondition action or sequence of actions required to reveal or prepare the element */
+  preconditions?: ElementPrecondition | ElementPrecondition[];
+
+  /** Identifier of a shared precondition group (e.g. "nav-products-menu") so the trigger runs once for the group */
+  sharedPreconditionGroup?: string;
+}
+
+export type PreconditionAction =
+  | 'click'
+  | 'hover'
+  | 'focus'
+  | 'scroll'
+  | 'wait_visible'
+  | 'wait_attached';
+
+export interface ElementPrecondition {
+  /** Target selector to perform the precondition action on */
+  selector: string;
+
+  /** Action type to execute */
+  action: PreconditionAction;
+
+  /** Optional timeout override for this precondition step in ms (defaults to 5000ms) */
+  timeoutMs?: number;
+
+  /** Optional description for error reporting and diagnostics */
+  description?: string;
+
+  /** Optional iframe selector if the trigger resides inside an iframe */
+  frame?: string;
 }
 
 export interface InteractionConfig {

@@ -26,6 +26,8 @@ import {
   Eye,
 } from 'lucide-react';
 import { stopDiscoverWatch } from '../data/testRunnerClient';
+import { InteractionDetails } from './InteractionDetails';
+import type { ElementInteractionMetadata } from '../../../playwright-perf/src/interactionSchema';
 
 interface CandidateSelector {
   strategy: string;
@@ -46,6 +48,7 @@ interface ElementPosition {
 }
 
 interface DiscoveredElement {
+  interaction?: Partial<ElementInteractionMetadata>;
   id: string;
   text: string;
   title?: string | null;
@@ -478,9 +481,10 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
             ? `${labelBase.slice(0, 26)} (${regLabel})`
             : labelBase.slice(0, 36);
         return {
+          ...el?.interaction,
           name: nameWithRegion,
           selector: sel,
-          check: 'visible' as const,
+          check: el?.interaction?.expectedState || 'visible' as const,
           optional: Boolean(el?.transient),
           region: el?.region,
           componentType: el?.componentType,
@@ -488,7 +492,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
           frameContext: el?.frameContext || 'main',
           frame: el?.frameSelector,
           transient: Boolean(el?.transient),
-          triggeredBy: el?.triggeredBy,
+          triggeredBy: el?.interaction?.interactionPath ? undefined : el?.triggeredBy,
         };
       });
 
@@ -1439,11 +1443,21 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
             No discovered elements match active search or filters.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="w-full min-w-0">
+            <table className="dom-elements-table w-full min-w-0 table-fixed text-left text-xs">
+              <colgroup>
+                <col className="w-[3%]" />
+                <col className="w-[3%]" />
+                <col className="w-[17%]" />
+                <col className="w-[10%]" />
+                <col className="w-[15%]" />
+                <col className="w-[7%]" />
+                <col className="w-[37%]" />
+                <col className="w-[8%]" />
+              </colgroup>
               <thead className="bg-slate-50 dark:bg-slate-950/80 text-slate-500 font-mono uppercase text-[10px] border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="p-3 w-10 text-center">
+                  <th className="px-1.5 py-3 text-center">
                     <button
                       type="button"
                       onClick={() => handleSelectAllFiltered(filteredElements)}
@@ -1453,7 +1467,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                       <CheckSquare className="w-3.5 h-3.5 mx-auto" />
                     </button>
                   </th>
-                  <th className="p-3 w-12 text-right" title="Active list index">
+                  <th className="px-1.5 py-3 text-right" title="Active list index">
                     #
                   </th>
                   <th className="p-3">Accessible Text / Content</th>
@@ -1478,7 +1492,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                   return (
                     <React.Fragment key={section.region}>
                       {groupByRegion && section.meta && (
-                        <tr className="bg-slate-100/80 dark:bg-slate-900/90 border-y border-slate-200 dark:border-slate-800">
+                        <tr className="dom-elements-region-row bg-slate-100/80 dark:bg-slate-900/90 border-y border-slate-200 dark:border-slate-800">
                           <td colSpan={8} className="px-3 py-2">
                             <div className="flex items-center justify-between">
                               <button
@@ -1545,7 +1559,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                               }`}
                             >
                               {/* Checkbox */}
-                              <td className="p-3 text-center">
+                              <td data-label="Select" className="min-w-0 px-1.5 py-3 text-center">
                                 {el.isAlreadyMonitored ? (
                                   <span
                                     title="Already monitored in config/pages.json"
@@ -1564,12 +1578,12 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                               </td>
 
                               {/* Active List Index */}
-                              <td className="p-3 text-right text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                              <td data-label="#" className="min-w-0 px-1.5 py-3 text-right text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
                                 {filteredIndexMap.get(el.id) ?? '-'}
                               </td>
 
                               {/* Accessible Text / Content */}
-                              <td className="p-3 max-w-xs font-sans">
+                              <td data-label="Accessible text" className="min-w-0 p-3 font-sans">
                                 <div
                                   className="font-medium text-slate-900 dark:text-slate-100 truncate"
                                   title={
@@ -1650,7 +1664,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                               </td>
 
                               {/* Tag & Role + Component Type Label */}
-                              <td className="p-3 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
+                              <td data-label="Tag & role" className="min-w-0 p-3 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                                 <div className="font-sans font-semibold text-xs text-slate-800 dark:text-slate-200">
                                   {compLabel} · {regionMeta.shortLabel}
                                 </div>
@@ -1667,7 +1681,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                               </td>
 
                               {/* Location (Region Badge + Container Path + Sticky/Confidence) */}
-                              <td className="p-3 max-w-[240px]">
+                              <td data-label="Location" className="min-w-0 p-3">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span
                                     className={`inline-block text-[10px] px-2 py-0.5 rounded font-mono font-semibold border ${regionMeta.badgeClass}`}
@@ -1712,7 +1726,8 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
 
                               {/* Frame Context */}
                               <td
-                                className="p-3 text-[11px] text-slate-500 truncate max-w-[140px]"
+                                data-label="Frame context"
+                                className="min-w-0 px-2 py-3 text-[11px] text-slate-500"
                                 title={
                                   isMainFrame
                                     ? 'Main top-level document'
@@ -1727,7 +1742,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                                       <Layers className="w-3 h-3 shrink-0" />
                                       <span>iframe</span>
                                     </span>
-                                    <span className="text-[10px] text-slate-400 truncate">
+                                    <span className="text-[10px] text-slate-400 break-words">
                                       {el.frameContext || el.framePath}
                                     </span>
                                   </div>
@@ -1735,8 +1750,8 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                               </td>
 
                               {/* Candidate Selectors */}
-                              <td className="p-3">
-                                <div className="flex flex-col gap-1 max-w-md">
+                              <td data-label="Candidate selector" className="min-w-0 p-3 align-top">
+                                <div className="flex min-w-0 flex-col gap-1.5">
                                   {el.candidateSelectors.length > 1 ? (
                                     <select
                                       value={activeSelector}
@@ -1753,7 +1768,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                                           setSelectedSelectors(next);
                                         }
                                       }}
-                                      className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 max-w-sm truncate"
+                                      className="w-full min-w-0 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500"
                                     >
                                       {el.candidateSelectors.map((c, idx) => (
                                         <option key={idx} value={c.selector}>
@@ -1763,12 +1778,16 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                                         </option>
                                       ))}
                                     </select>
-                                  ) : (
-                                    <code className="text-[11px] font-mono text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 max-w-xs truncate inline-block">
-                                      {selectedCand?.playwrightExpression ||
-                                        activeSelector}
-                                    </code>
-                                  )}
+                                  ) : null}
+
+                                  <code
+                                    className="block w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[11px] leading-relaxed font-mono text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-950 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 select-text"
+                                    title="Full active selector"
+                                  >
+                                    {selectedCand?.playwrightExpression || activeSelector}
+                                  </code>
+                                  <button type="button" className="text-left text-[10px] text-cyan-600 dark:text-cyan-400" onClick={() => navigator.clipboard.writeText(activeSelector).catch(() => showToast('Could not copy selector', 'error'))}>Copy Selector</button>
+                                  <InteractionDetails key={`${el.id}:${activeSelector}`} metadata={el.interaction} preview={{ pageId: selectedPageId, mode: effectiveMode, id: el.id, selector: activeSelector }} />
 
                                   <div className="flex items-center gap-2 text-[10px]">
                                     <span className="text-slate-400">
@@ -1783,20 +1802,12 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                                         ⚠ Multi-match
                                       </span>
                                     )}
-                                    {selectedCand?.playwrightExpression && (
-                                      <span
-                                        className="text-slate-400 truncate max-w-[180px]"
-                                        title={selectedCand.playwrightExpression}
-                                      >
-                                        {selectedCand.playwrightExpression}
-                                      </span>
-                                    )}
                                   </div>
                                 </div>
                               </td>
 
                               {/* Status */}
-                              <td className="p-3">
+                              <td data-label="Status" className="min-w-0 p-3">
                                 {el.isAlreadyMonitored ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                                     <CheckCircle2 className="w-3.5 h-3.5" />

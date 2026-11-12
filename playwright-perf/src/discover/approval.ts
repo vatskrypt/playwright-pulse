@@ -9,8 +9,9 @@ import path from 'node:path';
 import type { Mode, PageConfig, ElementBaseline } from '../types.ts';
 import { isLegacyPageEntry, resolveMode } from '../modes.ts';
 import { getAllPages } from '../config.ts';
+import { normalizeBaseline } from '../baselineSchema.ts';
 
-export interface ElementToApprove {
+export interface ElementToApprove extends ElementBaseline {
   name: string;
   selector: string;
   check?: 'visible' | 'attached';
@@ -269,22 +270,26 @@ const PAGES_PATH = path.resolve(process.cwd(), 'config/pages.json');
 export function approveDiscoveredElements(
   pageId: string,
   elementsToApprove: ElementToApprove[],
-  mode?: Mode
+  mode?: Mode,
+  pagesPath = PAGES_PATH
 ): ApprovalResult {
-  if (!fs.existsSync(PAGES_PATH)) {
+  if (!fs.existsSync(pagesPath)) {
     throw new Error(`Pages configuration file not found at ${PAGES_PATH}`);
   }
 
-  const raw = fs.readFileSync(PAGES_PATH, 'utf-8');
+  const raw = fs.readFileSync(pagesPath, 'utf-8');
   const pages: PageConfig[] = JSON.parse(raw);
-  const targetPage = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+  const pageEntry = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase()) as any;
+  const targetMode: Mode = mode || (pageEntry?.variants ? resolveMode(pageEntry) : pageEntry?.requiresAuth ? 'auth' : 'public') || 'public';
+  const targetPage = pageEntry?.variants ? pageEntry.variants[targetMode] : pageEntry;
+  const baseDir = path.dirname(path.dirname(pagesPath));
 
   if (!targetPage) {
     throw new Error(`Page with ID "${pageId}" not found in config/pages.json`);
   }
 
   // Create safety backup
-  const backupDir = path.resolve(process.cwd(), '.backup');
+  const backupDir = path.resolve(baseDir, '.backup');
   if (!fs.existsSync(backupDir)) {
     fs.mkdirSync(backupDir, { recursive: true });
   }
@@ -293,8 +298,8 @@ export function approveDiscoveredElements(
   fs.writeFileSync(backupPath, raw, 'utf-8');
 
   // Existing selectors map
-  const existingSelectors = new Set(targetPage.elements.map((e) => e.selector.trim()));
-  const existingNames = new Set(targetPage.elements.map((e) => e.name.trim().toLowerCase()));
+  const existingSelectors = new Set(targetPage.elements.map((e: ElementBaseline) => e.selector.trim()));
+  const existingNames = new Set(targetPage.elements.map((e: ElementBaseline) => e.name.trim().toLowerCase()));
 
   const added: ElementToApprove[] = [];
   const skipped: { selector: string; reason: string }[] = [];
@@ -306,7 +311,7 @@ export function approveDiscoveredElements(
       continue;
     }
 
-    if (existingSelectors.has(sel)) {
+    if (targetPage.elements.some((existing: ElementBaseline) => existing.id && existing.id === el.id || existing.selector.trim() === sel && JSON.stringify(existing.framePath ?? (existing.frame ? [existing.frame] : [])) === JSON.stringify(el.framePath ?? (el.frame ? [el.frame] : [])))) {
       skipped.push({ selector: sel, reason: 'Selector is already configured for this page' });
       continue;
     }
@@ -332,7 +337,9 @@ export function approveDiscoveredElements(
       ...(el.triggeredBy ? { triggeredBy: el.triggeredBy } : {}),
     };
 
-    targetPage.elements.push(newElement);
+    const canonical = normalizeBaseline({ ...el, ...newElement, approvalStatus: 'approved',
+      check: el.expectedState || el.check || 'visible', triggeredBy: el.interactionPath ? undefined : el.triggeredBy }, pageId, targetMode);
+    targetPage.elements.push(canonical);
     existingSelectors.add(sel);
     existingNames.add(finalName.toLowerCase());
     added.push(el);
@@ -342,14 +349,14 @@ export function approveDiscoveredElements(
   if (added.length > 0) {
     // A variant that had no baseline yet becomes active once it has approved elements.
     if (targetPage.enabled === false) targetPage.enabled = true;
-    fs.writeFileSync(PAGES_PATH, JSON.stringify(pages, null, 2), 'utf-8');
+    fs.writeFileSync(pagesPath, JSON.stringify(pages, null, 2), 'utf-8');
   }
 
   // Update discovery JSON file if it exists (both mode-specific and base file)
   let discoveryUpdated = false;
   const targetReportPaths = [
-    resolveDiscoveryReportPath(pageId, mode),
-    path.resolve(process.cwd(), 'reports/dom-discovery', `${pageId}.json`),
+    path.resolve(baseDir, 'reports/dom-discovery', `${pageId}.${targetMode}.json`),
+    path.resolve(baseDir, 'reports/dom-discovery', `${pageId}.json`),
   ];
   const uniqueReportPaths = Array.from(new Set(targetReportPaths));
 

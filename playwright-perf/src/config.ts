@@ -6,6 +6,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { migrateInteractionBaselines } from './baselineSchema.ts';
 import type { Mode, PageConfig, PageDefinition, SettingsConfig } from './types.ts';
 import {
   isLegacyPageEntry,
@@ -461,7 +462,22 @@ export function getAllPageDefinitions(customPagesPath?: string): PageDefinition[
     seenIds.add(lowerId);
   });
 
-  return defs;
+  try {
+    const upgraded = migrateInteractionBaselines(defs);
+    // Canonical paths are consumed by shared replay; only approved entries may be baselines.
+    for (const definition of upgraded) {
+      for (const variant of Object.values(definition.variants)) {
+        for (const element of variant.elements) {
+          if (element.approvalStatus !== 'approved') {
+            throw new Error(`Unapproved element "${element.name}" belongs in discovery inventory, not the verification baseline.`);
+          }
+        }
+      }
+    }
+    return upgraded;
+  } catch (error) {
+    throw configError(filePath, error instanceof Error ? error.message : String(error));
+  }
 }
 
 /** Mode requested through the MODE env var ("public" | "auth"), or undefined when unset. */

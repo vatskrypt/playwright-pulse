@@ -37,6 +37,7 @@ interface CliArgs {
   interactiveWatch: boolean;
   watchMinutes?: number;
   stopFile?: string;
+  explore?: boolean;
 }
 
 function clampWatchMinutes(raw: number): number {
@@ -59,7 +60,9 @@ function parseCliArgs(args: string[]): CliArgs {
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--page' && i + 1 < args.length) {
+    if (arg === '--explore') {
+      result.explore = true;
+    } else if (arg === '--page' && i + 1 < args.length) {
       result.pageId = args[++i];
     } else if (arg.startsWith('--page=')) {
       result.pageId = arg.split('=')[1];
@@ -248,6 +251,8 @@ export async function runDiscoveryCli(rawArgs: string[] = process.argv.slice(2))
     // 3. Run recursive DOM, iframe & temporal element discovery
     const report = await discoverPageElements(page, {
       pageId,
+      mode: resolvedMode,
+      exploration: options.explore ? {} : undefined,
       settleMs: options.settleMs,
       allowProd: options.allowProd,
       maxIframeDepth: options.maxDepth,

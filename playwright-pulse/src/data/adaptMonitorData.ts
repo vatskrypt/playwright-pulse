@@ -30,12 +30,12 @@ const PAGE_ICON_MAP: Record<string, string> = {
 };
 
 export const PAGE_BASELINE_ELEMENT_COUNTS: Record<string, number> = {
-  'vest-studio': 22,
-  'vest-monitor': 21,
-  'vest-call': 16,
-  'vest-folio': 19,
-  'vest-fire': 18,
-  'vest-home': 14,
+  'vest-studio': 43,
+  'vest-monitor': 93,
+  'vest-call': 107,
+  'vest-folio': 104,
+  'vest-fire': 104,
+  'vest-home': 150,
 };
 
 function createEmptyMetric(unit: string, reason: string): MonitorMetric {
@@ -454,9 +454,13 @@ function adaptElementSummary(
   elements: MonitorElements,
   report: MonitorBrowserPageReport,
   batchId: string,
-  pageId?: string
+  pageId?: string,
+  configuredBaselineCount?: number
 ): TestSuiteSummary {
-  const baselineCount = (pageId && PAGE_BASELINE_ELEMENT_COUNTS[pageId]) || 1;
+  const baselineCount =
+    configuredBaselineCount ||
+    (pageId && PAGE_BASELINE_ELEMENT_COUNTS[pageId]) ||
+    1;
   const missingCount = elements.missing ? elements.missing.length : 0;
   let passed = elements.passed ?? 0;
   let failed = elements.failed ?? 0;
@@ -464,7 +468,7 @@ function adaptElementSummary(
 
   if (elements.status === 'passed') {
     failed = elements.failed ?? missingCount;
-    passed = elements.passed ?? Math.max(1, baselineCount - failed);
+    passed = elements.passed ?? Math.max(0, baselineCount - failed);
   } else if (elements.status === 'failed') {
     failed = elements.failed ?? Math.max(1, missingCount);
     passed = elements.passed ?? Math.max(0, baselineCount - failed);
@@ -623,7 +627,8 @@ export function adaptMonitorData(
       browserReport.elements,
       browserReport,
       dataset.index.batchId,
-      pageEntry.id
+      pageEntry.id,
+      baselineElements.length
     );
     const performance = adaptPerformance(browserReport);
     const historicalRuns = adaptHistory(

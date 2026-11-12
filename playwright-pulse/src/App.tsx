@@ -597,6 +597,7 @@ export default function App() {
                   onProbeCapabilities={() => handleTriggerAction('probe')}
                   onAbortTest={handleAbortTest}
                   isTestRunning={Boolean(runnerStatus?.isRunning)}
+                  onElementsUpdated={fetchMonitorDataset}
                 />
 
                 {/* Core Web Vitals & Real-Time Performance Section */}

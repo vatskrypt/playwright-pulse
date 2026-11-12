@@ -35,6 +35,7 @@ interface ProductHeroSummaryProps {
   onProbeCapabilities?: () => void;
   onAbortTest?: () => void;
   isTestRunning?: boolean;
+  onElementsUpdated?: () => void;
 }
 
 const DEFAULT_BROWSERS: MonitorBrowser[] = [
@@ -56,6 +57,7 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
   onProbeCapabilities,
   onAbortTest,
   isTestRunning = false,
+  onElementsUpdated,
 }) => {
   const [activeInfoPopover, setActiveInfoPopover] = useState<
     'elements' | 'discover' | 'probe' | 'elementsCount' | null
@@ -69,7 +71,10 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
   const skippedReason = elements?.skippedReason || elements?.reason;
 
   // Real element baseline counters per config/pages.json
-  const baselineCount = PAGE_BASELINE_ELEMENT_COUNTS[product.id] || testSummary.total || 1;
+  const baselineCount =
+    (product.baselineElements && product.baselineElements.length > 0)
+      ? product.baselineElements.length
+      : (PAGE_BASELINE_ELEMENT_COUNTS[product.id] || testSummary.total || 1);
   const missingCount = elements?.missing?.length ?? 0;
   const elementsFailed =
     elements?.failed ?? (elements?.status === 'failed' ? Math.max(1, missingCount) : missingCount);
@@ -522,6 +527,7 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
         onClose={() => setIsBaselineModalOpen(false)}
         product={product}
         onOpenDiscovery={onViewDiscoveredDom}
+        onElementsUpdated={onElementsUpdated}
       />
     </div>
   );

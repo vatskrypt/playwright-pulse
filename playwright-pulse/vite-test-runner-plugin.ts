@@ -5,6 +5,8 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { normalizeBaseline } from '../playwright-perf/src/baselineSchema';
+let interactionPreviewRunning = false;
 
 export type TestRunnerActionType =
   | 'all'
@@ -458,6 +460,27 @@ export function playwrightTestRunnerPlugin(): Plugin {
           return;
         }
 
+        if (req.method === 'POST' && /^\/api\/discovery\/[^/]+\/test-interaction$/.test(pathname)) {
+          if (interactionPreviewRunning) return sendJson(res, 409, { success: false, error: 'An interaction preview is already running.' });
+          try {
+            const body = await readJsonBody(req);
+            const pageId = decodeURIComponent(pathname.split('/')[3]);
+            if (!['public', 'auth'].includes(body.mode) || typeof body.id !== 'string' || typeof body.selector !== 'string') return sendJson(res, 400, { success: false, error: 'Invalid interaction request' });
+            interactionPreviewRunning = true;
+            const child = spawn(process.execPath, [path.join(monitorRepoDir, 'node_modules/tsx/dist/cli.mjs'), path.join(monitorRepoDir, 'scripts/testInteraction.ts'), pageId, body.mode, body.id, body.selector], { cwd: monitorRepoDir, windowsHide: true, shell: false });
+            let output = '', errors = '';
+            const timer = setTimeout(() => child.kill(), 60000);
+            child.stdout?.on('data', chunk => { output += chunk.toString(); });
+            child.stderr?.on('data', chunk => { errors += chunk.toString(); });
+            child.on('error', error => { clearTimeout(timer); interactionPreviewRunning = false; if (!res.writableEnded) sendJson(res, 500, { success: false, error: error.message }); });
+            child.on('close', code => { clearTimeout(timer); interactionPreviewRunning = false; if (res.writableEnded) return;
+              try { if (code !== 0) throw new Error(errors || 'Preview failed or timed out'); sendJson(res, 200, JSON.parse(output)); }
+              catch (error) { sendJson(res, 500, { success: false, error: String(error) }); }
+            });
+          } catch (error) { interactionPreviewRunning = false; return sendJson(res, 400, { success: false, error: String(error) }); }
+          return;
+        }
+
         // GET /api/discovery/:pageId - Get detailed discovery status and elements
         if (req.method === 'GET' && pathname.startsWith('/api/discovery/')) {
           const pageId = pathname.replace('/api/discovery/', '').trim();
@@ -708,6 +731,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
 
               return {
                 ...el,
+                interaction: { ...el, framePath: Array.isArray(el.framePath) ? el.framePath : [] },
                 text: rawText || el.accessibleName || el.text || el.label || '',
                 title,
                 description,
@@ -788,6 +812,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
 
               return {
                 id: el.id,
+                interaction: el.interaction,
                 text: el.text,
                 title: el.title || null,
                 description: el.description || null,
@@ -934,7 +959,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
                   skipped.push({ selector: sel, reason: 'Selector cannot be empty' });
                   continue;
                 }
-                if (existingSelectors.has(sel)) {
+                if (targetPage.elements.some((existing: any) => existing.selector.trim() === sel && JSON.stringify(existing.framePath ?? (existing.frame ? [existing.frame] : [])) === JSON.stringify(el.framePath ?? (el.frame ? [el.frame] : [])))) {
                   skipped.push({ selector: sel, reason: 'Already configured for this page' });
                   continue;
                 }
@@ -959,7 +984,12 @@ export function playwrightTestRunnerPlugin(): Plugin {
                   ...(el.triggeredBy ? { triggeredBy: el.triggeredBy } : {}),
                 };
 
-                targetPage.elements.push(newElement);
+                const canonical = normalizeBaseline({ ...newElement, ...el, name: finalName, selector: sel,
+                  approvalStatus: 'approved', triggeredBy: el.interactionPath ? undefined : el.triggeredBy }, pageId, targetMode as 'public' | 'auth');
+                if (targetPage.elements.some((existing: any) => existing.id && existing.id === canonical.id)) {
+                  skipped.push({ selector: sel, reason: 'Stable identity already approved; review changes before replacing it' }); continue;
+                }
+                targetPage.elements.push(canonical);
                 existingSelectors.add(sel);
                 existingNames.add(finalName.toLowerCase());
                 added.push(newElement);
@@ -1006,6 +1036,265 @@ export function playwrightTestRunnerPlugin(): Plugin {
                   skippedCount: skipped.length,
                   addedElements: added,
                   skippedElements: skipped,
+                  backupPath,
+                })
+              );
+            } catch (err: any) {
+              res.statusCode = 500;
+              res.end(JSON.stringify({ success: false, error: err?.message || String(err) }));
+            }
+          });
+          return;
+        }
+
+        // POST /api/discovery/:pageId/remove - Remove elements from baseline (config/pages.json)
+        if (req.method === 'POST' && pathname.includes('/remove')) {
+          const match = pathname.match(/\/api\/discovery\/([^/]+)\/remove/);
+          const pageId = match ? match[1] : '';
+
+          let bodyText = '';
+          req.on('data', (chunk) => {
+            bodyText += chunk;
+          });
+
+          req.on('end', () => {
+            res.setHeader('Content-Type', 'application/json');
+            try {
+              const body = JSON.parse(bodyText || '{}');
+              const selectorsToRemove: string[] = Array.isArray(body.selectors)
+                ? body.selectors.map((s: any) => String(s).trim())
+                : [];
+              const namesToRemove: string[] = Array.isArray(body.names)
+                ? body.names.map((n: any) => String(n).trim().toLowerCase())
+                : [];
+              const requestedMode = (body.mode || url.searchParams.get('mode')) as string | undefined;
+
+              if (selectorsToRemove.length === 0 && namesToRemove.length === 0) {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ success: false, error: 'No selectors or names provided to remove' }));
+                return;
+              }
+
+              if (!fs.existsSync(pagesPath)) {
+                res.statusCode = 404;
+                res.end(JSON.stringify({ success: false, error: 'config/pages.json not found' }));
+                return;
+              }
+
+              const raw = fs.readFileSync(pagesPath, 'utf-8');
+              const pages: any[] = JSON.parse(raw);
+              const pageEntry = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+
+              const targetMode = requestedMode && pageEntry?.variants?.[requestedMode]
+                ? requestedMode
+                : primaryModeOf(pageEntry);
+              const targetPage = pageEntry?.variants ? pageEntry.variants[targetMode] : pageEntry;
+
+              if (!targetPage) {
+                res.statusCode = 404;
+                res.end(JSON.stringify({ success: false, error: `Page "${pageId}" not found in config/pages.json` }));
+                return;
+              }
+
+              // Create backup
+              const backupDir = path.resolve(monitorRepoDir, '.backup');
+              if (!fs.existsSync(backupDir)) {
+                fs.mkdirSync(backupDir, { recursive: true });
+              }
+              const timestamp = new Date().toISOString().replace(/:/g, '-');
+              const backupPath = path.join(backupDir, `pages-${timestamp}.json`);
+              fs.writeFileSync(backupPath, raw, 'utf-8');
+
+              const selSet = new Set(selectorsToRemove);
+              const nameSet = new Set(namesToRemove);
+
+              const originalCount = targetPage.elements.length;
+              const removedElements: any[] = [];
+              const remainingElements: any[] = [];
+
+              for (const el of targetPage.elements || []) {
+                const sel = (el.selector || '').trim();
+                const name = (el.name || '').trim().toLowerCase();
+                if (selSet.has(sel) || nameSet.has(name)) {
+                  removedElements.push(el);
+                } else {
+                  remainingElements.push(el);
+                }
+              }
+
+              targetPage.elements = remainingElements;
+              fs.writeFileSync(pagesPath, JSON.stringify(pages, null, 2), 'utf-8');
+
+              // Also update reports/dom-discovery/<pageId>[.<mode>].json to un-verify/un-approve removed selectors
+              const targetReportPaths = [
+                path.resolve(monitorRepoDir, 'reports/dom-discovery', `${pageEntry.id}.${targetMode}.json`),
+                path.resolve(monitorRepoDir, 'reports/dom-discovery', `${pageEntry.id}.json`),
+              ];
+              const removedSelSet = new Set(removedElements.map((r) => r.selector.trim()));
+              for (const discoveryJsonPath of targetReportPaths) {
+                if (fs.existsSync(discoveryJsonPath)) {
+                  try {
+                    const discRaw = fs.readFileSync(discoveryJsonPath, 'utf-8');
+                    const discJson = JSON.parse(discRaw);
+
+                    for (const discEl of discJson.elements || []) {
+                      for (const cand of discEl.candidateSelectors || []) {
+                        if (removedSelSet.has(cand.selector.trim())) {
+                          cand.approved = false;
+                        }
+                      }
+                    }
+                    fs.writeFileSync(discoveryJsonPath, JSON.stringify(discJson, null, 2), 'utf-8');
+                  } catch {
+                    // Non-fatal
+                  }
+                }
+              }
+
+              // Run aggregate.ts in background/synchronously to keep reports and dashboard updated
+              try {
+                const aggregateScript = path.resolve(monitorRepoDir, 'scripts/aggregate.ts');
+                if (fs.existsSync(aggregateScript)) {
+                  spawnSync('npx', ['tsx', aggregateScript], {
+                    cwd: monitorRepoDir,
+                    shell: true,
+                    encoding: 'utf-8',
+                  });
+                }
+              } catch {
+                // Non-fatal
+              }
+
+              res.end(
+                JSON.stringify({
+                  success: true,
+                  pageId,
+                  mode: targetMode,
+                  removedCount: removedElements.length,
+                  remainingCount: remainingElements.length,
+                  removedElements,
+                  backupPath,
+                })
+              );
+            } catch (err: any) {
+              res.statusCode = 500;
+              res.end(JSON.stringify({ success: false, error: err?.message || String(err) }));
+            }
+          });
+          return;
+        }
+
+        // POST /api/discovery/:pageId/toggle-optional - Toggle or set element optional status in config/pages.json
+        if (req.method === 'POST' && pathname.includes('/toggle-optional')) {
+          const match = pathname.match(/\/api\/discovery\/([^/]+)\/toggle-optional/);
+          const pageId = match ? match[1] : '';
+
+          let bodyText = '';
+          req.on('data', (chunk) => {
+            bodyText += chunk;
+          });
+
+          req.on('end', () => {
+            res.setHeader('Content-Type', 'application/json');
+            try {
+              const body = JSON.parse(bodyText || '{}');
+              const selectors: string[] = Array.isArray(body.selectors)
+                ? body.selectors.map((s: any) => String(s).trim())
+                : body.selector
+                ? [String(body.selector).trim()]
+                : [];
+              const targetOptionalState: boolean | undefined =
+                typeof body.optional === 'boolean' ? body.optional : undefined;
+              const requestedMode = (body.mode || url.searchParams.get('mode')) as string | undefined;
+
+              if (selectors.length === 0) {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ success: false, error: 'No selectors provided' }));
+                return;
+              }
+
+              if (!fs.existsSync(pagesPath)) {
+                res.statusCode = 404;
+                res.end(JSON.stringify({ success: false, error: 'config/pages.json not found' }));
+                return;
+              }
+
+              const raw = fs.readFileSync(pagesPath, 'utf-8');
+              const pages: any[] = JSON.parse(raw);
+              const pageEntry = pages.find((p) => p.id.toLowerCase() === pageId.toLowerCase());
+
+              const targetMode = requestedMode && pageEntry?.variants?.[requestedMode]
+                ? requestedMode
+                : primaryModeOf(pageEntry);
+              const targetPage = pageEntry?.variants ? pageEntry.variants[targetMode] : pageEntry;
+
+              if (!targetPage) {
+                res.statusCode = 404;
+                res.end(JSON.stringify({ success: false, error: `Page "${pageId}" not found in config/pages.json` }));
+                return;
+              }
+
+              // Create backup
+              const backupDir = path.resolve(monitorRepoDir, '.backup');
+              if (!fs.existsSync(backupDir)) {
+                fs.mkdirSync(backupDir, { recursive: true });
+              }
+              const timestamp = new Date().toISOString().replace(/:/g, '-');
+              const backupPath = path.join(backupDir, `pages-${timestamp}.json`);
+              fs.writeFileSync(backupPath, raw, 'utf-8');
+
+              const selSet = new Set(selectors);
+              const updatedElements: any[] = [];
+              const targetTimeoutMs: number | undefined =
+                typeof body.timeoutMs === 'number' && body.timeoutMs > 0
+                  ? body.timeoutMs
+                  : undefined;
+
+              for (const el of targetPage.elements || []) {
+                const sel = (el.selector || '').trim();
+                if (selSet.has(sel)) {
+                  if (targetOptionalState !== undefined) {
+                    el.optional = targetOptionalState;
+                  } else if (targetTimeoutMs === undefined) {
+                    el.optional = !el.optional;
+                  }
+
+                  if (targetTimeoutMs !== undefined) {
+                    el.timeoutMs = targetTimeoutMs;
+                  }
+
+                  updatedElements.push({
+                    name: el.name,
+                    selector: el.selector,
+                    optional: el.optional,
+                    timeoutMs: el.timeoutMs,
+                  });
+                }
+              }
+
+              fs.writeFileSync(pagesPath, JSON.stringify(pages, null, 2), 'utf-8');
+
+              // Refresh aggregated report so counts stay in sync
+              try {
+                const aggregateScript = path.resolve(monitorRepoDir, 'scripts/aggregate.ts');
+                if (fs.existsSync(aggregateScript)) {
+                  spawnSync('npx', ['tsx', aggregateScript], {
+                    cwd: monitorRepoDir,
+                    shell: true,
+                    encoding: 'utf-8',
+                  });
+                }
+              } catch {
+                // Non-fatal
+              }
+
+              res.end(
+                JSON.stringify({
+                  success: true,
+                  pageId,
+                  mode: targetMode,
+                  updatedCount: updatedElements.length,
+                  updatedElements,
                   backupPath,
                 })
               );
@@ -1460,7 +1749,7 @@ export function playwrightTestRunnerPlugin(): Plugin {
 
               case 'discover': {
                 const targetPage = scopedPage || 'vest-call';
-                const discArgs = ['--page', targetPage, '--allow-prod'];
+                const discArgs = ['--page', targetPage, '--allow-prod', '--explore'];
                 if (mode) discArgs.push('--mode', mode);
                 if (headed) discArgs.push('--headed');
                 const stopFilePath = path.resolve(monitorRepoDir, '.auth', '.discover-stop');

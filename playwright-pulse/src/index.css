@@ -1,4 +1,77 @@
 @import "tailwindcss";
+
+.dom-elements-table th,
+.dom-elements-table td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+@media (max-width: 1279px) {
+  .dom-elements-table th,
+  .dom-elements-table td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .dom-elements-table,
+  .dom-elements-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .dom-elements-table colgroup,
+  .dom-elements-table thead {
+    display: none;
+  }
+
+  .dom-elements-table tbody > tr:not(.dom-elements-region-row) {
+    display: block;
+    margin: 0.75rem;
+    overflow: hidden;
+    border: 1px solid rgb(226 232 240);
+    border-radius: 0.5rem;
+  }
+
+  .dom-elements-table tbody > tr:not(.dom-elements-region-row) > td {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid rgb(241 245 249);
+  }
+
+  .dom-elements-table tbody > tr:not(.dom-elements-region-row) > td:last-child {
+    border-bottom: 0;
+  }
+
+  .dom-elements-table tbody > tr:not(.dom-elements-region-row) > td::before {
+    content: attr(data-label);
+    color: rgb(100 116 139);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-transform: uppercase;
+  }
+
+  .dom-elements-table .dom-elements-region-row {
+    display: table;
+    width: 100%;
+  }
+
+  .dark .dom-elements-table tbody > tr:not(.dom-elements-region-row) {
+    border-color: rgb(51 65 85);
+  }
+
+  .dark .dom-elements-table tbody > tr:not(.dom-elements-region-row) > td {
+    border-bottom-color: rgb(30 41 59);
+  }
+}
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

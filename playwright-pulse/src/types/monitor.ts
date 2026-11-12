@@ -1,4 +1,4 @@
-export const EXPECTED_SCHEMA_VERSION = 1;
+export const EXPECTED_SCHEMA_VERSION = 2;
 
 export type MonitorBrowser =
   | 'chromium'
@@ -206,6 +206,8 @@ export type MonitorElementStatus =
 export type Mode = 'public' | 'auth';
 
 export interface MonitorElements {
+  optionalMissing?: string[];
+  interactionResults?: Array<{ name: string; selector: string; optional: boolean } & import('../components/InteractionDetails').InteractionResult>;
   status: MonitorElementStatus;
   missing: string[];
   missingDetails?: { name: string; selector?: string }[];

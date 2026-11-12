@@ -153,6 +153,7 @@ export interface DashboardAccessibility {
 }
 
 export interface DashboardElements {
+  interactionResults?: import('./results').ElementCheckRunResult['interactionResults'];
   status: 'passed' | 'failed' | 'skipped' | 'not_measured' | 'auth_expired';
   missing: string[];
   missingDetails?: { name: string; selector?: string }[];

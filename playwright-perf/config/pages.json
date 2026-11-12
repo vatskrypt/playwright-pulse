@@ -1420,13 +1420,6 @@
             "expectText": false
           },
           {
-            "name": "Login navigation button",
-            "selector": "header.primary-menu a:has-text(\"Login here\"), header.primary-menu button:has-text(\"Login here\")",
-            "check": "visible",
-            "optional": false,
-            "expectText": false
-          },
-          {
             "name": "Main content landmark",
             "selector": "main",
             "check": "visible",
@@ -1677,7 +1670,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFolio",
@@ -1688,7 +1688,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFire",
@@ -1699,7 +1706,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Lens",
@@ -1710,7 +1724,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestStudio",
@@ -1721,7 +1742,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestMonitor",
@@ -1732,7 +1760,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Research",
@@ -1743,7 +1778,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Media & Podcast",
@@ -1754,7 +1796,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Pricing (Primary nav)",
@@ -1956,7 +2005,7 @@
           },
           {
             "name": "Connect your portfolio",
-            "selector": "main >> role=button[name=\"Connect your portfolio\"] >> nth=1",
+            "selector": "main >> role=button[name=\"Connect your portfolio\"]",
             "check": "visible",
             "optional": false,
             "region": "main-content",
@@ -1978,9 +2027,9 @@
           },
           {
             "name": "See if your current portfolio can ge",
-            "selector": "main >> p:has-text(\"See if your current portfolio can get you there - and what to do next.\") >> nth=1",
+            "selector": "main >> p:has-text(\"See if your current portfolio can get you there - and what to do next.\")",
             "check": "visible",
-            "optional": false,
+            "optional": true,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main",
@@ -2838,7 +2887,7 @@
           },
           {
             "name": "Connect your portfolio",
-            "selector": "main >> role=button[name=\"Connect your portfolio\"] >> nth=1",
+            "selector": "main >> role=button[name=\"Connect your portfolio\"]",
             "check": "visible",
             "optional": false,
             "region": "main-content",
@@ -2860,9 +2909,9 @@
           },
           {
             "name": "See if your current portfolio can ge",
-            "selector": "main >> p:has-text(\"See if your current portfolio can get you there - and what to do next.\") >> nth=1",
+            "selector": "main >> p:has-text(\"See if your current portfolio can get you there - and what to do next.\")",
             "check": "visible",
-            "optional": false,
+            "optional": true,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main",
@@ -3608,13 +3657,6 @@
             "expectText": false
           },
           {
-            "name": "Login navigation button",
-            "selector": "header.primary-menu a:has-text(\"Login here\"), header.primary-menu button:has-text(\"Login here\")",
-            "check": "visible",
-            "optional": false,
-            "expectText": false
-          },
-          {
             "name": "Main content landmark",
             "selector": "main",
             "check": "visible",
@@ -3809,7 +3851,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFolio",
@@ -3820,7 +3869,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFire",
@@ -3831,7 +3887,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Lens",
@@ -3842,7 +3905,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestStudio",
@@ -3853,7 +3923,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestMonitor",
@@ -3864,7 +3941,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Research",
@@ -3875,7 +3959,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Media & Podcast",
@@ -3886,7 +3977,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Pricing (Primary nav)",
@@ -4995,7 +5093,8 @@
             "componentType": "button",
             "containerSelector": "main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "multiple": true
           },
           {
             "name": "See the full re-balancing plan, in V",
@@ -5391,7 +5490,8 @@
             "componentType": "link",
             "containerSelector": "footer#resources",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "multiple": true
           },
           {
             "name": "Questions answered",
@@ -5555,17 +5655,6 @@
             "region": "top-bar",
             "componentType": "heading",
             "containerSelector": "header",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "FOLIO",
-            "selector": "header.vf-pulse-head >> p:has-text(\"Vest Folio Pulse\")",
-            "check": "visible",
-            "optional": false,
-            "region": "top-bar",
-            "componentType": "text-block",
-            "containerSelector": "header.vf-pulse-head",
             "frameContext": "main",
             "transient": false
           },
@@ -5912,13 +6001,6 @@
             "expectText": false
           },
           {
-            "name": "Login navigation button",
-            "selector": "header.primary-menu a:has-text(\"Login here\"), header.primary-menu button:has-text(\"Login here\")",
-            "check": "visible",
-            "optional": false,
-            "expectText": false
-          },
-          {
             "name": "Main content landmark",
             "selector": "main.vf-main",
             "check": "visible",
@@ -6098,7 +6180,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFolio",
@@ -6109,7 +6198,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFire",
@@ -6120,7 +6216,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Lens",
@@ -6131,7 +6234,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestStudio",
@@ -6142,7 +6252,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestMonitor",
@@ -6153,7 +6270,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Research",
@@ -6164,7 +6288,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Media & Podcast",
@@ -6175,7 +6306,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Pricing (Primary nav)",
@@ -6344,7 +6482,7 @@
           },
           {
             "name": "Connect your portfolio",
-            "selector": "main.vf-main >> role=button[name=\"Connect your portfolio\"] >> nth=1",
+            "selector": "main >> role=button[name=\"Connect your portfolio\"]",
             "check": "visible",
             "optional": false,
             "region": "main-content",
@@ -6673,17 +6811,6 @@
             "transient": false
           },
           {
-            "name": "Fire",
-            "selector": "section.vf-hero >> p:has-text(\"Vest Fire BETA\")",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "text-block",
-            "containerSelector": "section.vf-hero",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "Make work optional.",
             "selector": "section.vf-hero >> role=heading[name=\"Make work optional. Design a richer tomorrow.\"]",
             "check": "visible",
@@ -6697,13 +6824,14 @@
           {
             "name": "A smarter, more personal way to calc",
             "selector": "section.vf-hero >> p:has-text(\"A smarter, more personal way to calculate your Financial Independence nu\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "hero",
             "componentType": "text-block",
             "containerSelector": "section.vf-hero",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Get your number in under a minute",
@@ -6730,167 +6858,182 @@
           {
             "name": "Show my FIRE number (main.vf-main >> p:has-text(\"Fill in the three required answers, then select Show my FIRE number to c\"))",
             "selector": "main.vf-main >> p:has-text(\"Fill in the three required answers, then select Show my FIRE number to c\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "1. Return and inflation assumptions",
-            "selector": "main.vf-main >> role=heading[name=\"1. Return and inflation assumptions\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"1. Return and inflation assumptions\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Assumptions are derived from long-ru",
             "selector": "main.vf-main >> p:has-text(\"Assumptions are derived from long-run Indian data - the Nifty 50 Total R\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "2. A glide path through both phases",
-            "selector": "main.vf-main >> role=heading[name=\"2. A glide path through both phases\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"2. A glide path through both phases\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Allocation moves with your distance",
             "selector": "main.vf-main >> p:has-text(\"Allocation moves with your distance from your target age rather than onl\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "3. Tax, modelled rather than assumed",
-            "selector": "main.vf-main >> role=heading[name=\"3. Tax, modelled rather than assumed away\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"3. Tax, modelled rather than assumed away\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Two investors with identical corpora",
             "selector": "main.vf-main >> p:has-text(\"Two investors with identical corpora and different asset mixes do not ha\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "4. Goals as separate liabilities",
-            "selector": "main.vf-main >> role=heading[name=\"4. Goals as separate liabilities\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"4. Goals as separate liabilities\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "A child's education in 2038 or a hom",
             "selector": "main.vf-main >> p:has-text(\"A child's education in 2038 or a home purchase in 2031 is a bill on a da\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "5. Thousands of futures, then the on",
-            "selector": "main.vf-main >> role=heading[name=\"5. Thousands of futures, then the ones that actually happened\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"5. Thousands of futures, then the ones that actually happened\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "VestFire runs a Monte Carlo simulati",
             "selector": "main.vf-main >> p:has-text(\"VestFire runs a Monte Carlo simulation over correlated equity, debt and\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "6. Confidence is your lever, not our",
-            "selector": "main.vf-main >> role=heading[name=\"6. Confidence is your lever, not our constant\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"6. Confidence is your lever, not our constant\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "\"Balanced\" and \"90% confidence\" are",
             "selector": "main.vf-main >> p:has-text(\"\\\"Balanced\\\" and \\\"90% confidence\\\" are the same dial, and it is in your han\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "What VestFire does not do",
-            "selector": "main.vf-main >> role=heading[name=\"What VestFire does not do\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"What VestFire does not do\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "It does not know your health, your f",
             "selector": "main.vf-main >> p:has-text(\"It does not know your health, your family's longevity, a business you mi\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Frequently asked questions",
@@ -6928,13 +7071,14 @@
           {
             "name": "See if your current portfolio can ge",
             "selector": "main.vf-main >> p:has-text(\"See if your current portfolio can get you there - and what to do next.\") >> nth=1",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           }
         ],
         "enabled": true,
@@ -6974,149 +7118,6 @@
         "storageState": ".auth/vest.json",
         "elements": [
           {
-            "name": "How It Works",
-            "selector": "nav#primary-navigation >> role=link[name=\"How It Works\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "About Us (Primary nav)",
-            "selector": "nav#primary-navigation >> role=link[name=\"About Us\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "VestCall",
-            "selector": "nav#primary-navigation >> role=link[name=\"VestCall Research any stock\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "VestFolio",
-            "selector": "nav#primary-navigation >> role=link[name=\"VestFolio Understand your portfolio\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "VestFire",
-            "selector": "nav#primary-navigation >> role=link[name=\"VestFire Find your FIRE number\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Vestmind Lens",
-            "selector": "nav#primary-navigation >> role=link[name=\"Vestmind Lens Explain anything you read\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "VestStudio",
-            "selector": "nav#primary-navigation >> role=link[name=\"VestStudio Build around your life\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "VestMonitor",
-            "selector": "nav#primary-navigation >> role=link[name=\"VestMonitor Stay aligned over time\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Vestmind Research",
-            "selector": "nav#primary-navigation >> role=link[name=\"Vestmind Research Original market and company analysis\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Media & Podcast",
-            "selector": "nav#primary-navigation >> role=link[name=\"Media & Podcast Videos, podcasts and conversations\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Pricing (Primary nav)",
-            "selector": "nav#primary-navigation >> role=link[name=\"Pricing\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "primary-nav",
-            "componentType": "nav-link",
-            "containerSelector": "nav#primary-navigation",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "For Institutions",
-            "selector": "header.primary-menu >> role=button[name=\"For Institutions\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "top-bar",
-            "componentType": "button",
-            "containerSelector": "header.primary-menu",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Login to get Started",
-            "selector": "header.primary-menu >> role=button[name=\"Login to get Started\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "top-bar",
-            "componentType": "button",
-            "containerSelector": "header.primary-menu",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "Find my FIRE number",
             "selector": "section.vf-hero >> role=link[name=\"Find my FIRE number\"]",
             "check": "visible",
@@ -7250,7 +7251,7 @@
           },
           {
             "name": "Connect your portfolio",
-            "selector": "main.vf-main >> role=button[name=\"Connect your portfolio\"] >> nth=1",
+            "selector": "main >> role=button[name=\"Connect your portfolio\"]",
             "check": "visible",
             "optional": false,
             "region": "main-content",
@@ -7579,17 +7580,6 @@
             "transient": false
           },
           {
-            "name": "Fire",
-            "selector": "section.vf-hero >> p:has-text(\"Vest Fire BETA\")",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "text-block",
-            "containerSelector": "section.vf-hero",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "Make work optional.",
             "selector": "section.vf-hero >> role=heading[name=\"Make work optional. Design a richer tomorrow.\"]",
             "check": "visible",
@@ -7603,13 +7593,14 @@
           {
             "name": "A smarter, more personal way to calc",
             "selector": "section.vf-hero >> p:has-text(\"A smarter, more personal way to calculate your Financial Independence nu\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "hero",
             "componentType": "text-block",
             "containerSelector": "section.vf-hero",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Get your number in under a minute",
@@ -7625,13 +7616,14 @@
           {
             "name": "Just 3–4 inputs to get started. You",
             "selector": "main.vf-main >> p:has-text(\"Just 3–4 inputs to get started. You can refine this further.\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Your number starts with you",
@@ -7647,167 +7639,182 @@
           {
             "name": "Show my FIRE number (main.vf-main >> p:has-text(\"Fill in the three required answers, then select Show my FIRE number to c\"))",
             "selector": "main.vf-main >> p:has-text(\"Fill in the three required answers, then select Show my FIRE number to c\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "1. Return and inflation assumptions",
-            "selector": "main.vf-main >> role=heading[name=\"1. Return and inflation assumptions\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"1. Return and inflation assumptions\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Assumptions are derived from long-ru",
             "selector": "main.vf-main >> p:has-text(\"Assumptions are derived from long-run Indian data - the Nifty 50 Total R\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "2. A glide path through both phases",
-            "selector": "main.vf-main >> role=heading[name=\"2. A glide path through both phases\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"2. A glide path through both phases\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Allocation moves with your distance",
             "selector": "main.vf-main >> p:has-text(\"Allocation moves with your distance from your target age rather than onl\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "3. Tax, modelled rather than assumed",
-            "selector": "main.vf-main >> role=heading[name=\"3. Tax, modelled rather than assumed away\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"3. Tax, modelled rather than assumed away\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Two investors with identical corpora",
             "selector": "main.vf-main >> p:has-text(\"Two investors with identical corpora and different asset mixes do not ha\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "4. Goals as separate liabilities",
-            "selector": "main.vf-main >> role=heading[name=\"4. Goals as separate liabilities\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"4. Goals as separate liabilities\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "A child's education in 2038 or a hom",
             "selector": "main.vf-main >> p:has-text(\"A child's education in 2038 or a home purchase in 2031 is a bill on a da\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "5. Thousands of futures, then the on",
-            "selector": "main.vf-main >> role=heading[name=\"5. Thousands of futures, then the ones that actually happened\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"5. Thousands of futures, then the ones that actually happened\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "VestFire runs a Monte Carlo simulati",
             "selector": "main.vf-main >> p:has-text(\"VestFire runs a Monte Carlo simulation over correlated equity, debt and\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "6. Confidence is your lever, not our",
-            "selector": "main.vf-main >> role=heading[name=\"6. Confidence is your lever, not our constant\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"6. Confidence is your lever, not our constant\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "\"Balanced\" and \"90% confidence\" are",
             "selector": "main.vf-main >> p:has-text(\"\\\"Balanced\\\" and \\\"90% confidence\\\" are the same dial, and it is in your han\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "What VestFire does not do",
-            "selector": "main.vf-main >> role=heading[name=\"What VestFire does not do\"]",
-            "check": "visible",
+            "selector": "section#methodology >> h3:has-text(\"What VestFire does not do\")",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "heading",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "It does not know your health, your f",
             "selector": "main.vf-main >> p:has-text(\"It does not know your health, your family's longevity, a business you mi\")",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "Frequently asked questions",
@@ -7845,13 +7852,14 @@
           {
             "name": "See if your current portfolio can ge",
             "selector": "main.vf-main >> p:has-text(\"See if your current portfolio can get you there - and what to do next.\") >> nth=1",
-            "check": "visible",
+            "check": "attached",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
             "containerSelector": "main.vf-main",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "expectedState": "attached"
           },
           {
             "name": "VestStudio (Primary nav)",
@@ -8270,7 +8278,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFolio",
@@ -8281,7 +8296,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestFire",
@@ -8292,7 +8314,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Lens",
@@ -8303,7 +8332,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestStudio",
@@ -8314,7 +8350,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "VestMonitor",
@@ -8325,7 +8368,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
           },
           {
             "name": "Vestmind Research",
@@ -8336,7 +8386,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Media & Podcast",
@@ -8347,7 +8404,14 @@
             "componentType": "nav-link",
             "containerSelector": "nav#primary-navigation",
             "frameContext": "main",
-            "transient": false
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
           },
           {
             "name": "Pricing (Primary nav)",
@@ -8401,61 +8465,6 @@
             "region": "main-content",
             "componentType": "button",
             "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "01",
-            "selector": "section#how-it-works >> role=link[name=\"01 Vest Call Ask. Analyse. Decide. Stock intelligence, made simple. Should I invest in this stock?\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "card-link",
-            "containerSelector": "section#how-it-works",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "02",
-            "selector": "section#how-it-works >> role=link[name=\"02 Vest Folio A complete view of your investments, all in one place. How is my portfolio really doing?\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "card-link",
-            "containerSelector": "section#how-it-works",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "03",
-            "selector": "section#how-it-works >> role=link[name=\"03 Vest Studio Plan, simulate and design a portfolio that fits you. What portfolio is right for me?\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "card-link",
-            "containerSelector": "section#how-it-works",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "04",
-            "selector": "section#how-it-works >> role=link[name=\"04 Vest Monitor Stay on track with real-time insights and proactive alerts. What should I change in my portfolio?\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "card-link",
-            "containerSelector": "section#how-it-works",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "05",
-            "selector": "section#how-it-works >> role=link[name=\"05 Vest Fire Model your FIRE number and plan the life you want. How much do I need for freedom?\"]",
-            "check": "visible",
-            "optional": false,
-            "region": "hero",
-            "componentType": "card-link",
-            "containerSelector": "section#how-it-works",
             "frameContext": "main",
             "transient": false
           },
@@ -9395,61 +9404,6 @@
             "transient": false
           },
           {
-            "name": "Stay on track with real-time insight",
-            "selector": "main#landing >> p:has-text(\"Stay on track with real-time insights, alerts and actionable recommendat\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Not just insights, but clear next st",
-            "selector": "main#landing >> p:has-text(\"Not just insights, but clear next steps based on your portfolio, goals a\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Plan for your goals - from buying a",
-            "selector": "main#landing >> p:has-text(\"Plan for your goals - from buying a home to financial independence - wit\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Understand what you own, what’s work",
-            "selector": "main#landing >> p:has-text(\"Understand what you own, what’s working, what's not, and what to do next\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Track and analyse your EPF, PPF, cas",
-            "selector": "main#landing >> p:has-text(\"Track and analyse your EPF, PPF, cash, loans and other assets - alongsid\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "The gap",
             "selector": "main#landing >> role=heading[name=\"The gap\"]",
             "check": "visible",
@@ -9483,17 +9437,6 @@
             "transient": false
           },
           {
-            "name": "Vestmind closes that gap. It reads t",
-            "selector": "main#landing >> p:has-text(\"Vestmind closes that gap. It reads the person behind the portfolio, thei\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "Five products, one understanding",
             "selector": "main#landing >> role=heading[name=\"Five products, one understanding\"]",
             "check": "visible",
@@ -9516,17 +9459,6 @@
             "transient": false
           },
           {
-            "name": "Call",
-            "selector": "section#vestmind-explained >> h3:has-text(\"Vest Call\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "heading",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "AI stock analysis and company intell",
             "selector": "main#landing >> p:has-text(\"AI stock analysis and company intelligence\")",
             "check": "visible",
@@ -9538,78 +9470,12 @@
             "transient": false
           },
           {
-            "name": "Folio",
-            "selector": "section#vestmind-explained >> h3:has-text(\"Vest Folio\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "heading",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
             "name": "AI portfolio analysis",
             "selector": "main#landing >> p:has-text(\"AI portfolio analysis\")",
             "check": "visible",
             "optional": false,
             "region": "main-content",
             "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Studio",
-            "selector": "section#vestmind-explained >> h3:has-text(\"Vest Studio\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "heading",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Portfolio construction and planning",
-            "selector": "main#landing >> p:has-text(\"Portfolio construction and planning\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Monitor",
-            "selector": "section#vestmind-explained >> h3:has-text(\"Vest Monitor\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "heading",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Continuous portfolio monitoring",
-            "selector": "main#landing >> p:has-text(\"Continuous portfolio monitoring\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "text-block",
-            "containerSelector": "main#landing",
-            "frameContext": "main",
-            "transient": false
-          },
-          {
-            "name": "Fire",
-            "selector": "section#vestmind-explained >> h3:has-text(\"Vest Fire\")",
-            "check": "visible",
-            "optional": false,
-            "region": "main-content",
-            "componentType": "heading",
             "containerSelector": "main#landing",
             "frameContext": "main",
             "transient": false

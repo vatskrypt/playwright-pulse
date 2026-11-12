@@ -164,6 +164,7 @@ export interface ProductItem {
   historicalRuns: HistoricalRun[];
   playwrightSpecs: PlaywrightSpecCode[];
   baselineElements?: Array<{
+    interaction?: Partial<import('../../../playwright-perf/src/interactionSchema').ElementInteractionMetadata>;
     name: string;
     selector: string;
     check?: string;
