@@ -1,0 +1,336 @@
+{
+  "pageId": "vest-monitor",
+  "pageName": "VestMonitor",
+  "url": "https://vestmind.in/portfolio-monitor",
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.18",
+  "timestamp": "2026-11-12T05:39:51.125Z",
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 10000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "accessibility": {
+    "tagsUsed": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa"
+    ],
+    "totalViolationRules": {
+      "value": 3,
+      "unit": "rules",
+      "status": "measured"
+    },
+    "totalAffectedNodes": {
+      "value": 169,
+      "unit": "elements",
+      "status": "measured"
+    },
+    "countsByImpact": {
+      "Critical": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Serious": {
+        "value": 3,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Moderate": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Minor": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      }
+    },
+    "groupedByImpact": {
+      "Critical": [],
+      "Serious": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "wcagTags": [
+            "wcag2aa",
+            "wcag143"
+          ],
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "affectedSelectors": [
+            "#frame-pulse h1",
+            "#frame-pulse .vmb-hello-sub > span",
+            "#frame-pulse time",
+            "#frame-pulse .is-sell > .vmb-tool-hint[aria-hidden=\"true\"]",
+            "#frame-pulse button[data-vmb-tool=\"cash\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+            "#frame-pulse button[data-vmb-tool=\"buy\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+            "#frame-pulse button[data-vmb-tool=\"memory\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+            "#frame-pulse button[data-vmb-tool=\"chat\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+            "#frame-pulse button[data-vmb-tool=\"stress\"] > .vmb-tool-hint[aria-hidden=\"true\"]",
+            "#frame-pulse article:nth-child(2) > .vmb-label",
+            "#frame-pulse article:nth-child(2) > strong",
+            "#frame-pulse article:nth-child(2) > small",
+            "#frame-pulse article:nth-child(3) > .vmb-label",
+            "#frame-pulse article:nth-child(3) > .is-up",
+            "#frame-pulse article:nth-child(3) > small:nth-child(3)",
+            "#frame-pulse small:nth-child(3) > .is-up",
+            "#frame-pulse .vmb-progress",
+            "#frame-pulse .vmb-card[data-sheet=\"plan\"][aria-haspopup=\"dialog\"] > span > b",
+            "#frame-pulse .vmb-card[data-sheet=\"plan\"][aria-haspopup=\"dialog\"] > span > small",
+            "#frame-pulse button[data-sheet=\"goals\"] > span > b",
+            "#frame-pulse button[data-sheet=\"goals\"] > span > small",
+            "#frame-pulse button[data-sheet=\"watching\"] > span > b",
+            "#frame-pulse button[data-sheet=\"watching\"] > span > small",
+            "#frame-pulse .vmb-event-shortcut > span > b",
+            "#frame-pulse .vmb-event-shortcut > span > small",
+            "#frame-pulse #vmb-portfolio-title",
+            "#frame-pulse section[aria-labelledby=\"vmb-portfolio-title\"] > .vmb-panel-head > span",
+            "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-name",
+            "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-sub > .is-add.vmb-chip",
+            "#frame-pulse button[data-class=\"equity\"] > strong",
+            "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-foot > span",
+            "#frame-pulse button[data-class=\"equity\"] > .vmb-tile-foot > em",
+            "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-name",
+            "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-sub > .is-add.vmb-chip",
+            "#frame-pulse button[data-class=\"debt\"] > strong",
+            "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-foot > span",
+            "#frame-pulse button[data-class=\"debt\"] > .vmb-tile-foot > em",
+            "#frame-pulse button[data-class=\"cash\"] > .vmb-tile-name",
+            "#frame-pulse .vmb-tile-sub > .is-hold.vmb-chip",
+            "#frame-pulse button[data-class=\"cash\"] > strong",
+            "#frame-pulse button[data-class=\"cash\"] > .vmb-tile-foot > span",
+            "#frame-pulse button[data-class=\"cash\"] > .vmb-tile-foot > em",
+            "#frame-pulse .vmb-detail-head > b",
+            "#frame-pulse .vmb-detail-head > span:nth-child(2)",
+            "#frame-pulse .vmb-detail-head > .is-add.vmb-chip",
+            "#frame-pulse .vmb-detail-head > strong",
+            "#frame-pulse strong > small",
+            "#frame-pulse .vmb-why",
+            "#frame-pulse .vmb-why > b",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-name > b",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-name > small:nth-child(2)",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-name > .vmb-price-stamp",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-value.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-return.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-name > b",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-name > small:nth-child(2)",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-name > .vmb-price-stamp",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-value.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-return.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-mark.vmb-mark-logo[aria-hidden=\"true\"] > .vm-logo-stock.vm-logo[aria-hidden=\"true\"]",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-name > b",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-name > small:nth-child(2)",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-name > .vmb-price-stamp",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-value.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-return.vmb-row-num > .is-down.vmb-fig",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"] > .vmb-row-return.vmb-row-num > small",
+            "#frame-pulse .vmb-row-plan > .is-hold.vmb-chip",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-mark.vmb-mark-logo[aria-hidden=\"true\"] > .vm-logo-stock.vm-logo[aria-hidden=\"true\"]",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-name > b",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-name > small:nth-child(2)",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-name > .vmb-price-stamp",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-value.vmb-row-num > .vmb-fig",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-value.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-return.vmb-row-num > .is-down.vmb-fig",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-return.vmb-row-num > small",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse div[data-detail=\"class\"] > .vmb-link",
+            "#frame-pulse #vmb-change-title",
+            "#frame-pulse .vmb-status",
+            "#frame-pulse section[aria-labelledby=\"vmb-change-title\"] > .vmb-lede",
+            "#frame-pulse .vmb-change-tiles > .is-selected.vmb-tile > .vmb-tile-name",
+            "#frame-pulse .vmb-change-tiles > .vmb-tile:nth-child(2) > .vmb-tile-name",
+            "#frame-pulse div[data-detail=\"action\"] > .vmb-quiet",
+            "#frame-pulse div:nth-child(1) > dd",
+            "#frame-pulse div:nth-child(2) > dd",
+            "#frame-pulse .vmb-note",
+            "#frame-pulse .vmb-detail:nth-child(5) > .vmb-label",
+            "#frame-pulse .vmb-detail:nth-child(5) > .vmb-gaps > li > b",
+            "#frame-pulse .vmb-detail:nth-child(5) > .vmb-gaps > li > p",
+            "#frame-pulse .vmb-detail:nth-child(5) > .vmb-gaps > li > .vmb-fig",
+            "#frame-pulse .vmb-retained > .vmb-label",
+            "#frame-pulse .vmb-retained > .vmb-quiet",
+            "#frame-pulse .vmb-retained > .vmb-gaps > li:nth-child(1) > b",
+            "#frame-pulse li:nth-child(1) > .vmb-chip",
+            "#frame-pulse .vmb-retained > .vmb-gaps > li:nth-child(1) > p",
+            "#frame-pulse .vmb-retained > .vmb-gaps > li:nth-child(1) > .vmb-fig",
+            "#frame-pulse .vmb-gaps > li:nth-child(2) > b",
+            "#frame-pulse li:nth-child(2) > .vmb-chip",
+            "#frame-pulse li:nth-child(2) > p",
+            "#frame-pulse .vmb-gaps > li:nth-child(2) > .vmb-fig",
+            "#frame-pulse .vmb-gaps > li:nth-child(3) > b",
+            "#frame-pulse li:nth-child(3) > .vmb-chip",
+            "#frame-pulse li:nth-child(3) > p",
+            "#frame-pulse .vmb-gaps > li:nth-child(3) > .vmb-fig",
+            "#frame-pulse #vmb-forward-title",
+            "#frame-pulse .vmb-forward > .vmb-panel-head > span",
+            "#frame-pulse .vmb-panel-head > span > .vmb-fig",
+            "#frame-pulse .vmb-forward > .vmb-lede",
+            "#frame-pulse .vmb-forward > .vmb-label",
+            "#frame-pulse .vmb-split:nth-child(1) > .vmb-label",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(1) > b",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(1) > .vmb-fig",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(1) > .vmb-fig > small",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(2) > b",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(2) > .vmb-fig",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li:nth-child(2) > .vmb-fig > small",
+            "#frame-pulse .vmb-split:nth-child(2) > .vmb-label",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > b",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > .vmb-fig",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > .vmb-fig > small",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(2) > b",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(2) > .vmb-fig",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(2) > .vmb-fig > small",
+            "#frame-pulse ul > li:nth-child(3) > b",
+            "#frame-pulse ul > li:nth-child(3) > .vmb-fig",
+            "#frame-pulse li:nth-child(3) > .vmb-fig > small",
+            "#frame-pulse .vmb-routing > li:nth-child(1) > .vmb-row-name > b",
+            "#frame-pulse .vmb-routing > li:nth-child(1) > .vmb-row-name > small",
+            "#frame-pulse li:nth-child(1) > .vmb-route-to",
+            "#frame-pulse li:nth-child(1) > .vmb-leg-amount.vmb-fig",
+            "#frame-pulse .vmb-routing > li:nth-child(2) > .vmb-row-name > b",
+            "#frame-pulse .vmb-routing > li:nth-child(2) > .vmb-row-name > small",
+            "#frame-pulse li:nth-child(2) > .vmb-route-to",
+            "#frame-pulse li:nth-child(2) > .vmb-leg-amount.vmb-fig",
+            "#frame-pulse .vmb-routing > li:nth-child(3) > .vmb-row-name > b",
+            "#frame-pulse .vmb-routing > li:nth-child(3) > .vmb-row-name > small",
+            "#frame-pulse li:nth-child(3) > .vmb-route-to",
+            "#frame-pulse li:nth-child(3) > .vmb-leg-amount.vmb-fig",
+            "#frame-pulse footer > span",
+            "#frame-pulse footer > span > b",
+            "#frame-pulse .vmb-link[data-sheet=\"plan\"][aria-haspopup=\"dialog\"]",
+            "#frame-pulse #vmb-update-title",
+            "#frame-pulse .vmb-update > .vmb-panel-head > span",
+            "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-name > b",
+            "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+            "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-actions > label > span[data-slot-label=\"\"]",
+            "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-name > b",
+            "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+            "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-actions > label > span[data-slot-label=\"\"]",
+            "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-name > b",
+            "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+            "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-actions > label > span[data-slot-label=\"\"]"
+          ],
+          "nodeCount": 162
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=playwright",
+          "wcagTags": [
+            "wcag21a",
+            "wcag253"
+          ],
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "affectedSelectors": [
+            "#user-badge",
+            "#frame-pulse button[data-vmb-tool=\"memory\"]",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"]",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"]",
+            "#frame-pulse li[data-holding=\"INE00WV01027\"]",
+            "#frame-pulse li[data-holding=\"INE00GO01025\"]"
+          ],
+          "nodeCount": 6
+        },
+        {
+          "id": "list",
+          "impact": "serious",
+          "description": "Ensure that lists are structured correctly",
+          "help": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/list?application=playwright",
+          "wcagTags": [
+            "wcag2a",
+            "wcag131"
+          ],
+          "tags": [
+            "cat.structure",
+            "wcag2a",
+            "wcag131",
+            "EN-301-549",
+            "EN-9.1.3.1",
+            "RGAAv4",
+            "RGAA-9.3.1"
+          ],
+          "affectedSelectors": [
+            "#frame-pulse div[data-detail=\"class\"] > .vmb-rows"
+          ],
+          "nodeCount": 1
+        }
+      ],
+      "Moderate": [],
+      "Minor": []
+    },
+    "crossBrowserDiscrepancies": {
+      "evaluatedBrowsers": [
+        "chromium"
+      ],
+      "hasDiscrepancies": false,
+      "rules": []
+    }
+  },
+  "mode": "auth"
+}
