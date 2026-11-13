@@ -1,0 +1,950 @@
+{
+  "pageId": "vest-monitor",
+  "mode": "auth",
+  "pageName": "VestMonitor",
+  "url": "https://vestmind.in/portfolio-monitor",
+  "browser": "public",
+  "browserVersion": "158.0.8127.18",
+  "runNumber": 4,
+  "runCount": 5,
+  "timestamp": "2026-11-13T09:29:35.173Z",
+  "warmCache": false,
+  "cacheMode": "cold",
+  "throttling": {
+    "applied": false,
+    "reason": "Engine does not support Chrome DevTools Protocol"
+  },
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 10000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "metrics": {
+    "navigationTiming": {
+      "totalNavigationTimeMs": {
+        "value": 2853,
+        "unit": "ms",
+        "status": "measured"
+      },
+      "segments": {
+        "prefetchQueue": {
+          "duration": {
+            "value": 0.3,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.01,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "redirect": {
+          "duration": {
+            "value": 0,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "dns": {
+          "duration": {
+            "value": 0.8,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.03,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "tcpConnect": {
+          "duration": {
+            "value": 235.1,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 8.24,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "tls": {
+          "duration": {
+            "value": 239.9,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 8.41,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "serverWait": {
+          "duration": {
+            "value": 240.1,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 8.42,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "contentDownload": {
+          "duration": {
+            "value": 235.9,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 8.27,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domProcessing": {
+          "duration": {
+            "value": 1899.3,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 66.57,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "loadEvent": {
+          "duration": {
+            "value": 0.7,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.02,
+            "unit": "%",
+            "status": "measured"
+          }
+        }
+      },
+      "milestones": {
+        "ttfb": {
+          "duration": {
+            "value": 717.1,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 25.13,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domInteractive": {
+          "duration": {
+            "value": 1889.5,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 66.23,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "firstPaint": {
+          "duration": {
+            "value": 1700,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 59.59,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "layoutAndPaint": {
+          "duration": {
+            "value": 747,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 26.18,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "cdpLayoutDurationMs": {
+          "value": 0,
+          "unit": "ms",
+          "status": "measured"
+        }
+      },
+      "documentRequest": {
+        "url": "https://vestmind.in/portfolio-monitor",
+        "method": "GET",
+        "status": 200,
+        "transferSize": 30820,
+        "bodySize": 30820,
+        "headers": {
+          "server": "nginx/1.24.0 (Ubuntu)",
+          "cache-control": "public, max-age=0",
+          "content-type": "text/html; charset=UTF-8",
+          "content-encoding": "gzip"
+        }
+      }
+    },
+    "webVitals": {
+      "lcp": {
+        "value": 2144,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "good",
+        "lcpAttribution": {
+          "resourceUrl": "https://vestmind.in/images/generated/VestMindIconTransparentBack-64.webp",
+          "size": 2204,
+          "subParts": {
+            "ttfbMs": 717.1,
+            "loadDelayMs": 1174.6,
+            "loadDurationMs": 237.9,
+            "renderDelayMs": 14.4
+          }
+        }
+      },
+      "inp": {
+        "value": null,
+        "unit": "ms",
+        "status": "not_measured",
+        "reason": "No scripted interactions configured in pages.json for this page"
+      },
+      "cls": {
+        "value": 0,
+        "unit": "",
+        "status": "measured",
+        "rating": "good"
+      },
+      "fcp": {
+        "value": 1980,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "needs-improvement",
+        "crossCheckedValue": 1980
+      },
+      "ttfb": {
+        "value": 717.1,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "good",
+        "crossCheckedValue": 717.1
+      }
+    },
+    "networkFootprint": {
+      "totalRequests": {
+        "value": 82,
+        "unit": "requests",
+        "status": "measured"
+      },
+      "totalPageWeightBytes": {
+        "value": 1209965,
+        "unit": "bytes",
+        "status": "measured"
+      },
+      "jsSize": {
+        "bytes": {
+          "value": 753435,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 62.27,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 33,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "imagesMediaSize": {
+        "bytes": {
+          "value": 59395,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 4.91,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 5,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "cssWebfontSize": {
+        "bytes": {
+          "value": 300780,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 24.86,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 29,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "otherSize": {
+        "bytes": {
+          "value": 96355,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 7.96,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 15,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "statusDistribution": {
+        "status2xx": {
+          "value": 82,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status3xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status4xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status5xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "other": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        }
+      },
+      "redirectCount": {
+        "value": 0,
+        "unit": "redirects",
+        "status": "measured"
+      },
+      "slowRequests": [
+        {
+          "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
+          "durationMs": 1160.91,
+          "resourceType": "script",
+          "status": 200
+        },
+        {
+          "url": "https://vestmind.in/components/site-footer/site-footer.js",
+          "durationMs": 1160.45,
+          "resourceType": "script",
+          "status": 200
+        }
+      ],
+      "slowRequestThresholdMs": 1000,
+      "cdpPerformanceMetrics": {
+        "layoutDurationMs": {
+          "value": 54.61,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "scriptDurationMs": {
+          "value": 166.02,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "taskDurationMs": {
+          "value": 566.95,
+          "unit": "ms",
+          "status": "measured"
+        }
+      },
+      "runHistory": {
+        "runNumber": 4,
+        "runCount": 5,
+        "timestamp": "2026-11-13T09:29:35.173Z"
+      }
+    },
+    "runtimeHealth": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiCalls": {
+        "totalCalls": {
+          "value": 13,
+          "unit": "calls",
+          "status": "measured"
+        },
+        "failedCalls": {
+          "value": 0,
+          "unit": "calls",
+          "status": "measured"
+        },
+        "errorRate": {
+          "value": 0,
+          "unit": "%",
+          "status": "measured"
+        },
+        "averageLatencyMs": {
+          "value": 422.61,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "rawLatenciesMs": [
+          246.7,
+          242.85,
+          246.02,
+          305.07,
+          307.71,
+          513.39,
+          660.28,
+          664.28,
+          672.96,
+          762.83,
+          295.39,
+          325.36,
+          251.07
+        ],
+        "sampleCount": 13,
+        "calls": [
+          {
+            "url": "https://vestmind.in/api/notifications/priority",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 246.7,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:37.339Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 245.1,
+              "downloadMs": 1.17
+            },
+            "sizes": {
+              "requestHeadersSize": 1419,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 2634,
+              "transferSize": 2634
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/portfolio-monitor"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "private, no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:37 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/i18n/languages",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 242.85,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:37.351Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 241.83,
+              "downloadMs": 0.86
+            },
+            "sizes": {
+              "requestHeadersSize": 636,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 839,
+              "transferSize": 839
+            },
+            "requestHeaders": {
+              "accept": "application/json",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/portfolio-monitor"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-cache",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:37 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/auth/sso/me",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 246.02,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:37.417Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 242.54,
+              "downloadMs": 3.34
+            },
+            "sizes": {
+              "requestHeadersSize": 1354,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 814,
+              "transferSize": 814
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/portfolio-monitor"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:37 GMT",
+              "content-length": "479"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio/monitor/target/<email>",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 305.07,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.222Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 303.29,
+              "downloadMs": 1.59
+            },
+            "sizes": {
+              "requestHeadersSize": 1469,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 5331,
+              "transferSize": 5331
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio/user/<email>",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 307.71,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.224Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 303.94,
+              "downloadMs": 3.65
+            },
+            "sizes": {
+              "requestHeadersSize": 1449,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 3398,
+              "transferSize": 3398
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/i18n/languages",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 513.39,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.554Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 511.76,
+              "downloadMs": 1.08
+            },
+            "sizes": {
+              "requestHeadersSize": 685,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 306,
+              "transferSize": 306
+            },
+            "requestHeaders": {
+              "accept": "application/json",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-cache",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio/monitor/actions/<email>",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 660.28,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.579Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 656.89,
+              "downloadMs": 2.79
+            },
+            "sizes": {
+              "requestHeadersSize": 1471,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 8300,
+              "transferSize": 8300
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio/monitor/insights/<email>",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 664.28,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.580Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 657.5,
+              "downloadMs": 6.52
+            },
+            "sizes": {
+              "requestHeadersSize": 1473,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 15642,
+              "transferSize": 15642
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio/monitor/forward-plan/<email>",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 672.96,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.592Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 670.19,
+              "downloadMs": 2.34
+            },
+            "sizes": {
+              "requestHeadersSize": 1481,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 5526,
+              "transferSize": 5526
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/investment-state",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 762.83,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.681Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 759.23,
+              "downloadMs": 3.26
+            },
+            "sizes": {
+              "requestHeadersSize": 1403,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 17037,
+              "transferSize": 17037
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "private, no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/journey/landing",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 295.39,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.896Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 294.04,
+              "downloadMs": 1.03
+            },
+            "sizes": {
+              "requestHeadersSize": 1405,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 495,
+              "transferSize": 495
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/portfolio-monitor"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-length": "143"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/billing/subscription",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 325.36,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.931Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 324.05,
+              "downloadMs": 1.11
+            },
+            "sizes": {
+              "requestHeadersSize": 1415,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 1085,
+              "transferSize": 1085
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/portfolio-monitor"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-encoding": "gzip"
+            },
+            "postData": null
+          },
+          {
+            "url": "https://vestmind.in/api/monitor/events",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 251.07,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-13T09:29:38.948Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 249.11,
+              "downloadMs": 1.29
+            },
+            "sizes": {
+              "requestHeadersSize": 1399,
+              "requestBodySize": 0,
+              "responseHeadersSize": 0,
+              "responseBodySize": 999,
+              "transferSize": 999
+            },
+            "requestHeaders": {
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/monitor/basic/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Fri, 13 Nov 2026 09:29:38 GMT",
+              "content-length": "664"
+            },
+            "postData": null
+          }
+        ]
+      }
+    }
+  }
+}
