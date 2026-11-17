@@ -2,32 +2,23 @@
   "vest-studio:auth:chromium": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors experience a slightly delayed page start and slower loading times because the browser takes extra time to set up the connection and process the page contents on the throttled chromium profile.",
-      "technicalSummary": "Performance analysis of chromium using throttled profile data reveals that DOM processing accounts for 73.3% of total navigation time (2628ms). Connection setup (TCP + TLS) takes 471ms, contributing to the first contentful paint of 2.03s exceeding its 1.80s budget. Additionally, 10 runtime errors and 2 accessibility violations were detected, alongside regression trends in time to first byte and largest contentful paint.",
+      "plainSummary": "Visitors experience a slightly delayed page start, taking about two seconds to show initial content. Connection setup takes extra time, and missing components cause errors during loading. Some text colors and labels are hard for certain users to read or understand clearly.",
+      "technicalSummary": "Using the throttled chromium profile with batchRuns of 5 and partial view enabled, data indicates performance challenges. FCP measures 2.03s against an 1.80s budget, while LCP sits near its budget at 2.16s. DOM processing represents the primary navigation bottleneck at 73.3% of total time. Connection setup including TCP and TLS contributes to initial delay, accompanied by 10 runtime errors and 2 accessibility violations. Unthrottled control data is available for comparison but was not measured directly here.",
       "dataCaveats": [
         "Batch runs count is 5",
-        "Is partial is true",
-        "Unmeasured metrics include inp"
+        "Data is partial due to single browser filter",
+        "Unthrottled control data agrees qualitatively but values differ from the throttled profile"
       ],
       "rootCauses": [
         {
           "insightIds": [
-            "issues-runtime-errors"
+            "issues-runtime-errors",
+            "nav-bottleneck-domProcessing"
           ],
-          "plainExplanation": "JavaScript errors on the page cause missing components to fail loading.",
-          "hypothesis": "Undefined component VestMindStockCard and 401 response cause runtime failures.",
-          "howToVerify": "Check browser console logs during page load.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "fcp-over-budget"
-          ],
-          "plainExplanation": "The browser spends a long time processing the document structure, delaying what visitors see first.",
-          "hypothesis": "Heavy DOM processing and slow document download prolong the first contentful paint.",
-          "alternativeHypothesis": "Large DOM updates or script execution during initial parsing delay rendering.",
-          "howToVerify": "Inspect navigation timing phases and document size.",
+          "plainExplanation": "Missing script definitions cause errors and slow down how the page builds its structure.",
+          "hypothesis": "JavaScript errors halt script execution during DOM processing, delaying the final display.",
+          "alternativeHypothesis": "Large document parsing overhead causes long DOM processing delays independently of runtime errors.",
+          "howToVerify": "Check browser developer tools console for missing component definitions during page load.",
           "confidence": "medium"
         },
         {
@@ -35,32 +26,55 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing secure connections takes longer than expected, delaying server response handling.",
-          "hypothesis": "TCP and TLS handshake overhead dominate the time to first byte.",
-          "howToVerify": "Examine network waterfall timings for connection setup phases.",
+          "plainExplanation": "Establishing the secure network connection takes longer than expected before data transfer begins.",
+          "hypothesis": "High TCP and TLS handshake durations delay the initial server response delivery.",
+          "alternativeHypothesis": "Server wait times contribute more to connection delay than network distance.",
+          "howToVerify": "Inspect network waterfall timing for connection setup phases.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "fcp-over-budget",
+            "lcp-regressing"
+          ],
+          "plainExplanation": "Initial visual elements take longer to appear than the set budget.",
+          "hypothesis": "Delayed document download and DOM processing push back the first content paint and largest content paint timings.",
+          "alternativeHypothesis": "Render-blocking resources delay visual completeness.",
+          "howToVerify": "Review performance timeline markers for FCP and LCP against navigation phases.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "plainExplanation": "Accessibility issues like poor color contrast and mismatched labels make elements hard for some users to read.",
-          "hypothesis": "Certain UI elements fail standard accessibility guidelines.",
-          "howToVerify": "Run an accessibility scanner on #frame-master .bc-chooser-copy > small and #user-badge.",
+          "plainExplanation": "Certain text elements lack proper color contrast and descriptive labels, making them difficult to use.",
+          "hypothesis": "Insufficient contrast ratios and label mismatches fail accessibility guidelines.",
+          "howToVerify": "Run an accessibility checker targeting color contrast and label attributes.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Fix the missing JavaScript component and resolve the server authorization error.",
-          "action": "Resolve runtime errors by defining VestMindStockCard and fixing the 401 resource response.",
+          "plainAction": "Fix the missing component script error to ensure proper page loading.",
+          "action": "Define VestMindStockCard and resolve 401 resource loading errors.",
           "insightIds": [
             "issues-runtime-errors"
           ],
-          "visitorBenefit": "Ensures all page features load correctly without errors.",
-          "expectedImpact": "Reduces console errors and prevents broken UI states.",
+          "visitorBenefit": "Visitors see pages load completely without missing elements or broken scripts.",
+          "expectedImpact": "Reduces runtime errors and supports smoother DOM processing.",
           "effort": "M",
           "owner": "developer"
+        },
+        {
+          "plainAction": "Improve text color contrast and update element labels for better readability.",
+          "action": "Update color contrast on small copy at #frame-master .bc-chooser-copy > small and fix label-content-name-mismatch at #user-badge.",
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "visitorBenefit": "All visitors can easily read text and interact with labeled interface items.",
+          "expectedImpact": "Resolves accessibility violations found in the interface.",
+          "effort": "S",
+          "owner": "designer"
         }
       ],
       "coverage": {
@@ -69,25 +83,23 @@
           "nav-bottleneck-domProcessing",
           "nav-slow-connection",
           "fcp-over-budget",
+          "lcp-regressing",
           "issues-a11y-violations"
         ],
         "unaddressedInsightIds": [
-          "ttfb-regressing",
-          "lcp-regressing"
+          "ttfb-regressing"
         ]
       }
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:28:39.267Z",
+      "generatedAt": "2026-11-17T11:34:56.814Z",
       "payloadHash": "306c49feb5e23f4fc224b4554704bc14be9854dcf837f09ad204ec930625376f",
       "promptVersion": "v3",
       "profile": "chromium (throttled)",
       "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Streamline DOM processing overhead to improve first contentf\"",
-        "Dropped filler action without concrete step/file/number: \"Address color contrast and label-content-name-mismatch acces\"",
-        "Unaddressed critical/warning insights: ttfb-regressing, lcp-regressing"
+        "Unaddressed critical/warning insights: ttfb-regressing"
       ],
       "cached": false
     }
@@ -95,21 +107,21 @@
   "vest-studio:auth:chromium-unthrottled": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors open the page in about two seconds. Sometimes things break because of missing code or failed requests. The connection takes a bit of extra time to set up, and building the page content takes up most of the waiting time.",
-      "technicalSummary": "Using unthrottled chromium profile data (partial view), the page loads in approximately 3.16 seconds total navigation time. First Contentful Paint is slightly over budget at 1.82 seconds against a 1.80 second target, while Largest Contentful Paint measures 1.98 seconds. The navigation phase is dominated by DOM processing taking 2217ms (70% of total), alongside 474ms combined TCP and TLS connection setup. Six runtime errors are present, including undefined component references and unauthorized resource requests.",
+      "plainSummary": "Visitors open pages in about two seconds, but pages take a little longer to appear than planned due to busy script work and connection delays.",
+      "technicalSummary": "Using unthrottled chromium data, the page shows first contentful paint slightly over budget at 1.82 seconds and total navigation taking 3.17 seconds, heavily driven by DOM processing taking 2.22 seconds and connection setup taking 474 milliseconds. Additionally, 6 runtime errors including undefined stock card components and server authorization failures were captured alongside 112 requests.",
       "dataCaveats": [
-        "Filtered to chromium-unthrottled — view is partial",
-        "Data is based on 5 batch runs with partial browser view enabled",
-        "Unthrottled control data shows similar trends"
+        "Filtered to chromium-unthrottled and view is partial",
+        "Data is also available for chromium, firefox, and webkit"
       ],
       "rootCauses": [
         {
           "insightIds": [
             "issues-runtime-errors"
           ],
-          "plainExplanation": "Code errors prevent parts of the page from working correctly.",
-          "hypothesis": "Undefined component references and unauthorized server responses are causing runtime script failures.",
-          "howToVerify": "Check browser developer console logs for missing script definitions and failed network endpoints.",
+          "plainExplanation": "Scripts are failing to find required components, causing errors that can disrupt page loading.",
+          "hypothesis": "Missing script definitions or unhandled exceptions are causing runtime failures.",
+          "alternativeHypothesis": "Unauthorized network requests are causing downstream component loading failures.",
+          "howToVerify": "Check browser console logs for undefined component errors and 401 response codes.",
           "confidence": "medium"
         },
         {
@@ -117,70 +129,10 @@
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "plainExplanation": "Building the structure of the page takes longer than expected, delaying when visitors can first see content.",
-          "hypothesis": "Excessive main-thread script execution during document parsing delays DOM processing and pushes the paint time over budget.",
-          "alternativeHypothesis": "Large document size or inefficient stylesheet processing is slowing down the initial layout phase.",
-          "howToVerify": "Inspect performance profiles during the navigation phase to identify heavy script execution tasks during DOM construction.",
-          "confidence": "medium"
-        }
-      ],
-      "topActions": [],
-      "coverage": {
-        "addressedInsightIds": [
-          "issues-runtime-errors",
-          "nav-bottleneck-domProcessing",
-          "fcp-over-budget"
-        ],
-        "unaddressedInsightIds": [
-          "nav-slow-connection"
-        ]
-      },
-      "summaryUnverifiedSpans": [
-        {
-          "text": "474ms",
-          "start": 363,
-          "end": 368
-        }
-      ],
-      "summaryUnverifiedFigures": [
-        "474ms"
-      ]
-    },
-    "meta": {
-      "model": "gemini-3.5-flash-lite",
-      "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:28:42.367Z",
-      "payloadHash": "3fa0a9491a7cbf45040260a9148e70ae94c34ad93e4732f6b5ce3d7a9ec6dde9",
-      "promptVersion": "v3",
-      "profile": "chromium-unthrottled",
-      "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Resolve runtime errors by defining the missing component and\"",
-        "Dropped filler action without concrete step/file/number: \"Streamline DOM processing by reducing heavy synchronous scri\"",
-        "Flagged unverified figure(s) in summary: 474ms",
-        "Unaddressed critical/warning insights: nav-slow-connection"
-      ],
-      "cached": false
-    }
-  },
-  "vest-studio:auth:firefox": {
-    "ok": true,
-    "data": {
-      "plainSummary": "Pages take about one and a half seconds to appear for visitors, slightly missing the goal because connection setup and page building take extra time. Visitors also encounter accessibility issues with text contrast and labels.",
-      "technicalSummary": "Using the unthrottled firefox profile with partial view data, navigation is dominated by DOM processing taking 2527ms (77.5% of total navigation), alongside a slow connection setup requiring 471ms for TCP and TLS. First Contentful Paint reached 1822ms against an 1800ms budget. Two serious accessibility violations were detected regarding color contrast and label-content name mismatches.",
-      "dataCaveats": [
-        "Filtered to firefox — view is partial",
-        "Data comes from 5 batch runs with unthrottled control data agreeing on profile numbers."
-      ],
-      "rootCauses": [
-        {
-          "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "fcp-over-budget"
-          ],
-          "plainExplanation": "Building the page structure takes about two and a half seconds, delaying when visitors can see content.",
-          "hypothesis": "Heavy script work or large structure parsing delays DOM processing and pushes First Contentful Paint over budget.",
-          "alternativeHypothesis": "Excessive inline styles or large document sizes force extensive layout calculations.",
-          "howToVerify": "Review the main thread execution timeline during the page building phase.",
+          "plainExplanation": "The browser spends a long time building the page structure, which delays when visitors first see content.",
+          "hypothesis": "Large amounts of markup or heavy script execution during document parsing slow down structure creation.",
+          "alternativeHypothesis": "Network resource bottlenecks are delaying the arrival of critical scripts needed for parsing.",
+          "howToVerify": "Inspect the navigation timing phases and script execution profiles during document loading.",
           "confidence": "medium"
         },
         {
@@ -188,44 +140,124 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes almost half a second, slowing down the initial response.",
-          "hypothesis": "Extended TCP and TLS handshake durations delay the initial server response delivery.",
-          "alternativeHypothesis": "Server geographical distance introduces high round-trip latency.",
-          "howToVerify": "Inspect network timing waterfalls for TLS handshake and TCP connect phases.",
+          "plainExplanation": "Establishing the secure connection takes longer than expected, delaying the initial data transfer.",
+          "hypothesis": "Suboptimal network routing or TLS handshake overhead increases initial connection delays.",
+          "howToVerify": "Review network waterfalls for TCP and TLS duration metrics.",
+          "confidence": "medium"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Fix the missing component error and check server authorization failures.",
+          "action": "Resolve runtime reference errors for VestMindStockCard and investigate the 401 server response for resource loading.",
+          "insightIds": [
+            "issues-runtime-errors"
+          ],
+          "visitorBenefit": "Prevents broken functionality and ensures scripts run smoothly.",
+          "expectedImpact": "Reduces runtime error count to zero.",
+          "effort": "S",
+          "owner": "developer"
+        },
+        {
+          "plainAction": "Improve connection setup times by reviewing server and TLS configuration.",
+          "action": "Tune TLS and TCP handshake settings to reduce connection establishment latency.",
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "visitorBenefit": "Speeds up initial connection and data loading.",
+          "expectedImpact": "Lowers connection setup duration below the threshold.",
+          "effort": "S",
+          "owner": "devops"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
+          "issues-runtime-errors",
+          "nav-bottleneck-domProcessing",
+          "nav-slow-connection",
+          "fcp-over-budget"
+        ],
+        "unaddressedInsightIds": []
+      }
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:35:01.510Z",
+      "payloadHash": "3fa0a9491a7cbf45040260a9148e70ae94c34ad93e4732f6b5ce3d7a9ec6dde9",
+      "promptVersion": "v3",
+      "profile": "chromium-unthrottled",
+      "guardNotes": [
+        "Dropped filler action without concrete step/file/number: \"Streamline DOM processing by reducing heavy synchronous scri\""
+      ],
+      "cached": false
+    }
+  },
+  "vest-studio:auth:firefox": {
+    "ok": true,
+    "data": {
+      "plainSummary": "Pages loaded in about two seconds on Firefox, which is slightly slower than planned. Visitors waited about half a second for secure connections to set up. Two accessibility issues were found affecting message text and labels.",
+      "technicalSummary": "Performance was evaluated using the unthrottled Firefox profile, with batchRuns at 5 and isPartial true. The navigation phase was dominated by document parsing taking 2527ms or 77.5% of total time. Connection setup took 471ms combining TCP and TLS, exceeding the 300ms threshold. First Contentful Paint reached 1822ms, slightly over the 1800ms budget. Two serious accessibility violations were detected, specifically color-contrast and label-content-name-mismatch.",
+      "dataCaveats": [
+        "Filtered to firefox - view is partial",
+        "Data comes from 5 batch runs on an unthrottled profile"
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "plainExplanation": "Processing the document structure took nearly two and a half seconds, which delayed the first paint past its target budget.",
+          "hypothesis": "Large document parsing overhead caused by complex markup structures delaying initial paint.",
+          "alternativeHypothesis": "Excessive inline script execution blocking document parsing progress.",
+          "howToVerify": "Inspect navigation waterfall timings to confirm document processing duration relative to total load time.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "plainExplanation": "Establishing secure network connections took close to half a second, slowing down the initial response.",
+          "hypothesis": "High handshake overhead from round trips during TCP and TLS setup.",
+          "alternativeHypothesis": "Suboptimal server routing or distant server location increasing connection latency.",
+          "howToVerify": "Review network waterfall timings for TCP and TLS handshake durations.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "plainExplanation": "Two accessibility issues prevent screen readers and users with visual impairments from interacting properly.",
-          "hypothesis": "Insufficient color contrast and mismatched labels on elements create accessibility barriers.",
-          "alternativeHypothesis": "Automated selectors misread dynamic styling rules.",
-          "howToVerify": "Inspect elements at #frame-master .ai.msg:nth-child(1) and #user-badge using accessibility testing tools.",
+          "plainExplanation": "Accessibility issues were found with color contrast and label matching on elements like the message box.",
+          "hypothesis": "Elements fail to meet minimum contrast ratios and label-content requirements.",
+          "alternativeHypothesis": "Automated scanner false positives due to dynamic styling.",
+          "howToVerify": "Check accessibility inspection logs for violations at #frame-master .ai.msg:nth-child(1) and #user-badge.",
           "confidence": "low"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Optimize document structure and script execution to speed up page building.",
-          "action": "Reduce DOM processing overhead and optimize script parsing during initial page load.",
+          "plainAction": "Simplify document structure and remove unused markup to speed up document processing.",
+          "action": "Reduce DOM complexity and optimize parsing overhead to improve First Contentful Paint.",
           "insightIds": [
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "visitorBenefit": "Visitors see content faster.",
-          "expectedImpact": "Reduces First Contentful Paint duration.",
+          "visitorBenefit": "Pages appear on screen faster.",
+          "expectedImpact": "Reduces document processing time and improves First Contentful Paint.",
           "effort": "M",
           "owner": "developer"
         },
         {
-          "plainAction": "Fix the color contrast and element labels so all visitors can read the text.",
-          "action": "Resolve the serious color-contrast and label-content-name-mismatch accessibility violations at #frame-master .ai.msg:nth-child(1) and #user-badge.",
+          "plainAction": "Fix color contrast and label matching problems on interface elements.",
+          "action": "Resolve accessibility violations for color-contrast and label-content-name-mismatch at #frame-master .ai.msg:nth-child(1) and #user-badge.",
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "visitorBenefit": "Ensures readable text and proper assistive technology support for all users.",
-          "expectedImpact": "Removes accessibility compliance barriers.",
+          "visitorBenefit": "Screen reader and low vision users can read text and interact clearly.",
+          "expectedImpact": "Addresses 2 accessibility violations.",
           "effort": "S",
           "owner": "designer"
         }
@@ -242,8 +274,8 @@
       "summaryUnverifiedSpans": [
         {
           "text": "471ms",
-          "start": 191,
-          "end": 196
+          "start": 220,
+          "end": 225
         }
       ],
       "summaryUnverifiedFigures": [
@@ -253,7 +285,7 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:28:45.471Z",
+      "generatedAt": "2026-11-17T11:35:07.085Z",
       "payloadHash": "51aa3589f75487cdf36adb226b0d9001a0440d9bdb2c65da22759e3dc791f30f",
       "promptVersion": "v3",
       "profile": "firefox",
@@ -266,12 +298,12 @@
   "vest-studio:auth:webkit": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors wait about two and a half seconds before seeing content appear, while connection setup and page building take extra time. Visitors also encounter broken server requests and accessibility roadblocks.",
-      "technicalSummary": "Using the webkit browser profile unthrottled with 5 batch runs and partial view, data indicates critical issues including FCP at 2.25s (exceeding the 1.80s budget) and 5 runtime errors. LCP is 2.88s against a 2.50s budget. DOM processing accounts for 55.9% of navigation (1244ms), while TCP and TLS add 492ms. Additionally, 96 total requests and 2 accessibility violations require remediation.",
+      "plainSummary": "Visitors wait about two and a half seconds before seeing content because the browser takes extra time to build the page structure and fetch resources. Pages also experience some technical errors and contrast issues.",
+      "technicalSummary": "Using the webkit unthrottled profile (batchRuns=5, isPartial=true), the page exhibits an over-budget FCP of 2.25s and LCP of 2.88s. Navigation is heavily bottlenecked by DOM processing taking 1,244ms (55.9% of navigation time). Slow connection setup (492ms for TCP and TLS) combined with 96 total requests contributes to delays. Additionally, 5 runtime unauthorized errors and 2 accessibility violations (color-contrast and label-content-name-mismatch) were captured.",
       "dataCaveats": [
-        "Filtered to webkit with partial view; data is also available for chromium, chromium-unthrottled, and firefox.",
-        "batchRuns is 5 and isPartial is true, limiting confidence to medium.",
-        "INP and CLS are unmeasured or unavailable."
+        "Data collected using webkit profile with isPartial=true, which may not reflect all browsers.",
+        "Unthrottled control data shows similar connection setup latency trends.",
+        "INP and CLS metrics were not measured during this test run."
       ],
       "rootCauses": [
         {
@@ -279,10 +311,21 @@
             "fcp-over-budget",
             "nav-bottleneck-domProcessing"
           ],
-          "plainExplanation": "Building the page structure takes up most of the navigation time, delaying what visitors see.",
-          "hypothesis": "Main-thread script work during document parsing delays structural rendering.",
-          "alternativeHypothesis": "Large DOM updates or stylesheet parsing cause the structural parsing delay.",
-          "howToVerify": "Inspect the main thread execution timeline during document loading.",
+          "plainExplanation": "Building the page structure takes about 1.2 seconds, delaying when visitors can see the screen.",
+          "hypothesis": "Large HTML payload or heavy synchronous parsing scripts are prolonging DOM construction.",
+          "alternativeHypothesis": "Complex DOM trees or deep nesting are slowing down browser layout calculations.",
+          "howToVerify": "Inspect the navigation timing phases and HTML document size to see where time is spent during DOM parsing.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "lcp-over-budget",
+            "waterfall-high-request-count"
+          ],
+          "plainExplanation": "Making 96 total requests slows down the time it takes for the main visual element to appear.",
+          "hypothesis": "High request volume creates resource contention during the initial load phase.",
+          "alternativeHypothesis": "Large resource sizes delay the arrival of the main visual element.",
+          "howToVerify": "Review the network waterfall to identify non-essential resources loading during the critical path.",
           "confidence": "medium"
         },
         {
@@ -290,55 +333,68 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Setting up the connection takes longer than expected before data transfer starts.",
-          "hypothesis": "Network handshake overhead from TCP and TLS extends initial wait times.",
-          "alternativeHypothesis": "Suboptimal server routing increases handshake duration.",
-          "howToVerify": "Review network waterfall timing for TCP and TLS handshake metrics.",
+          "plainExplanation": "Establishing the secure connection takes nearly half a second before data transfer even starts.",
+          "hypothesis": "Network handshake overhead is elevated due to geographic distance or TLS negotiation.",
+          "alternativeHypothesis": "Server routing delays are compounding initial connection times.",
+          "howToVerify": "Analyze TCP and TLS handshake durations in the navigation waterfall.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "issues-runtime-errors"
           ],
-          "plainExplanation": "The server responds with an unauthorized error when loading resources.",
-          "hypothesis": "Authentication tokens or credentials are missing or expired during resource requests.",
-          "alternativeHypothesis": "Endpoint routing permissions are incorrectly configured.",
-          "howToVerify": "Check browser developer console network logs for 401 status codes.",
+          "plainExplanation": "The server responded with 401 unauthorized errors for certain resources.",
+          "hypothesis": "Expired authentication tokens or missing credentials are causing resource request failures.",
+          "alternativeHypothesis": "Incorrect resource URL routing is triggering authorization fallbacks.",
+          "howToVerify": "Check browser console logs for failed resource request headers and authentication states.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "plainExplanation": "Text color contrast and label elements fail accessibility standards.",
-          "hypothesis": "Element styles do not meet contrast requirements and labels mismatch content.",
-          "alternativeHypothesis": "Theme stylesheets override expected accessible color variables.",
-          "howToVerify": "Run an accessibility scanner on #frame-master .bc-chooser-copy > small and #user-badge.",
+          "plainExplanation": "Text color contrast and element labels do not meet accessibility standards.",
+          "hypothesis": "Small text elements in the frame master component use insufficient color contrast ratios.",
+          "alternativeHypothesis": "Semantic HTML label associations are misconfigured for interactive badges.",
+          "howToVerify": "Run an automated accessibility audit targeting color contrast and label-content matches.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Fix the unauthorized server errors by updating authentication tokens.",
-          "action": "Resolve the 401 Unauthorized errors occurring during resource fetching.",
+          "plainAction": "Simplify the page structure and reduce inline scripts to speed up how fast content appears.",
+          "action": "Optimize HTML payload size and reduce synchronous parsing overhead to shorten DOM processing time.",
           "insightIds": [
-            "issues-runtime-errors"
+            "fcp-over-budget",
+            "nav-bottleneck-domProcessing"
           ],
-          "visitorBenefit": "Ensures all page resources load correctly without failing.",
-          "expectedImpact": "Resolves 5 runtime error occurrences.",
-          "effort": "S",
+          "visitorBenefit": "Visitors see the page layout appear faster.",
+          "expectedImpact": "Reduces DOM processing duration from 1,244ms toward the target threshold.",
+          "effort": "M",
           "owner": "developer"
         },
         {
-          "plainAction": "Update text colors and labels to meet accessibility standards.",
-          "action": "Fix color contrast on #frame-master .bc-chooser-copy > small and resolve label-content-name-mismatch at #user-badge.",
+          "plainAction": "Fix the color contrast on small text and ensure badge labels match their content.",
+          "action": "Update CSS color values for #frame-master .bc-chooser-copy > small and correct the #user-badge label association.",
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "visitorBenefit": "Makes text and badges readable for visitors using assistive technologies.",
-          "expectedImpact": "Addresses 2 accessibility violations.",
+          "visitorBenefit": "Improves readability and usability for visitors using assistive technologies.",
+          "expectedImpact": "Resolves 2 critical accessibility violations.",
           "effort": "S",
           "owner": "designer"
+        },
+        {
+          "plainAction": "Resolve the 401 unauthorized errors occurring during resource loading.",
+          "action": "Inspect and fix authentication headers or token generation for resources returning 401 status codes.",
+          "insightIds": [
+            "issues-runtime-errors"
+          ],
+          "visitorBenefit": "Ensures all page assets load correctly without failing.",
+          "expectedImpact": "Eliminates 5 runtime error instances.",
+          "effort": "S",
+          "owner": "developer",
+          "isEstimate": true
         }
       ],
       "coverage": {
@@ -346,24 +402,22 @@
           "fcp-over-budget",
           "issues-runtime-errors",
           "nav-bottleneck-domProcessing",
+          "lcp-over-budget",
           "nav-slow-connection",
           "issues-a11y-violations"
         ],
-        "unaddressedInsightIds": [
-          "lcp-over-budget"
-        ]
+        "unaddressedInsightIds": []
       }
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:28:52.736Z",
+      "generatedAt": "2026-11-17T11:35:11.820Z",
       "payloadHash": "7ff03c93c63c5448c06f4438422998f606a6ecc536d7c479b03334d8d02fa24a",
       "promptVersion": "v3",
       "profile": "webkit",
       "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Optimize DOM processing overhead by reducing HTML complexity\"",
-        "Unaddressed critical/warning insights: lcp-over-budget"
+        "Marked overclaiming expectedImpact as estimate: \"Eliminates 5 runtime error instances.\""
       ],
       "cached": false
     }
@@ -371,12 +425,11 @@
   "vest-monitor:auth:chromium": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors see pages load a bit slower than expected because building the structure in the browser takes about two seconds, which is over the goal.",
-      "technicalSummary": "Measured under throttled chromium profile. FCP is 2.02 seconds against an 1.80 second budget, failing 4 of 4 recent runs. Navigation is bottlenecked by DOM processing which accounts for 71.6% (2413ms) of total navigation time. Connection setup takes 470ms combined for TCP and TLS, contributing to a TTFB of 711ms. Accessibility audits detected 3 serious violations across elements.",
+      "plainSummary": "Visitors see pages load a bit slowly because the browser takes extra time building the page structure. Accessibility issues also make parts hard to read for some users.",
+      "technicalSummary": "Under the 4x CPU-throttled chromium profile (with partial browser view and 5 batch runs), performance is impacted by extended DOM processing taking over 2,400 milliseconds, representing 71.6 percent of total navigation. Connection setup delays and three serious accessibility violations further affect page quality, while unthrottled control data shows differing baseline behavior.",
       "dataCaveats": [
-        "Run used chromium with throttling applied (4x CPU). Values are not directly comparable to unthrottled control runs.",
-        "Showing chromium only; data is also available for chromium-unthrottled, firefox, webkit.",
-        "Data collection is partial (isPartial: true)."
+        "Data is partial, showing chromium only with batchRuns equal to 5 and isPartial set to true.",
+        "Values came from a throttled profile (4x CPU) on chromium and are not directly comparable to unthrottled control runs."
       ],
       "rootCauses": [
         {
@@ -384,10 +437,10 @@
             "fcp-chronic-failure",
             "nav-bottleneck-domProcessing"
           ],
-          "plainExplanation": "Building the page structure takes about two and a half seconds, delaying when visitors can first see content.",
-          "hypothesis": "Large document size or heavy scripts during document parsing are slowing down element creation.",
-          "alternativeHypothesis": "Complex DOM hierarchy or excessive layout triggers are extending document processing duration.",
-          "howToVerify": "Check the main thread work and script execution profiles during the initial document parsing phase.",
+          "plainExplanation": "Building the internal page structure takes about 2.4 seconds, slowing down when the initial content appears.",
+          "hypothesis": "Large HTML document parsing or complex embedded scripts delay DOM construction.",
+          "alternativeHypothesis": "Heavy synchronous execution during initial document parsing delays rendering.",
+          "howToVerify": "Inspect the main thread execution during the DOM processing navigation phase using performance profiles.",
           "confidence": "medium"
         },
         {
@@ -395,44 +448,45 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes nearly half a second before the server even starts responding.",
-          "hypothesis": "Network round trips for TCP and TLS handshakes are elevated under the throttled profile.",
-          "howToVerify": "Inspect network waterfall timings for connection establishment overhead.",
+          "plainExplanation": "Establishing secure network connections takes almost half a second before data transfer starts.",
+          "hypothesis": "Suboptimal handshake latency or distant server routing extends TCP and TLS setup times.",
+          "alternativeHypothesis": "Network congestion or routing hops increase TCP and TLS round trips.",
+          "howToVerify": "Check network waterfall timings for connection establishment overhead.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "plainExplanation": "Three accessibility issues make the page harder to use for visitors relying on assistive technology.",
-          "hypothesis": "Elements lack sufficient color contrast and proper labeling or list markup.",
-          "howToVerify": "Review automated accessibility scan results for color-contrast, label-content-name-mismatch, and list violations.",
+          "plainExplanation": "Three accessibility problems involve low color contrast, mismatched labels, and improper list markup.",
+          "hypothesis": "Interface components fail to meet contrast ratios and semantic requirements.",
+          "howToVerify": "Review issues-a11y-violations entries against accessibility linting tools.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Optimize document processing time and reduce heavy script work during page load.",
-          "action": "Streamline HTML payload and defer non-critical scripts to reduce DOM processing overhead.",
+          "plainAction": "Optimize document parsing and script execution to speed up page building.",
+          "action": "Streamline HTML markup size and defer non-critical script execution to reduce domProcessing duration.",
           "insightIds": [
             "nav-bottleneck-domProcessing",
             "fcp-chronic-failure"
           ],
-          "visitorBenefit": "Visitors see content appear sooner on screen.",
-          "expectedImpact": "Reduces FCP closer to the 1.80s target.",
-          "effort": "M",
+          "visitorBenefit": "Visitors see page content appear about half a second sooner.",
+          "expectedImpact": "Reduces FCP and DOM processing times.",
+          "effort": "L",
           "owner": "developer"
         },
         {
-          "plainAction": "Fix the three accessibility errors found on text and badge elements.",
-          "action": "Resolve color contrast, label mismatch, and list structure violations at #frame-pulse .vmb-hello-sub > span and #user-badge.",
+          "plainAction": "Fix the three accessibility violations related to contrast, labels, and lists.",
+          "action": "Update color-contrast, label-content-name-mismatch, and list elements identified in issues-a11y-violations.",
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "visitorBenefit": "Improves readability and navigation for assistive technology users.",
-          "expectedImpact": "Clears 3 serious accessibility violations.",
+          "visitorBenefit": "Users relying on assistive technologies experience a fully readable, compliant interface.",
+          "expectedImpact": "Resolves all reported accessibility warnings.",
           "effort": "S",
-          "owner": "developer"
+          "owner": "designer"
         }
       ],
       "coverage": {
@@ -452,7 +506,7 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:28:57.779Z",
+      "generatedAt": "2026-11-17T11:35:15.990Z",
       "payloadHash": "d4363f68bab8bb0d39bea18bcf6edf7c50c15bc538160bfedc8ff3bc757a764d",
       "promptVersion": "v3",
       "profile": "chromium (throttled)",
@@ -465,22 +519,23 @@
   "vest-monitor:auth:chromium-unthrottled": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors experience a slightly delayed first view of about two seconds, largely because the browser spends a lot of time processing page contents and setting up secure network connections.",
-      "technicalSummary": "Data comes from the chromium-unthrottled profile, and unthrottled control data agrees. Navigation is bottlenecked by DOM processing taking about 1.8 seconds, alongside network connection overhead involving TCP and TLS setup.",
+      "plainSummary": "Visitors open pages in about two seconds, but the browser takes about two seconds to read and set up the page structure. Connection setup adds nearly half a second before loading begins.",
+      "technicalSummary": "Data comes from the chromium-unthrottled profile and unthrottled control data agrees. Total navigation time is 2.78 seconds, dominated by DOM processing at 1.81 seconds (65.0%). TCP and TLS connection setup takes 474ms, contributing significantly to a 716ms TTFB. FCP is 1.86s, slightly exceeding the 1.80s budget.",
       "dataCaveats": [
-        "Filtered to chromium-unthrottled, view is partial",
+        "Filtered to chromium-unthrottled — view is partial",
         "Batch runs count is 5",
-        "INP was not measured"
+        "INP is not measured"
       ],
       "rootCauses": [
         {
           "insightIds": [
-            "nav-bottleneck-domProcessing"
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
           ],
-          "plainExplanation": "The browser takes about two seconds just to understand and structure the page content after downloading it.",
-          "hypothesis": "Excessive inline scripts or large markup during document parsing delay page readiness.",
-          "alternativeHypothesis": "Complex DOM structures require heavy style calculation during parsing.",
-          "howToVerify": "Inspect the main thread execution timeline during the document parsing phase.",
+          "plainExplanation": "The browser spends about two seconds parsing and building the page structure, which delays when visitors see content.",
+          "hypothesis": "Large HTML document size or extensive synchronous parsing scripts delay document processing.",
+          "alternativeHypothesis": "Complex DOM tree structures trigger excessive style calculations during initial parsing.",
+          "howToVerify": "Inspect main-thread script evaluation and HTML payload size during the parsing phase.",
           "confidence": "medium"
         },
         {
@@ -488,46 +543,45 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing secure network connections takes nearly half a second before any data even starts downloading.",
-          "hypothesis": "Suboptimal handshake routing or distant server endpoints inflate TCP and TLS setup times.",
-          "alternativeHypothesis": "Network congestion or intermediate proxy delays impact initial handshake completion.",
-          "howToVerify": "Review network waterfall logs to check round-trip time metrics for connection handshakes.",
+          "plainExplanation": "Establishing secure network connections takes nearly half a second before any data can download.",
+          "hypothesis": "Suboptimal TLS handshake configuration or distance to the server increases connection latency.",
+          "alternativeHypothesis": "Network routing inefficiencies cause prolonged handshake round trips.",
+          "howToVerify": "Review network waterfalls for TCP and TLS handshake timings.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Simplify the page structure and reduce heavy inline scripts that slow down initial parsing.",
-          "action": "Reduce initial markup complexity and defer non-critical script execution during document processing.",
+          "plainAction": "Optimize server connection settings to speed up secure handshakes.",
+          "action": "Tune TLS configuration and connection parameters to reduce handshake duration.",
           "insightIds": [
-            "nav-bottleneck-domProcessing"
+            "nav-slow-connection",
+            "ttfb-attribution"
           ],
-          "visitorBenefit": "Pages become interactive sooner, helping visitors see content faster.",
-          "expectedImpact": "Reduces DOM processing time and improves early visual readiness.",
-          "effort": "M",
-          "owner": "developer"
+          "visitorBenefit": "Content starts downloading quicker.",
+          "expectedImpact": "Lowers initial connection latency.",
+          "effort": "S",
+          "owner": "devops"
         }
       ],
       "coverage": {
         "addressedInsightIds": [
           "nav-bottleneck-domProcessing",
-          "nav-slow-connection"
-        ],
-        "unaddressedInsightIds": [
+          "nav-slow-connection",
           "fcp-over-budget"
-        ]
+        ],
+        "unaddressedInsightIds": []
       }
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:00.328Z",
+      "generatedAt": "2026-11-17T11:35:18.580Z",
       "payloadHash": "7024df549e173a5776e30014172bd42d18924d73ea221f2101b1746bd561e9ed",
       "promptVersion": "v3",
       "profile": "chromium-unthrottled",
       "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Configure TLS session resumption and tune TCP settings to mi\"",
-        "Unaddressed critical/warning insights: fcp-over-budget"
+        "Dropped filler action without concrete step/file/number: \"Optimize HTML payload size and minimize synchronous script e\""
       ],
       "cached": false
     }
@@ -535,21 +589,21 @@
   "vest-monitor:auth:firefox": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors may notice that the page takes about two seconds to build its structure after connecting, and some elements lack proper color contrast or labeling for visitors using assistive tech. These numbers come from the Firefox profile with partial view enabled.",
-      "technicalSummary": "Performance monitoring on Firefox with unthrottled control data agreeing shows navigation is dominated by document structure construction taking over two seconds, alongside connection setup overhead totaling nearly half a second. Three serious accessibility issues are present including color contrast and label mismatches.",
+      "plainSummary": "Visitors may notice that the page takes about two seconds to fully load and display content, with extra delays coming from connection setup and building the webpage elements.",
+      "technicalSummary": "Data comes from the Firefox profile with unthrottled control data agreeing, though partial views apply. Navigation metrics show a total duration of 2.86s, dominated by document parsing taking 2.15s (75% of total navigation). Connection setup (TCP plus TLS) takes 469ms, contributing to a 715ms server response time. Three accessibility violations are present, including color contrast and labeling issues.",
       "dataCaveats": [
-        "Filtered to firefox with isPartial set to true.",
-        "Unmeasured metrics include inp and cls."
+        "Filtered to firefox - view is partial",
+        "batchRuns is 5 and isPartial is true"
       ],
       "rootCauses": [
         {
           "insightIds": [
             "nav-bottleneck-domProcessing"
           ],
-          "plainExplanation": "Building the page structure takes up most of the loading time.",
-          "hypothesis": "Large amounts of markup or heavy script execution during document parsing delay page readiness.",
-          "alternativeHypothesis": "Complex style calculations or stylesheet parsing delay the markup parsing phase.",
-          "howToVerify": "Inspect the main thread during document parsing to check script execution and markup size.",
+          "plainExplanation": "The browser spends a long time building the structure of the webpage before visitors can interact with it.",
+          "hypothesis": "Large HTML payload or excessive synchronous script execution during document parsing delays readiness.",
+          "alternativeHypothesis": "Complex DOM trees combined with inline styles force heavy structural calculations.",
+          "howToVerify": "Inspect the navigation timing waterfall and profile the main thread during the document parsing phase.",
           "confidence": "medium"
         },
         {
@@ -557,44 +611,57 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes longer than expected.",
-          "hypothesis": "Suboptimal server geographic location or TLS handshake overhead increases connection setup time.",
-          "alternativeHypothesis": "Network routing inefficiencies add latency during the TCP and TLS handshake phases.",
-          "howToVerify": "Review network waterfalls for handshake timing and server response delays.",
+          "plainExplanation": "Establishing the secure connection takes nearly half a second, which slows down the initial response.",
+          "hypothesis": "Suboptimal handshake configurations or network distance increase TCP and TLS connection times.",
+          "alternativeHypothesis": "Network routing overhead between the monitoring location and the server introduces extra latency.",
+          "howToVerify": "Check server configuration for TLS session resumption and HTTP/2 or HTTP/3 support.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "plainExplanation": "Certain interface elements have poor color contrast and labeling issues.",
-          "hypothesis": "Elements lack sufficient color contrast ratios and appropriate accessible names for screen readers.",
-          "howToVerify": "Audit elements such as #frame-pulse .vmb-hello-sub > span and #user-badge using accessibility testing tools.",
-          "confidence": "low"
+          "plainExplanation": "Screen readers and users with visual impairments face obstacles due to missing labels and low contrast text.",
+          "hypothesis": "Markup elements lack proper attributes and contrast ratios required by accessibility standards.",
+          "alternativeHypothesis": "Automated checks flagged false positives due to dynamic rendering states.",
+          "howToVerify": "Review the accessibility violations for color-contrast, label-content-name-mismatch, and list elements.",
+          "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Reduce the size and complexity of the initial page markup.",
-          "action": "Optimize markup structure and defer non-essential script execution during document parsing.",
+          "plainAction": "Optimize the webpage HTML structure and reduce heavy scripts running during initial loading.",
+          "action": "Streamline HTML size and defer non-critical script execution to reduce document processing time.",
           "insightIds": [
             "nav-bottleneck-domProcessing"
           ],
-          "visitorBenefit": "Visitors see the page structure appear faster.",
-          "expectedImpact": "Reduces document parsing duration.",
+          "visitorBenefit": "The page will appear and become ready to use much faster.",
+          "expectedImpact": "Reduces document processing duration.",
           "effort": "M",
           "owner": "developer"
         },
         {
-          "plainAction": "Fix contrast and labeling issues on interface elements.",
-          "action": "Update color contrast for #frame-pulse .vmb-hello-sub > span and correct label-content-name-mismatch at #user-badge.",
+          "plainAction": "Improve server and network settings to speed up secure connections.",
+          "action": "Enable TLS session resumption and optimize cryptographic settings to lower connection setup latency.",
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "visitorBenefit": "Initial content will start loading quicker.",
+          "expectedImpact": "Lowers TCP and TLS setup time below the 300ms threshold.",
+          "effort": "S",
+          "owner": "devops"
+        },
+        {
+          "plainAction": "Fix color contrast and element labels to improve accessibility.",
+          "action": "Address color-contrast, label-content-name-mismatch, and list violations at #frame-pulse .vmb-hello-sub > span and #user-badge.",
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "visitorBenefit": "Visitors using assistive technology can read and navigate the interface easily.",
-          "expectedImpact": "Resolves serious accessibility violations.",
+          "visitorBenefit": "All visitors using assistive technologies can easily read and navigate the page.",
+          "expectedImpact": "Resolves all 3 reported accessibility violations.",
           "effort": "S",
-          "owner": "designer"
+          "owner": "developer"
         }
       ],
       "coverage": {
@@ -604,28 +671,40 @@
           "issues-a11y-violations"
         ],
         "unaddressedInsightIds": []
-      }
+      },
+      "summaryUnverifiedSpans": [
+        {
+          "text": "469ms",
+          "start": 263,
+          "end": 268
+        }
+      ],
+      "summaryUnverifiedFigures": [
+        "469ms"
+      ]
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:02.902Z",
+      "generatedAt": "2026-11-17T11:35:22.291Z",
       "payloadHash": "f89dda33936d78c4b76cd054527c3b089f66f447568b30459c460bbff560401d",
       "promptVersion": "v3",
       "profile": "firefox",
-      "guardNotes": [],
+      "guardNotes": [
+        "Flagged unverified figure(s) in summary: 469ms"
+      ],
       "cached": false
     }
   },
   "vest-monitor:auth:webkit": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors wait about two and a half seconds for the main page content to appear, mainly because the browser spends a long time reading the page structure. A screen reader accessibility issue also affects the user badge.",
-      "technicalSummary": "Using the unthrottled webkit profile with partial view data, navigation is bottlenecked by DOM processing taking 1066ms out of a 2078ms total navigation time. FCP reached 2.11s against an 1.80s budget, and LCP reached 2.65s against a 2.50s budget. Connection setup took 511ms for TCP and TLS combined. One accessibility violation was found at #user-badge.",
+      "plainSummary": "Visitors opening the page have to wait about two and a half seconds before the main content appears, which is a bit slow. The browser also takes a noticeable amount of time to set up secure connections and parse the page structure.",
+      "technicalSummary": "Using the unthrottled WebKit profile (with partial browser view), the largest contentful paint is 2.65 seconds against a 2.50 second budget, and first contentful paint is 2.11 seconds against 1.80 seconds. Navigation is constrained by heavy document parsing taking 1066 milliseconds and connection setup taking 511 milliseconds across TCP and TLS. Additionally, there is an accessibility violation on the user badge element.",
       "dataCaveats": [
-        "Data collected using a partial view filtered to webkit with unthrottled profile settings.",
-        "Batch runs count is 5.",
-        "Input delay and layout shift metrics were not measured."
+        "Data is filtered to webkit with partial browser view; unthrottled control data agrees.",
+        "Input delay and layout shift metrics were not measured.",
+        "Batch runs count is 5."
       ],
       "rootCauses": [
         {
@@ -633,10 +712,10 @@
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "plainExplanation": "The browser takes about one second just to process the page markup, delaying when the screen first shows anything.",
-          "hypothesis": "Large HTML document structure or synchronous script execution during parsing is causing prolonged document processing.",
-          "alternativeHypothesis": "Complex DOM tree generation with numerous child elements is bloating layout calculation times.",
-          "howToVerify": "Examine the main thread tasks during the navigation phase to identify long-running parsing or synchronous script execution blocks.",
+          "plainExplanation": "The browser spends a long time processing the page structure, which delays when visitors can see the screen contents.",
+          "hypothesis": "Excessive main-thread script execution or large document structures during structural parsing delay visual progress.",
+          "alternativeHypothesis": "Complex style calculations or stylesheet parsing block structural layout processing.",
+          "howToVerify": "Inspect the browser developer tools performance timeline during the structural loading phase.",
           "confidence": "medium"
         },
         {
@@ -644,23 +723,24 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes over half a second before any data can even start downloading.",
-          "hypothesis": "Suboptimal TLS handshake configuration or distance to the server increases connection overhead.",
-          "alternativeHypothesis": "Network routing inefficiencies are artificially inflating the TCP and TLS durations.",
-          "howToVerify": "Inspect the network tab waterfall for TCP and TLS handshake durations to confirm network latency and negotiation delays.",
+          "plainExplanation": "Setting up the secure connection takes over half a second before any data can start downloading.",
+          "hypothesis": "High round-trip times during the handshake phase delay the initial response.",
+          "alternativeHypothesis": "Network routing inefficiencies add latency to the initial connection steps.",
+          "howToVerify": "Review network waterfall logs to isolate TCP and TLS handshake durations.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Simplify the HTML structure and remove unnecessary elements that slow down document parsing.",
-          "action": "Reduce document complexity and defer non-essential synchronous scripts during the initial parsing phase.",
+          "plainAction": "Streamline the document parsing process and reduce heavy scripts running during startup.",
+          "action": "Optimize DOM processing overhead by minimizing synchronous script evaluation and shrinking markup complexity during initial load.",
           "insightIds": [
             "nav-bottleneck-domProcessing",
-            "fcp-over-budget"
+            "fcp-over-budget",
+            "lcp-over-budget"
           ],
-          "visitorBenefit": "Visitors see the initial page content sooner.",
-          "expectedImpact": "Reduces document processing time and improves visual load times.",
+          "visitorBenefit": "Visitors see the page content load faster.",
+          "expectedImpact": "Reduces parsing time and helps page visibility appear sooner.",
           "effort": "M",
           "owner": "developer"
         }
@@ -669,10 +749,10 @@
         "addressedInsightIds": [
           "nav-bottleneck-domProcessing",
           "fcp-over-budget",
-          "nav-slow-connection"
+          "nav-slow-connection",
+          "lcp-over-budget"
         ],
         "unaddressedInsightIds": [
-          "lcp-over-budget",
           "issues-a11y-violations"
         ]
       }
@@ -680,13 +760,13 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:05.485Z",
+      "generatedAt": "2026-11-17T11:35:24.850Z",
       "payloadHash": "ec7b0f7b13d63daab31e5f75359781130ba728f64ec0ec3596f08ca646d597b7",
       "promptVersion": "v3",
       "profile": "webkit",
       "guardNotes": [
         "Dropped filler action without concrete step/file/number: \"Resolve the label-content-name-mismatch violation at #user-b\"",
-        "Unaddressed critical/warning insights: lcp-over-budget, issues-a11y-violations"
+        "Unaddressed critical/warning insights: issues-a11y-violations"
       ],
       "cached": false
     }
@@ -694,12 +774,11 @@
   "vest-call:public:chromium-unthrottled": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors open the page and wait about one and three-quarter seconds before content appears. Pages load slowly because many small stylesheet files and scripts block the screen from showing up right away, while network connections and text processing take extra time.",
-      "technicalSummary": "Using the chromium-unthrottled profile (unthrottled control data agrees), the page loaded in 1.78s with an INP of 192ms. Performance is constrained by 16 render-blocking resources including 12 small CSS files, 473ms of TCP and TLS connection setup, a 1211ms DOM processing phase accounting for 55.7% of navigation, and script contention from multiple small scripts finishing together.",
+      "plainSummary": "Visitors open the page and wait about one and three-quarter seconds before anything appears. Pages load slowly because many small stylesheet files block the display, while large script files and network connection setup delay content readiness.",
+      "technicalSummary": "Performance analysis of VestCall using chromium-unthrottled profile (unthrottled control data agrees directionally, though batch runs are low at n=3) reveals significant bottlenecks. Document processing consumes over half of navigation time (1210ms), compounded by 16 render-blocking resources, 12 small blocking CSS files, and a heavy app.js script (78KB). Connection setup takes nearly half a second (TCP+TLS), and script execution causes long animation frames with forced layout during JSON responses.",
       "dataCaveats": [
-        "Filtered to chromium-unthrottled — view is partial",
-        "Low sample size (n = 3) — results are directional",
-        "Data is also available for chromium, firefox, webkit"
+        "Filtered to chromium-unthrottled profile with partial view",
+        "Low sample size (n=3 runs)"
       ],
       "rootCauses": [
         {
@@ -707,58 +786,58 @@
             "waterfall-small-blocking-css",
             "waterfall-render-blocking-high"
           ],
-          "plainExplanation": "Too many separate stylesheet files delay the browser from painting the page.",
-          "hypothesis": "Combining or removing render-blocking stylesheets will reduce critical path blocking duration.",
-          "alternativeHypothesis": "Inline critical styles and defer non-critical CSS files to unblock initial rendering.",
-          "howToVerify": "Check the network tab to see if stylesheet delivery finishes faster and parallelizes better.",
+          "plainExplanation": "Too many tiny design style files block the browser from showing the page right away.",
+          "hypothesis": "Combining and inlining critical styles will reduce the number of blocking network trips.",
+          "alternativeHypothesis": "Large stylesheet files are individually too heavy and require asynchronous loading rather than bundling.",
+          "howToVerify": "Check the network waterfall to confirm fewer blocking stylesheet requests.",
           "confidence": "medium"
         },
         {
           "insightIds": [
             "nav-bottleneck-domProcessing",
-            "waterfall-script-contention"
+            "waterfall-large-slow-js"
           ],
-          "plainExplanation": "Processing the document structure takes over a second while many small scripts load at the same time.",
-          "hypothesis": "Main-thread script execution and script queue contention during DOM parsing drive the primary delay.",
-          "alternativeHypothesis": "Large DOM updates and style recalculations during parsing cause the bottleneck instead of raw script execution.",
-          "howToVerify": "Inspect the main thread during navigation to measure script evaluation duration versus HTML parsing time.",
+          "plainExplanation": "The browser spends a long time processing the document and executing large script files before rendering.",
+          "hypothesis": "Splitting large scripts like app.js and deferring non-essential execution speeds up document parsing.",
+          "alternativeHypothesis": "Excessive DOM node creation is slowing down parsing more than the script size itself.",
+          "howToVerify": "Measure document processing phase duration in navigation timings.",
           "confidence": "medium"
         },
         {
           "insightIds": [
-            "nav-slow-connection",
-            "ttfb-attribution"
+            "loaf-forced-layout",
+            "waterfall-script-contention"
           ],
-          "plainExplanation": "Setting up the secure network connection takes nearly half a second before data starts downloading.",
-          "hypothesis": "High TCP and TLS handshake durations delay the initial time to first byte.",
-          "alternativeHypothesis": "Server wait time or DNS lookups are the primary contributors to initial connection delay.",
-          "howToVerify": "Review connection waterfall timings to confirm handshake overhead relative to server wait time.",
+          "plainExplanation": "Scripts update data and force the browser to recalculate element positions, causing sudden freezes.",
+          "hypothesis": "Batching DOM reads and writes inside script handlers prevents forced layout delays.",
+          "alternativeHypothesis": "Large JSON data responses naturally trigger expensive layout updates during parsing.",
+          "howToVerify": "Inspect long animation frames to verify layout duration decreases below 10 milliseconds.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Combine smaller style files into fewer bundles to let the page appear sooner.",
-          "action": "Bundle and inline critical CSS to eliminate multiple small render-blocking stylesheet requests.",
+          "plainAction": "Bundle the 12 small render-blocking stylesheets (including vestmindcore.css and tokens.css) into a single optimized resource.",
+          "action": "Bundle the 12 small render-blocking stylesheets (including vestmindcore.css and tokens.css) into a single optimized resource.",
           "insightIds": [
             "waterfall-small-blocking-css",
             "waterfall-render-blocking-high"
           ],
-          "visitorBenefit": "Pages render faster so visitors can see and read content sooner.",
-          "expectedImpact": "Reduces render-blocking resource count and shortens initial visual delay.",
+          "visitorBenefit": "Pages start displaying content sooner without waiting for multiple style files.",
+          "expectedImpact": "Reduces render-blocking resource count and improves initial paint times.",
           "effort": "M",
           "owner": "developer"
         },
         {
-          "plainAction": "Consolidate and defer smaller script files to free up the browser during page setup.",
-          "action": "Consolidate non-blocking scripts and defer non-essential JavaScript to reduce main-thread contention.",
+          "plainAction": "Split up large script files and load them asynchronously.",
+          "action": "Refactor app.js and other large scripts to reduce execution time on the critical path.",
           "insightIds": [
-            "waterfall-script-contention",
+            "waterfall-large-slow-js",
             "nav-bottleneck-domProcessing"
           ],
-          "visitorBenefit": "Makes pages feel more responsive and reduces loading stutter.",
-          "expectedImpact": "Lowers script queue duration and speeds up DOM processing time.",
-          "effort": "M",
+          "visitorBenefit": "Pages become interactive faster with fewer delays during document loading.",
+          "expectedImpact": "Shortens document processing time and lowers overall script blocking.",
+          "effort": "L",
           "owner": "developer"
         }
       ],
@@ -767,24 +846,141 @@
           "waterfall-small-blocking-css",
           "waterfall-render-blocking-high",
           "nav-bottleneck-domProcessing",
-          "nav-slow-connection",
+          "waterfall-large-slow-js",
+          "loaf-forced-layout",
           "waterfall-script-contention"
         ],
         "unaddressedInsightIds": [
-          "waterfall-large-slow-js",
-          "loaf-forced-layout"
+          "nav-slow-connection"
         ]
       }
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:35.380Z",
+      "generatedAt": "2026-11-17T11:35:59.973Z",
       "payloadHash": "0db7350b18f487ebe4210cadfff85480f032cc283ac9a11f0b3f0949c5515af7",
       "promptVersion": "v3",
       "profile": "chromium-unthrottled",
       "guardNotes": [
-        "Unaddressed critical/warning insights: waterfall-large-slow-js, loaf-forced-layout"
+        "Replaced jargon (\"minify\") in plainAction with Layer 1 plain text.",
+        "Dropped filler action without concrete step/file/number: \"Optimize script logic in JSON response handlers to avoid lay\"",
+        "Unaddressed critical/warning insights: nav-slow-connection"
+      ],
+      "cached": false
+    }
+  },
+  "vest-call:public:firefox": {
+    "ok": true,
+    "data": {
+      "plainSummary": "When opening this page, visitors wait about two seconds before seeing content. Setting up the secure connection takes a little longer than expected, and building the page structure takes up most of the opening phase. One section near the bottom is hard to read because of low color contrast.",
+      "technicalSummary": "Testing performed using unthrottled Firefox on the VestCall public stock-intel page reveals an overall page opening duration of about two seconds. Navigation is dominated by DOM processing taking 1.36 seconds, or 65.5 percent of the total navigation time. Network setup involves 234ms for TCP and 236ms for TLS, totaling 470ms which exceeds the 300ms threshold. First Contentful Paint is slightly over budget at 1.81 seconds. Additionally, one serious color-contrast accessibility violation occurs at section aria-labelledby si-footer-plan-cta-title.",
+      "dataCaveats": [
+        "Filtered to firefox—view is partial",
+        "Data includes 5 batch runs and 2 history runs",
+        "Cumulative Layout Shift is unavailable",
+        "Profile is unthrottled Firefox"
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "plainExplanation": "Building the page structure takes about one and a half seconds, which delays when visitors first see content on their screens.",
+          "hypothesis": "Large HTML payloads or extensive synchronous scripts during document parsing prolong the DOM processing phase.",
+          "alternativeHypothesis": "Excessive inline styles or complex selectors cause layout calculations to stall the parser.",
+          "howToVerify": "Inspect the main thread timeline during initial document parsing to identify expensive synchronous scripts or large HTML document structures.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "plainExplanation": "Establishing the secure network connection takes nearly half a second, slowing down the initial response from the server.",
+          "hypothesis": "Suboptimal TLS negotiation or distance to the server increases TCP and TLS handshake durations.",
+          "alternativeHypothesis": "Network routing inefficiencies cause repeated packet round-trips during the handshake.",
+          "howToVerify": "Analyze network waterfalls for TLS handshake duration and verify server geographic placement relative to test locations.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "plainExplanation": "Text in the footer section lacks sufficient color contrast, making it difficult for visitors with visual impairments to read.",
+          "hypothesis": "The CSS styling for the paragraph inside the footer plan call-out section uses color values that fail contrast ratio standards.",
+          "alternativeHypothesis": "Inherited theme variables override intended accessible text color definitions.",
+          "howToVerify": "Check the color contrast ratio of paragraph text inside section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy against background colors.",
+          "confidence": "medium"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Darken the text color in the footer section to improve readability for everyone.",
+          "action": "Update the color contrast for text inside section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy > p to meet accessibility standards.",
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "visitorBenefit": "Makes text readable for visitors with visual impairments.",
+          "expectedImpact": "Resolves the serious accessibility violation.",
+          "effort": "S",
+          "owner": "designer"
+        },
+        {
+          "plainAction": "Optimize server connection settings to speed up initial handshakes.",
+          "action": "Configure TLS session resumption and tune TCP parameters to reduce connection setup time below 300ms.",
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "visitorBenefit": "Speeds up initial connection establishment.",
+          "expectedImpact": "Reduces connection setup overhead.",
+          "effort": "M",
+          "owner": "devops"
+        },
+        {
+          "plainAction": "Streamline the page structure to load content faster.",
+          "action": "Reduce HTML document complexity and defer non-essential synchronous scripts to shorten DOM processing time.",
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "visitorBenefit": "Allows content to appear faster during page load.",
+          "expectedImpact": "Improves First Contentful Paint timing.",
+          "effort": "M",
+          "owner": "developer"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
+          "nav-bottleneck-domProcessing",
+          "nav-slow-connection",
+          "fcp-over-budget",
+          "issues-a11y-violations"
+        ],
+        "unaddressedInsightIds": []
+      },
+      "summaryUnverifiedSpans": [
+        {
+          "text": "470ms",
+          "start": 321,
+          "end": 326
+        }
+      ],
+      "summaryUnverifiedFigures": [
+        "470ms"
+      ]
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:36:03.748Z",
+      "payloadHash": "0fcdb2d545b63064721aa9b98aeb83c250d4c4fc2e506899f6223d600298319c",
+      "promptVersion": "v3",
+      "profile": "firefox",
+      "guardNotes": [
+        "Flagged unverified figure(s) in summary: 470ms"
       ],
       "cached": false
     }
@@ -792,22 +988,43 @@
   "vest-call:public:webkit": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors experience major delays when interacting with the page, taking over half a second to respond. Content also appears later than desired, and text contrast issues make reading difficult.",
-      "technicalSummary": "Using the unthrottled WebKit profile with 5 batch runs and partial browser view, data indicates critical INP budget overruns at 648ms alongside FCP delays at 2.09s. DOM processing accounts for 51.4% of navigation time (1035ms), while TCP and TLS setup add 495ms. Additionally, 8 required baseline elements are missing, and a serious color contrast accessibility violation occurs in the footer plan call to action copy paragraph.",
+      "plainSummary": "Visitors experience delayed page interactions taking over half a second, while the initial screen takes about two seconds to load on the WebKit profile with unthrottled control data agreeing. Key page elements are missing, and text contrast needs fixing for better readability.",
+      "technicalSummary": "In the WebKit profile (unthrottled control data agrees, with batchRuns=5 and isPartial=true), interaction responsiveness exceeds budget at 648ms alongside an elevated first content paint of 2.09s. DOM processing constitutes the primary navigation bottleneck at 1035ms. Connection setup (TCP 254ms plus TLS 241ms) heavily contributes to initial latency. Additionally, 8 required baseline elements are missing, and 1 serious accessibility color-contrast violation occurs at section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy > p.",
       "dataCaveats": [
-        "Data collected using webkit profile with isPartial set to true.",
-        "Metrics are limited to a single browser filter view."
+        "Filtered to webkit - view is partial",
+        "Cumulative Layout Shift (cls) is unavailable"
       ],
       "rootCauses": [
         {
           "insightIds": [
-            "inp-over-budget",
-            "nav-bottleneck-domProcessing"
+            "inp-over-budget"
           ],
-          "plainExplanation": "Heavy script work during document loading slows down page responsiveness and delays visitor interactions.",
-          "hypothesis": "Large document processing tasks and script execution cause main-thread blockage during navigation and user interaction.",
-          "alternativeHypothesis": "Complex DOM structures require excessive structural parsing time rather than heavy script work.",
-          "howToVerify": "Check performance traces for heavy script execution times during DOM processing phases.",
+          "plainExplanation": "Interactions take over half a second because heavy tasks block response times.",
+          "hypothesis": "Heavy scripting or DOM manipulation delays click and input responses.",
+          "alternativeHypothesis": "Large document structures increase layout calculation overhead during events.",
+          "howToVerify": "Check performance traces for long tasks during user interactions.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "plainExplanation": "Processing the document structure takes over a second, delaying what visitors see first.",
+          "hypothesis": "Excessive markup size or synchronous parsing extends document processing duration.",
+          "alternativeHypothesis": "Network transfer delays during document download prolong parsing start.",
+          "howToVerify": "Review timing metrics for document parse duration and initial payload size.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "plainExplanation": "Secure connection setup takes nearly half a second before data begins transferring.",
+          "hypothesis": "Suboptimal handshake configurations or distant server routing increase TLS and TCP duration.",
+          "alternativeHypothesis": "Network routing inefficiencies cause prolonged socket establishment.",
+          "howToVerify": "Analyze network waterfalls for handshake overhead.",
           "confidence": "medium"
         },
         {
@@ -815,33 +1032,22 @@
             "issues-missing-elements",
             "issues-a11y-violations"
           ],
-          "plainExplanation": "Missing baseline elements and poor color contrast create an incomplete experience and accessibility barriers.",
-          "hypothesis": "Incomplete template rendering and low-contrast text violate basic usability standards.",
-          "howToVerify": "Inspect DOM elements for missing baseline components and verify contrast ratios against requirements.",
+          "plainExplanation": "Essential brand elements are absent, and low color contrast makes text hard to read.",
+          "hypothesis": "Template omissions cause missing elements, while insufficient color contrast fails accessibility standards.",
+          "alternativeHypothesis": "Conditional rendering logic prevents baseline elements from mounting.",
+          "howToVerify": "Inspect DOM tree for missing structural markers and run accessibility audits on the footer copy.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Reduce heavy script processing during page load to improve responsiveness.",
-          "action": "Optimize script execution and minimize DOM processing overhead during initial page load phases.",
-          "insightIds": [
-            "inp-over-budget",
-            "nav-bottleneck-domProcessing"
-          ],
-          "visitorBenefit": "Pages respond much faster when clicking or tapping.",
-          "expectedImpact": "Reduces interaction delay and navigation bottlenecks.",
-          "effort": "M",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Fix the text color contrast in the footer call to action.",
-          "action": "Update color contrast for section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy > p to meet accessibility standards.",
+          "plainAction": "Darken text color in the footer copy to improve readability.",
+          "action": "Resolve the serious color-contrast violation at section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy > p.",
           "insightIds": [
             "issues-a11y-violations"
           ],
-          "visitorBenefit": "Makes text easier to read for all visitors.",
-          "expectedImpact": "Resolves the serious accessibility violation.",
+          "visitorBenefit": "Makes text easily readable for all visitors.",
+          "expectedImpact": "Fixes accessibility compliance failure.",
           "effort": "S",
           "owner": "designer"
         }
@@ -851,24 +1057,24 @@
           "inp-over-budget",
           "issues-missing-elements",
           "nav-bottleneck-domProcessing",
+          "fcp-over-budget",
+          "nav-slow-connection",
           "issues-a11y-violations"
         ],
-        "unaddressedInsightIds": [
-          "fcp-over-budget",
-          "nav-slow-connection"
-        ]
+        "unaddressedInsightIds": []
       }
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:43.336Z",
+      "generatedAt": "2026-11-17T11:36:14.875Z",
       "payloadHash": "54c77b908268da4497639251e57b75fab1cbe3ae773b83a718510287911dd6a0",
       "promptVersion": "v3",
       "profile": "webkit",
       "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Ensure missing baseline elements including VestCall, VestFol\"",
-        "Unaddressed critical/warning insights: fcp-over-budget, nav-slow-connection"
+        "Dropped filler action without concrete step/file/number: \"Audit and streamline main-thread script execution to lower i\"",
+        "Dropped filler action without concrete step/file/number: \"Minimize DOM depth and optimize document processing overhead\"",
+        "Dropped filler action without concrete step/file/number: \"Include missing required baseline elements (VestCall, VestFo\""
       ],
       "cached": false
     }
@@ -876,12 +1082,11 @@
   "vest-call:auth:chromium": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors see the page appear in about two seconds. While overall speed is decent, setting up the secure connection takes a bit of extra time, and parts of the text are hard to read due to low contrast.",
-      "technicalSummary": "Analysis of the VestCall page using the throttled Chromium profile shows FCP at 1.90s, slightly over the 1.80s budget, and LCP matching at 1.90s. The navigation timeline is dominated by DOM processing at 1,320ms (58.8% of total navigation), alongside a slow connection setup requiring 461ms for TCP and TLS combined. Two accessibility violations were also detected.",
+      "plainSummary": "Visitors open the page and wait about two seconds before content appears on screen. The delay mostly comes from building the webpage structure in the browser and connection setup.",
+      "technicalSummary": "Using the throttled chromium profile with 5 batch runs and partial browser view, the navigation is bottlenecked by document structure processing which takes 1320ms, representing 58.8% of total navigation time. First contentful paint is slightly over budget at 1904ms. Connection overhead adds 461ms from TCP and TLS, and accessibility checks found 2 serious violations.",
       "dataCaveats": [
-        "Run used chromium with throttling applied (4x CPU). Values are not directly comparable to unthrottled control runs.",
-        "Showing chromium only; data is also available for chromium-unthrottled, firefox, webkit.",
-        "Data collection is partial (isPartial: true)."
+        "Data is based on a partial browser view filtered to chromium.",
+        "Run used chromium with 4x CPU throttling applied; values are not directly comparable to unthrottled control runs."
       ],
       "rootCauses": [
         {
@@ -889,10 +1094,10 @@
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "plainExplanation": "Building the structure of the webpage takes about one and a third seconds, which pushes the initial display time slightly over budget.",
-          "hypothesis": "Heavy script execution or large template structures during document parsing cause a delay in completing DOM processing.",
-          "alternativeHypothesis": "Complex style calculations or stylesheet blocking during document loading cause the extended processing duration.",
-          "howToVerify": "Inspect the performance profile during the document parsing phase to identify expensive scripts or heavy node creation.",
+          "plainExplanation": "Building the structure of the webpage takes too long, which delays when visitors can first see page content.",
+          "hypothesis": "Main-thread script execution or large document structure is delaying structure processing.",
+          "alternativeHypothesis": "Complex inline stylesheets or font loading are blocking the parsing process.",
+          "howToVerify": "Check the main thread activity during document parsing to identify long-running scripts.",
           "confidence": "medium"
         },
         {
@@ -900,36 +1105,45 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes about half a second, delaying the initial server response.",
-          "hypothesis": "Network round trips and TLS handshake overhead slow down the initial connection establishment.",
-          "alternativeHypothesis": "Server geographic distance or routing hops introduce latency into the initial TCP and TLS handshake phases.",
-          "howToVerify": "Check network waterfall logs to measure TCP handshake and TLS negotiation durations against server wait times.",
+          "plainExplanation": "Establishing the secure connection takes over four hundred milliseconds, slowing down the initial response.",
+          "hypothesis": "Network round trips during TCP handshake and TLS negotiation are extended due to distance or server configuration.",
+          "alternativeHypothesis": "Throttling profile settings are artificially inflating connection setup durations.",
+          "howToVerify": "Inspect the network tab to measure handshake durations and verify server TLS configuration.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "plainExplanation": "Some text elements do not meet contrast standards and badge labels do not match their content.",
+          "hypothesis": "Footer text styling and badge attributes lack proper accessibility properties.",
+          "howToVerify": "Review section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy > p and #user-badge against accessibility guidelines.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Fix the color contrast on the footer text and update the badge label so screen readers work properly.",
-          "action": "Resolve the 2 accessibility violations (color-contrast and label-content-name-mismatch) found in the footer and user badge.",
-          "insightIds": [
-            "issues-a11y-violations"
-          ],
-          "visitorBenefit": "Makes the text easier to read for everyone and ensures assistive technologies can understand UI elements.",
-          "expectedImpact": "Compliance with accessibility standards and improved readability.",
-          "effort": "S",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Optimize initial script execution and streamline page templates to speed up page building.",
-          "action": "Reduce DOM processing time by optimizing scripts and markup structures executed during early document parsing.",
+          "plainAction": "Optimize document parsing scripts and clean up the page structure.",
+          "action": "Reduce script load during document processing and streamline markup complexity.",
           "insightIds": [
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "visitorBenefit": "Allows visitors to see and interact with the page more quickly.",
-          "expectedImpact": "Reduces FCP closer to or below the target budget.",
+          "visitorBenefit": "Content appears faster for visitors.",
+          "expectedImpact": "Reduces first paint time closer to budget.",
           "effort": "M",
           "owner": "developer"
+        },
+        {
+          "plainAction": "Fix color contrast on footer text and update badge labels.",
+          "action": "Resolve color-contrast and label-content-name-mismatch accessibility violations at section[aria-labelledby=\"si-footer-plan-cta-title\"] > .plan-cta__copy > p and #user-badge.",
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "visitorBenefit": "Ensures all visitors can read and interact with text and badges successfully.",
+          "expectedImpact": "Clears all critical accessibility findings.",
+          "effort": "S",
+          "owner": "designer"
         }
       ],
       "coverage": {
@@ -945,7 +1159,7 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:46.002Z",
+      "generatedAt": "2026-11-17T11:36:17.763Z",
       "payloadHash": "df7d73edd27ead8fa2be9c9b1e9798b3ac0365619ff88d22a32d599f863fbaec",
       "promptVersion": "v3",
       "profile": "chromium (throttled)",
@@ -956,185 +1170,63 @@
   "vest-folio:public:chromium": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors wait about two and a half seconds to see content because the browser spends too much time processing page structure and downloading many blocking style sheets and scripts.",
-      "technicalSummary": "Contentful paint occurs at 2.43s under 4x CPU throttling, exceeding the 1.80s budget with chronic failures across 5 runs. Performance is constrained by extensive DOM processing taking 1.31s (60.5% of navigation), 15 render-blocking resources including 12 small CSS files, and heavy script execution contention. Unthrottled control data is not directly comparable, and sample size is limited to 3 runs.",
+      "plainSummary": "Visitors wait about two and a half seconds to see the main page content, largely due to heavy script processing during page setup and multiple small style files. Unthrottled control data shows faster performance, but throttled mobile testing reveals delays.",
+      "technicalSummary": "Page performance is impacted by extended document processing and multiple small render-blocking resources under a throttled Chromium profile. Data comes from 3 batch runs with partial views, though historical runs confirm chronic budget overruns. Main-thread execution and script loading contention further delay visual readiness, aligning with unthrottled control differences.",
       "dataCaveats": [
-        "Latest value based on 3 runs; 5 batches of history",
-        "Run used chromium with throttling applied (4x CPU)",
-        "Filtered to chromium only; data is also available for chromium-unthrottled, firefox, webkit"
+        "Latest value based on 3 runs; 5 batches of history (recommended >= 5 runs per batch).",
+        "Showing chromium only; data is also available for chromium-unthrottled, firefox, webkit.",
+        "Run used chromium with throttling applied (4x CPU). Values are not directly comparable to unthrottled control runs."
       ],
       "rootCauses": [
         {
           "insightIds": [
             "fcp-over-budget",
-            "fcp-chronic-failure"
-          ],
-          "plainExplanation": "The browser takes over two seconds to show the first content on screen because too many files block it from loading.",
-          "hypothesis": "Heavy script execution and extensive DOM processing overlap to delay initial page rendering.",
-          "alternativeHypothesis": "Multiple small render-blocking style sheets delay the styling phase before initial render occurs.",
-          "howToVerify": "Inspect the timeline in developer tools during the initial load to see if script evaluation blocks style and layout calculations.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "waterfall-large-slow-js"
-          ],
-          "plainExplanation": "Browsers spend excessive time building the page layout because of large script files and complex structures.",
-          "hypothesis": "Large JavaScript bundle execution blocks the main thread during document object model processing.",
-          "alternativeHypothesis": "Complex HTML markup causes excessive parser work independent of script execution size.",
-          "howToVerify": "Profile script loading and execution times using performance recording tools to isolate main thread bottlenecks.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "waterfall-small-blocking-css",
-            "waterfall-render-blocking-high"
-          ],
-          "plainExplanation": "Too many separate files must download before anything appears on the screen.",
-          "hypothesis": "Multiple render-blocking stylesheets create unnecessary network and processing bottlenecks.",
-          "alternativeHypothesis": "Critical styles are not properly inlined, forcing the browser to wait for external requests.",
-          "howToVerify": "Check the network waterfall to identify which stylesheets delay the critical rendering path.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "waterfall-script-contention"
-          ],
-          "plainExplanation": "Many small script files compete for attention at the same time, slowing down the browser.",
-          "hypothesis": "Numerous small non-blocking scripts request simultaneously and contend for available network and thread resources.",
-          "alternativeHypothesis": "Server latency rather than script contention causes the delayed resource arrival.",
-          "howToVerify": "Examine resource timing waterfalls to confirm script overlap and queuing delays.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "issues-a11y-violations"
-          ],
-          "plainExplanation": "Some text elements fail to meet color contrast standards, making them hard to read.",
-          "hypothesis": "Insufficient color contrast on specific list item spans reduces readability for users with visual impairments.",
-          "alternativeHypothesis": "Dynamic styling overrides are altering expected theme colors at runtime.",
-          "howToVerify": "Inspect the specified element selector using an accessibility checker to measure foreground and background color ratios.",
-          "confidence": "medium",
-          "cappedConfidence": true
-        }
-      ],
-      "topActions": [
-        {
-          "plainAction": "Combine and inline critical style sheets to let pages load faster.",
-          "action": "Bundle and inline critical CSS to reduce the 12 small render-blocking stylesheets.",
-          "insightIds": [
-            "waterfall-small-blocking-css",
-            "waterfall-render-blocking-high"
-          ],
-          "visitorBenefit": "Pages appear faster because the browser finishes styling content sooner.",
-          "expectedImpact": "Reduces critical path resource count and improves initial paint speed.",
-          "effort": "M",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Optimize large script files so they do not slow down page building.",
-          "action": "Split or defer large JavaScript bundles like app.js to free up the main thread.",
-          "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "waterfall-large-slow-js"
-          ],
-          "visitorBenefit": "Content loads more smoothly without freezing the browser during setup.",
-          "expectedImpact": "Shortens document processing time and lowers first contentful paint timing.",
-          "effort": "L",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Fix text color contrast so it is easy for everyone to read.",
-          "action": "Update color contrast for the element selector at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span.",
-          "insightIds": [
-            "issues-a11y-violations"
-          ],
-          "visitorBenefit": "Users with visual impairments can easily read all page text.",
-          "expectedImpact": "Resolves outstanding accessibility violation.",
-          "effort": "S",
-          "owner": "designer"
-        }
-      ],
-      "coverage": {
-        "addressedInsightIds": [
-          "fcp-over-budget",
-          "fcp-chronic-failure",
-          "waterfall-small-blocking-css",
-          "waterfall-render-blocking-high",
-          "nav-bottleneck-domProcessing",
-          "waterfall-large-slow-js",
-          "waterfall-script-contention",
-          "issues-a11y-violations"
-        ],
-        "unaddressedInsightIds": [
-          "nav-slow-connection"
-        ]
-      }
-    },
-    "meta": {
-      "model": "gemini-3.5-flash-lite",
-      "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:29:50.078Z",
-      "payloadHash": "239dec1b9987fd0ea919db1b47ff44501107353c477cd32715fc7d2268b40a5e",
-      "promptVersion": "v3",
-      "profile": "chromium (throttled)",
-      "guardNotes": [
-        "Capped 1 root cause confidence(s) from high to medium (batchRuns=3, isPartial=true).",
-        "Unaddressed critical/warning insights: nav-slow-connection"
-      ],
-      "cached": false
-    }
-  },
-  "vest-folio:public:firefox": {
-    "ok": true,
-    "data": {
-      "plainSummary": "Visitors open the page and wait about two seconds for everything to appear. The biggest delay happens while the browser builds the webpage structure, taking up about one and a half seconds, alongside a slow secure connection setup.",
-      "technicalSummary": "In the unthrottled firefox profile, navigation took 2.21s with DOM processing consuming 1.49s (67.5%). Connection setup required 475ms (237ms TCP plus 238ms TLS), contributing to a TTFB of 719ms. First Contentful Paint reached 1.95s, exceeding the 1.80s budget. Data is partial due to single browser filtering and partial view status.",
-      "dataCaveats": [
-        "Filtered to firefox — view is partial",
-        "Data collection is partial (isPartial: true)",
-        "Some metrics such as INP and CLS are unmeasured or unavailable"
-      ],
-      "rootCauses": [
-        {
-          "insightIds": [
             "nav-bottleneck-domProcessing"
           ],
-          "plainExplanation": "It takes the browser about one and a half seconds to read and build the page structure.",
-          "hypothesis": "Large HTML payload or complex markup structures delay the document object model construction phase.",
-          "alternativeHypothesis": "Heavy synchronous scripts embedded in the markup stall document parsing.",
-          "howToVerify": "Review the size of the initial HTML document and analyze the number of elements parsed during navigation.",
+          "plainExplanation": "Building the page structure takes too long, making users wait over two seconds before anything appears.",
+          "hypothesis": "Heavy script work and numerous style files block the main thread during document parsing.",
+          "alternativeHypothesis": "Large document parsing overhead with minimal script contention causes the delay.",
+          "howToVerify": "Check the performance timeline for long tasks during the document processing phase.",
           "confidence": "medium"
         },
         {
           "insightIds": [
-            "nav-slow-connection",
-            "ttfb-attribution"
+            "waterfall-render-blocking-high",
+            "waterfall-small-blocking-css"
           ],
-          "plainExplanation": "Establishing the secure connection takes nearly half a second before the server responds.",
-          "hypothesis": "High round-trip latency during TCP and TLS handshakes prolongs initial connection times.",
-          "alternativeHypothesis": "Suboptimal TLS configuration adds unnecessary handshake round trips.",
-          "howToVerify": "Check network timing logs for connection setup durations and server geographic distance.",
+          "plainExplanation": "Too many separate style files block the browser from showing the page quickly.",
+          "hypothesis": "Combining or removing small render-blocking stylesheets will reduce critical path delay.",
+          "alternativeHypothesis": "Network latency for individual stylesheet requests is the primary bottleneck.",
+          "howToVerify": "Inspect the network tab to count stylesheets blocking initial render.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "plainExplanation": "Low color contrast on list items makes text hard to read for visitors with visual impairments.",
+          "hypothesis": "The element at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span fails contrast standards.",
+          "alternativeHypothesis": "The issue is limited to specific dynamic states of the component.",
+          "howToVerify": "Inspect the element using an accessibility checker to measure contrast ratios.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Simplify the HTML markup and reduce the size of the initial page structure.",
-          "action": "Streamline HTML size and reduce DOM node depth to speed up parsing during navigation.",
+          "plainAction": "Combine small stylesheet files into fewer bundles to speed up initial page display.",
+          "action": "Consolidate render-blocking stylesheets into fewer files to reduce critical path request count.",
           "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "fcp-over-budget"
+            "waterfall-small-blocking-css",
+            "waterfall-render-blocking-high"
           ],
-          "visitorBenefit": "Pages finish building faster so visitors can see and interact with content sooner.",
-          "expectedImpact": "Reduces DOM processing time and improves First Contentful Paint.",
+          "visitorBenefit": "Pages load faster so visitors can view content sooner.",
+          "expectedImpact": "Reduces render-blocking overhead.",
           "effort": "M",
           "owner": "developer"
         },
         {
-          "plainAction": "Fix the color contrast on the broker text element to meet accessibility standards.",
-          "action": "Update color contrast for the element at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span.",
+          "plainAction": "Improve text contrast on list items so everyone can read them easily.",
+          "action": "Fix the contrast ratio for .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span to meet accessibility standards.",
           "insightIds": [
             "issues-a11y-violations"
           ],
@@ -1146,6 +1238,191 @@
       ],
       "coverage": {
         "addressedInsightIds": [
+          "fcp-over-budget",
+          "waterfall-small-blocking-css",
+          "waterfall-render-blocking-high",
+          "nav-bottleneck-domProcessing",
+          "issues-a11y-violations"
+        ],
+        "unaddressedInsightIds": [
+          "fcp-chronic-failure",
+          "waterfall-large-slow-js",
+          "nav-slow-connection",
+          "waterfall-script-contention"
+        ]
+      }
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:36:20.953Z",
+      "payloadHash": "239dec1b9987fd0ea919db1b47ff44501107353c477cd32715fc7d2268b40a5e",
+      "promptVersion": "v3",
+      "profile": "chromium (throttled)",
+      "guardNotes": [
+        "Unaddressed critical/warning insights: fcp-chronic-failure, waterfall-large-slow-js, nav-slow-connection, waterfall-script-contention"
+      ],
+      "cached": false
+    }
+  },
+  "vest-folio:public:chromium-unthrottled": {
+    "ok": true,
+    "data": {
+      "plainSummary": "Visitors open the page and wait about two and a half seconds before everything appears. Many small files block the page from loading quickly, and organizing the page content takes more than a second.",
+      "technicalSummary": "Measured on the chromium-unthrottled profile (unthrottled control data agrees), with 3 batch runs and 6 history runs. The primary performance bottlenecks are a high count of render-blocking stylesheets and resources, extensive DOM processing taking over 60 percent of navigation time, and script execution delays from portfolio-analysis.js and multiple queued scripts.",
+      "dataCaveats": [
+        "Latest value based on 3 runs; 6 batches of history (recommended ≥ 5 runs per batch).",
+        "Showing chromium-unthrottled only; data is also available for chromium, firefox, webkit.",
+        "Interaction to Next Paint was not measured."
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "fcp-over-budget",
+            "fcp-chronic-failure"
+          ],
+          "plainExplanation": "The page takes longer than expected to show its first visual content because many stylesheet files block the initial display.",
+          "hypothesis": "Having 12 small render-blocking CSS files and 15 total blocking resources delays the browser from painting the screen promptly.",
+          "alternativeHypothesis": "Server response time and network connection setup delays are contributing equally to the initial display delay.",
+          "howToVerify": "Check the network waterfall tab to count how many stylesheets and scripts block the initial layout phase.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "waterfall-large-slow-js"
+          ],
+          "plainExplanation": "The browser spends a long time processing the document structure and large scripts before displaying the final layout.",
+          "hypothesis": "Large scripts like portfolio-analysis.js and high DOM processing overhead consume the main thread during page load.",
+          "alternativeHypothesis": "Network transfer speeds for small documents and font files are the primary cause of the processing delay.",
+          "howToVerify": "Inspect the main thread activity during navigation to measure script evaluation and DOM parsing duration.",
+          "confidence": "medium"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Combine small styling files and load non-essential scripts later so the page appears faster.",
+          "action": "Consolidate the 12 small render-blocking CSS files and defer non-critical JavaScript execution.",
+          "insightIds": [
+            "waterfall-small-blocking-css",
+            "waterfall-render-blocking-high"
+          ],
+          "visitorBenefit": "Visitors see the page content appear noticeably sooner without staring at a blank screen.",
+          "expectedImpact": "Reduces render-blocking delay and improves initial paint speed.",
+          "effort": "M",
+          "owner": "developer"
+        },
+        {
+          "plainAction": "Streamline the large script handling portfolio analysis to reduce processing time.",
+          "action": "Optimize and split portfolio-analysis.js to decrease its execution time and lower DOM processing overhead.",
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "waterfall-large-slow-js"
+          ],
+          "visitorBenefit": "The page becomes interactive and fully readable much more quickly.",
+          "expectedImpact": "Shortens DOM processing duration and improves overall page load responsiveness.",
+          "effort": "L",
+          "owner": "developer"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
+          "fcp-over-budget",
+          "fcp-chronic-failure",
+          "waterfall-small-blocking-css",
+          "waterfall-render-blocking-high",
+          "nav-bottleneck-domProcessing",
+          "waterfall-large-slow-js"
+        ],
+        "unaddressedInsightIds": [
+          "nav-slow-connection",
+          "waterfall-script-contention"
+        ]
+      }
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:36:23.965Z",
+      "payloadHash": "6dddff3ea00373d08909b360bfa0022e33d4f9cf94ceb9f6ae940953e31d67ee",
+      "promptVersion": "v3",
+      "profile": "chromium-unthrottled",
+      "guardNotes": [
+        "Unaddressed critical/warning insights: nav-slow-connection, waterfall-script-contention"
+      ],
+      "cached": false
+    }
+  },
+  "vest-folio:public:firefox": {
+    "ok": true,
+    "data": {
+      "plainSummary": "Visitors open the page and wait about two seconds before they can see the content. Building the page structure inside the browser takes up most of that waiting time, while secure connection setup also adds a brief delay. Additionally, one text element is hard to read because of low color contrast.",
+      "technicalSummary": "Performance analysis of the VestFolio page using the unthrottled Firefox profile reveals that page load is primarily constrained by high DOM processing time taking 1493ms, which accounts for 67.4% of the navigation phase. Connection setup overhead adds 475ms through combined TCP and TLS durations, pushing the first contentful paint to 1.95 seconds against an 1.80 second budget. Accessibility testing identified a serious color-contrast violation within a broker list item element.",
+      "dataCaveats": [
+        "Filtered to firefox — view is partial, and data is also available for chromium, chromium-unthrottled, webkit.",
+        "Data collection used batchRuns of 5 with isPartial set to true.",
+        "Unmeasured metrics include inp and cls."
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "plainExplanation": "The browser spends about a second and a half building the page structure, which slows down the time it takes for text and images to appear.",
+          "hypothesis": "Heavy parsing or extensive script execution during document loading delays structural completion.",
+          "alternativeHypothesis": "Complex DOM trees require extended traversal and node attachment time.",
+          "howToVerify": "Inspect the main thread during document parsing to identify long-running tasks or expensive markup.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "plainExplanation": "Establishing the secure connection takes nearly half a second before any data can even start downloading.",
+          "hypothesis": "Network handshake overhead from TCP and TLS negotiation extends initial connection latency.",
+          "alternativeHypothesis": "Server geographical distance increases round-trip times during initial connection setup.",
+          "howToVerify": "Review network waterfall timelines to isolate TCP handshake and TLS negotiation durations.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "plainExplanation": "One text item inside the broker list has poor color contrast, making it difficult for visually impaired visitors to read.",
+          "hypothesis": "Design tokens or CSS rules applied to the list item span result in insufficient contrast ratios.",
+          "howToVerify": "Inspect the element at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span using accessibility developer tools.",
+          "confidence": "low"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Optimize document parsing and streamline structural elements to make the page load faster.",
+          "action": "Reduce DOM complexity and optimize script execution during document processing to decrease the 1493ms DOM processing phase.",
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "visitorBenefit": "Visitors see the page content sooner.",
+          "expectedImpact": "Reduces FCP toward the budget target.",
+          "effort": "M",
+          "owner": "developer"
+        },
+        {
+          "plainAction": "Fix the text color contrast on the broker list item so everyone can read it easily.",
+          "action": "Update the CSS color properties for .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span to meet accessibility contrast standards.",
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "visitorBenefit": "Visually impaired visitors can read the text without difficulty.",
+          "expectedImpact": "Resolves the serious accessibility violation.",
+          "effort": "S",
+          "owner": "designer"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
           "nav-bottleneck-domProcessing",
           "nav-slow-connection",
           "fcp-over-budget",
@@ -1157,7 +1434,7 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:30:02.981Z",
+      "generatedAt": "2026-11-17T11:36:37.920Z",
       "payloadHash": "f38aae749064cea83aaf0e10a18b3c64dfd1f4775dd9711c3b9136b89792d176",
       "promptVersion": "v3",
       "profile": "firefox",
@@ -1168,12 +1445,11 @@
   "vest-folio:public:webkit": {
     "ok": true,
     "data": {
-      "plainSummary": "When opening the page, visitors wait a little over two seconds to see content because the browser takes extra time building the page structure and setting up the network connection. Some text colors are also hard to read.",
-      "technicalSummary": "In the unthrottled WebKit profile, navigation is constrained by extensive DOM processing taking 1534ms alongside slow connection setup totaling 491ms for TCP and TLS. Paint metrics exceed budget at 2.10s, matching the load time. Eight baseline elements are missing from the page, and one serious color contrast accessibility violation exists at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span.",
+      "plainSummary": "When opening this page, visitors wait about two seconds for the screen to appear. Setting up the secure connection takes a little extra time, and missing page elements cause layout gaps.",
+      "technicalSummary": "Monitoring via the unthrottled webkit profile shows total navigation at 2515ms with DOM processing taking 1534ms (61.3%). Connection setup (TCP 252ms + TLS 239ms) totals 491ms. FCP is measured at 2104ms, exceeding the 1800ms budget, while LCP sits at 2104ms. Eight baseline elements are missing, and one serious color contrast violation occurs on the broker list item span.",
       "dataCaveats": [
-        "Filtered to webkit with isPartial set to true and partialBrowserView enabled",
-        "Batch runs count is 5",
-        "Unmeasured metrics include inp and cls"
+        "Data reflects the webkit unthrottled profile view and is partial.",
+        "Interaction and shift metrics are unmeasured or unavailable."
       ],
       "rootCauses": [
         {
@@ -1181,10 +1457,10 @@
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "plainExplanation": "Building the page structure takes about one and a half seconds, delaying what visitors see.",
-          "hypothesis": "Large inline scripts or complex HTML tags block the browser from building the page quickly.",
-          "alternativeHypothesis": "Complex style calculations or stylesheet parsing delay the final page rendering.",
-          "howToVerify": "Check the timeline profile during the 1534ms DOM processing phase for heavy script execution.",
+          "plainExplanation": "The browser spends about one and a half seconds processing the page structure, which delays when the screen first paints.",
+          "hypothesis": "Large HTML document parsing or extensive synchronous inline scripts are blocking structural rendering.",
+          "alternativeHypothesis": "Complex DOM trees or deep nesting are increasing browser rendering overhead.",
+          "howToVerify": "Inspect the navigation timing waterfall in webkit to review script execution during domProcessing.",
           "confidence": "medium"
         },
         {
@@ -1192,56 +1468,48 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Setting up the secure connection takes nearly half a second before data even starts downloading.",
-          "hypothesis": "Suboptimal server routing or TLS handshake overhead increases initial connection delays.",
-          "alternativeHypothesis": "Network distance to the hosting server causes elevated handshake latencies.",
-          "howToVerify": "Inspect network waterfall logs for TCP connect and TLS handshake timing.",
+          "plainExplanation": "Establishing the secure connection takes nearly half a second before the server even starts responding.",
+          "hypothesis": "Suboptimal handshake round trips or distant server placement delay TCP and TLS completion.",
+          "alternativeHypothesis": "Network routing inefficiencies or proxy layers are lengthening connection setup.",
+          "howToVerify": "Check network timelines for TCP and TLS handshake durations on webkit.",
           "confidence": "medium"
         },
         {
           "insightIds": [
-            "issues-missing-elements"
-          ],
-          "plainExplanation": "Required page elements such as VestCall, VestFolio, and VestFire are missing.",
-          "hypothesis": "Templates or components failed to render during the server-side or client-side assembly phase.",
-          "alternativeHypothesis": "Conditional rendering logic incorrectly hid the baseline elements.",
-          "howToVerify": "Verify template inclusion lists and component registration for the missing element names.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
+            "issues-missing-elements",
             "issues-a11y-violations"
           ],
-          "plainExplanation": "A text element does not have enough color contrast against its background.",
-          "hypothesis": "The specific span element inside the broker list item uses colors that fail accessibility contrast guidelines.",
-          "alternativeHypothesis": "A parent theme override alters the text color unexpectedly.",
-          "howToVerify": "Inspect the color contrast ratio at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span using accessibility audit tools.",
-          "confidence": "low"
+          "plainExplanation": "Eight required elements are absent from the page, and a text color contrast issue affects accessibility.",
+          "hypothesis": "Template rendering logic or routing is failing to inject required baseline components like VestCall, VestFolio, and VestFire.",
+          "alternativeHypothesis": "Client-side hydration errors are stripping elements after initial markup delivery.",
+          "howToVerify": "Verify component mounting logic and inspect the element at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span for contrast ratios.",
+          "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Optimize server connection settings to speed up initial network handshakes.",
-          "action": "Tune TLS configuration and connection parameters to reduce setup duration.",
+          "plainAction": "Streamline the page markup and scripts to reduce processing time.",
+          "action": "Optimize HTML parsing and defer non-critical script execution to reduce domProcessing duration below 1534ms.",
           "insightIds": [
-            "nav-slow-connection",
-            "ttfb-attribution"
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
           ],
-          "visitorBenefit": "The site starts loading sooner after clicking.",
-          "expectedImpact": "Lowers TCP and TLS connection overhead.",
-          "effort": "S",
-          "owner": "devops"
+          "visitorBenefit": "Visitors see the page content faster without waiting.",
+          "expectedImpact": "Reduces structural rendering delay and improves initial paint speed.",
+          "effort": "M",
+          "owner": "developer"
         },
         {
-          "plainAction": "Darken the text color on the broker list item so it is easier to read.",
-          "action": "Update the color contrast for the element at .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span to meet accessibility standards.",
+          "plainAction": "Restore the eight missing page components and fix the text color contrast.",
+          "action": "Ensure components VestCall, VestFolio, and VestFire render correctly, and update color contrast for .is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span.",
           "insightIds": [
+            "issues-missing-elements",
             "issues-a11y-violations"
           ],
-          "visitorBenefit": "Easier reading for users with visual impairments.",
-          "expectedImpact": "Clears the accessibility contrast violation.",
+          "visitorBenefit": "Users get a complete page experience that is fully readable for everyone.",
+          "expectedImpact": "Resolves missing baseline elements and clears the serious accessibility violation.",
           "effort": "S",
-          "owner": "designer"
+          "owner": "developer"
         }
       ],
       "coverage": {
@@ -1258,93 +1526,307 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:30:08.421Z",
+      "generatedAt": "2026-11-17T11:36:53.324Z",
       "payloadHash": "f03632e6f498d764fb0875b68d8c3a81a98927ab84f590a35ce089db24e62927",
       "promptVersion": "v3",
       "profile": "webkit",
-      "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Streamline HTML markup and minimize synchronous script execu\"",
-        "Dropped filler action without concrete step/file/number: \"Ensure missing baseline elements VestCall, VestFolio, and Ve\""
-      ],
+      "guardNotes": [],
       "cached": false
     }
   },
-  "vest-folio:auth:chromium": {
+  "vest-fire:public:firefox": {
     "ok": true,
     "data": {
-      "plainSummary": "When visitors open VestFolio on a throttled chromium profile, pages take about three seconds to show their main content, which is a bit slow. Pages also have a couple of accessibility issues that make them harder to read and use for some visitors.",
-      "technicalSummary": "Using the throttled chromium profile with 5 batch runs and partial view enabled, page load times are impacted by extended DOM processing taking 1767ms and slow connection setups totaling 463ms for TCP and TLS. FCP reaches 2160ms and LCP reaches 2924ms, exceeding their respective budgets of 1800ms and 2500ms. Additionally, 2 serious accessibility violations were found regarding color contrast and label content name mismatch.",
+      "plainSummary": "Visitors open the page in about one and a half seconds, but connection setup takes nearly half a second and document structuring takes over one second. A calculation error also occurs when users try to compute their numbers.",
+      "technicalSummary": "Data collected via the Firefox profile with unthrottled control data shows page loading within a 1.76 second duration. Document processing takes 1292ms, representing 64.2 percent of navigation. Connection setup consumes 473ms across TCP and TLS. Five runtime errors occur during API calculation requests, and one serious color contrast accessibility violation is present at li[data-vf-step=\"sharpen\"].",
       "dataCaveats": [
-        "Batch runs count is 5",
-        "Data view is partial because it is filtered to chromium",
-        "Run used chromium with throttling applied, so values differ from unthrottled control runs",
-        "INP was not measured"
+        "Filtered to firefox - view is partial",
+        "Data is also available for chromium, chromium-unthrottled, webkit"
       ],
       "rootCauses": [
         {
           "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "lcp-over-budget"
+            "nav-bottleneck-domProcessing"
           ],
-          "plainExplanation": "Building the page structure takes about one and a half seconds, delaying the main visual content for visitors.",
-          "hypothesis": "Heavy document parsing or extensive synchronous script execution during document loading causes the extended DOM processing phase.",
-          "alternativeHypothesis": "Large amounts of inline content or complex tree structures require excessive time for the browser to build and style.",
-          "howToVerify": "Inspect the main thread execution profile during the document loading phase to identify long-running scripts or heavy markup parsing.",
+          "plainExplanation": "Building the document structure takes about 1.3 seconds, which slows down how fast visitors can view and interact with the page content.",
+          "hypothesis": "Large HTML payloads or intensive parsing scripts block document processing.",
+          "alternativeHypothesis": "Complex DOM structures require excessive browser layout calculations.",
+          "howToVerify": "Inspect network payload size and review script execution profiles during document construction.",
           "confidence": "medium"
         },
         {
           "insightIds": [
-            "fcp-over-budget",
-            "nav-slow-connection"
+            "nav-slow-connection",
+            "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes almost half a second before any data can start downloading.",
-          "hypothesis": "Network round-trips and cryptographic handshakes for TCP and TLS take 463ms on the throttled chromium profile.",
-          "alternativeHypothesis": "Server routing delays or distant proxy servers increase the time required to complete the initial connection setup.",
-          "howToVerify": "Analyze the network waterfall timing for TCP and TLS connection phases against unthrottled control data.",
+          "plainExplanation": "Establishing secure connections takes nearly half a second before the server even starts responding.",
+          "hypothesis": "Suboptimal TLS handshake configuration or distance to the server increases connection latency.",
+          "alternativeHypothesis": "Network routing inefficiencies cause repeated handshake round trips.",
+          "howToVerify": "Review server TLS configuration and geographic routing.",
           "confidence": "medium"
         },
         {
           "insightIds": [
-            "issues-a11y-violations"
+            "issues-runtime-errors"
           ],
-          "plainExplanation": "Some text elements fail contrast standards and badge labels do not match their visible content, hurting readability.",
-          "hypothesis": "Elements at #vf-bar-context > span and #user-badge lack sufficient contrast or correct labeling attributes.",
-          "alternativeHypothesis": "Dynamic CSS styles override intended contrast rules after initial load.",
-          "howToVerify": "Review the accessibility audit output for issues-a11y-violations to inspect the exact failing nodes.",
+          "plainExplanation": "Calculation requests fail when users attempt to compute their results.",
+          "hypothesis": "The calculation API endpoint rejects requests or fails due to network aborts.",
+          "alternativeHypothesis": "Client-side request abortion logic prematurely cancels network calls.",
+          "howToVerify": "Check server error logs for POST requests to the calculation endpoint.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Fix the color contrast on text spans and ensure user badge labels match their visible names.",
-          "action": "Resolve the 2 accessibility violations by updating the color-contrast on #vf-bar-context > span and fixing the label-content-name-mismatch at #user-badge.",
+          "plainAction": "Investigate and fix the failing calculation API request.",
+          "action": "Debug the POST request failure to https://vestmind.in/api/vestfire/calculate resulting in NS_BINDING_ABORTED.",
           "insightIds": [
-            "issues-a11y-violations"
+            "issues-runtime-errors"
           ],
-          "visitorBenefit": "Makes text readable and ensures screen readers announce badge names correctly.",
-          "expectedImpact": "Clears all accessibility warnings.",
-          "effort": "S",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Streamline scripts and markup that run while the page structure is being built.",
-          "action": "Optimize DOM processing time by reducing synchronous script work and simplifying the document structure during early load phases.",
-          "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "lcp-over-budget"
-          ],
-          "visitorBenefit": "Main content appears faster for visitors on throttled devices.",
-          "expectedImpact": "Reduces LCP closer to the 2.50s budget.",
+          "visitorBenefit": "Ensures calculations complete successfully without errors.",
+          "expectedImpact": "Prevents runtime failures during user interactions.",
           "effort": "M",
           "owner": "developer"
         }
       ],
       "coverage": {
         "addressedInsightIds": [
+          "issues-runtime-errors",
           "nav-bottleneck-domProcessing",
-          "lcp-over-budget",
+          "nav-slow-connection"
+        ],
+        "unaddressedInsightIds": [
+          "issues-a11y-violations"
+        ]
+      }
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:37:11.266Z",
+      "payloadHash": "38435993981eb9eebd8dbaf7647857df43bedadd9b1de595c77e733dc10ac81f",
+      "promptVersion": "v3",
+      "profile": "firefox",
+      "guardNotes": [
+        "Dropped filler action without concrete step/file/number: \"Resolve the serious color-contrast accessibility violation a\"",
+        "Unaddressed critical/warning insights: issues-a11y-violations"
+      ],
+      "cached": false
+    }
+  },
+  "vest-fire:public:webkit": {
+    "ok": true,
+    "data": {
+      "plainSummary": "Visitors on the WebKit browser may notice delays when interacting with the page, taking about 270 milliseconds, and the main content takes over two and a half seconds to load. Visitors might also experience broken calculation features and low-contrast text that is hard to read.",
+      "technicalSummary": "Using the WebKit profile with unthrottled control data available, page performance suffers from high INP (272ms) and LCP (2.62s) over budget. Network bottlenecks stem from slow TCP/TLS setup (501ms) and heavy DOM processing (996ms, 50.2% of navigation). Additionally, 5 runtime errors show failed POST requests to the calculation API, and 1 serious accessibility color-contrast violation was found at li[data-vf-step=\"sharpen\"].",
+      "dataCaveats": [
+        "Filtered to webkit — view is partial",
+        "Data includes 5 batch runs with isPartial set to true",
+        "CLS metric is unavailable in this run"
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "inp-over-budget",
+            "nav-bottleneck-domProcessing"
+          ],
+          "plainExplanation": "Interaction delays happen because the browser spends about a full second processing the document and parsing scripts, leaving less room for smooth clicks.",
+          "hypothesis": "Main-thread script work during heavy DOM processing blocks user interactions.",
+          "alternativeHypothesis": "Large DOM updates cause layout recalculations that delay response to clicks.",
+          "howToVerify": "Check main-thread activity during document parsing and initial visitor clicks in the WebKit profile.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "issues-runtime-errors"
+          ],
+          "plainExplanation": "Calculation features fail because background network requests to the server are being cancelled.",
+          "hypothesis": "Network requests for calculations are failing or getting cancelled during runtime.",
+          "alternativeHypothesis": "Client-side routing teardown cancels ongoing calculation payloads prematurely.",
+          "howToVerify": "Inspect network logs for POST requests to https://vestmind.in/api/vestfire/calculate.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "plainExplanation": "Initial connections take half a second just for security setup before downloading content.",
+          "hypothesis": "TCP and TLS handshake overhead adds over 500ms before server response.",
+          "alternativeHypothesis": "Server routing delays compound the connection setup overhead.",
+          "howToVerify": "Measure network timing breakdowns for connection setup phases in WebKit.",
+          "confidence": "medium",
+          "unverifiedSpans": [
+            {
+              "text": "500ms",
+              "start": 41,
+              "end": 46
+            }
+          ],
+          "unverifiedFigures": [
+            "500ms"
+          ]
+        },
+        {
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "plainExplanation": "Some list items use colors that fail contrast checks, making them hard to read for visually impaired users.",
+          "hypothesis": "The element at li[data-vf-step=\"sharpen\"] lacks sufficient contrast ratio.",
+          "alternativeHypothesis": "Inherited global styles override intended theme contrast variables.",
+          "howToVerify": "Inspect computed styles on li[data-vf-step=\"sharpen\"] against accessibility standards.",
+          "confidence": "low"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Fix the failing calculation API requests so visitors can get their results.",
+          "action": "Investigate and resolve the cancelled POST requests to https://vestmind.in/api/vestfire/calculate.",
+          "insightIds": [
+            "issues-runtime-errors"
+          ],
+          "visitorBenefit": "Ensures calculation features work reliably without unexpected errors.",
+          "expectedImpact": "Reduces runtime error count from 5 to 0.",
+          "effort": "M",
+          "owner": "developer"
+        },
+        {
+          "plainAction": "Darken the text color on list items so everyone can read them easily.",
+          "action": "Update the color-contrast for li[data-vf-step=\"sharpen\"] to meet accessibility standards.",
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "visitorBenefit": "Makes text readable for visitors with visual impairments.",
+          "expectedImpact": "Resolves the serious accessibility violation.",
+          "effort": "S",
+          "owner": "designer"
+        },
+        {
+          "plainAction": "Simplify document parsing to speed up page loading and click response times.",
+          "action": "Optimize heavy DOM processing and script execution during early page load stages.",
+          "insightIds": [
+            "inp-over-budget",
+            "nav-bottleneck-domProcessing",
+            "lcp-over-budget",
+            "fcp-over-budget"
+          ],
+          "visitorBenefit": "Makes pages load faster and respond quicker to clicks.",
+          "expectedImpact": "Improves INP and LCP closer to target budgets.",
+          "effort": "L",
+          "owner": "developer"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
+          "inp-over-budget",
+          "issues-runtime-errors",
+          "nav-bottleneck-domProcessing",
           "fcp-over-budget",
           "nav-slow-connection",
+          "lcp-over-budget",
+          "issues-a11y-violations"
+        ],
+        "unaddressedInsightIds": []
+      },
+      "summaryUnverifiedSpans": [
+        {
+          "text": "501ms",
+          "start": 192,
+          "end": 197
+        }
+      ],
+      "summaryUnverifiedFigures": [
+        "501ms"
+      ]
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:37:15.512Z",
+      "payloadHash": "1af3922bfe82b05a86545eebafcbfc0934481f8d4f4fb0f2e18c64e9a81568de",
+      "promptVersion": "v3",
+      "profile": "webkit",
+      "guardNotes": [
+        "Flagged unverified figure(s) in summary: 501ms",
+        "Flagged unverified figure(s) in root cause: 500ms"
+      ],
+      "cached": false
+    }
+  },
+  "vest-fire:auth:chromium": {
+    "ok": true,
+    "data": {
+      "plainSummary": "Visitors may notice a slight delay when opening pages because the browser takes about one and a quarter seconds to process page contents. Connection setup also adds about half a second, while text color contrast and badge labels need fixing for accessibility.",
+      "technicalSummary": "Using the throttled chromium profile, page load shows an FCP of 1.86s against a 1.80s budget. The primary navigation bottleneck is domProcessing, consuming 1229ms (56.9% of total navigation). Connection setup (TCP 228ms + TLS 233ms) and document download (232ms) further impact initial load times. Two serious accessibility violations were detected: color-contrast at li[data-vf-step=\"sharpen\"] and label-content-name-mismatch at #user-badge.",
+      "dataCaveats": [
+        "Filtered to chromium - view is partial",
+        "Run used chromium with throttling applied (4x CPU). Values are not directly comparable to unthrottled control runs.",
+        "batchRuns < 5 or isPartial is true, max confidence is medium"
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "plainExplanation": "The browser spends about one and a quarter seconds preparing the page content, which pushes the initial display slightly past the target budget.",
+          "hypothesis": "Heavy script execution or complex structure during page parsing causes extended processing time.",
+          "alternativeHypothesis": "Large document size or inefficient layout operations during parsing delay the display.",
+          "howToVerify": "Inspect the main thread execution timeline during the page setup phase to identify long-running parsing tasks.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "plainExplanation": "Establishing the secure connection takes nearly half a second before any data can start downloading.",
+          "hypothesis": "Network handshake overhead and distant server location increase TCP and TLS setup times.",
+          "alternativeHypothesis": "Suboptimal routing or proxy configurations cause delays in the initial connection handshake.",
+          "howToVerify": "Review network waterfalls to measure TCP and TLS handshake durations against server response times.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "plainExplanation": "Two accessibility issues were found regarding color contrast and badge labels, making content harder to read for some visitors.",
+          "hypothesis": "Insufficient color contrast ratios and mismatched label attributes fail accessibility standards.",
+          "alternativeHypothesis": "Dynamic element rendering overrides initial styles, causing intermittent contrast failures.",
+          "howToVerify": "Run an automated accessibility audit targeting color-contrast and label-content-name-mismatch rules.",
+          "confidence": "medium"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Optimize script execution and clean up markup to speed up page preparation.",
+          "action": "Reduce script weight and simplify document structure to decrease DOM processing duration.",
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "fcp-over-budget"
+          ],
+          "visitorBenefit": "Pages appear on screen faster.",
+          "expectedImpact": "Reduces page preparation time.",
+          "effort": "M",
+          "owner": "developer"
+        },
+        {
+          "plainAction": "Update text colors and badge labels to meet accessibility requirements.",
+          "action": "Fix color-contrast at li[data-vf-step=\"sharpen\"] and label-content-name-mismatch at #user-badge.",
+          "insightIds": [
+            "issues-a11y-violations"
+          ],
+          "visitorBenefit": "Improves readability and usability for visitors using assistive technology.",
+          "expectedImpact": "Resolves all reported accessibility violations.",
+          "effort": "S",
+          "owner": "designer"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
+          "nav-bottleneck-domProcessing",
+          "nav-slow-connection",
+          "fcp-over-budget",
           "issues-a11y-violations"
         ],
         "unaddressedInsightIds": []
@@ -1353,19 +1835,21 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:30:24.300Z",
-      "payloadHash": "2a48672c3557f8817167d4e5851ea59ea198936edf03216bbd6d18b2c8aa259d",
+      "generatedAt": "2026-11-17T11:37:18.921Z",
+      "payloadHash": "d090d86f3bcade55d8dd2cedd53eefb0aa34ebd9110c4e292d3311d0a11af804",
       "promptVersion": "v3",
       "profile": "chromium (throttled)",
-      "guardNotes": [],
+      "guardNotes": [
+        "Dropped filler action without concrete step/file/number: \"Optimize TLS configuration and use connection reuse or edge \""
+      ],
       "cached": false
     }
   },
-  "vest-fire:public:chromium": {
+  "vest-home:public:chromium": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors open the page and wait about two seconds before anything appears, because the browser handles many separate styling files and scripts all at once. An essential calculation feature also fails to run.",
-      "technicalSummary": "Using the chromium throttled profile, navigation is heavily bottlenecked by document parsing and DOM processing taking 1215.9ms. Critical-path loading suffers from 14 render-blocking resources contributing to a 6950ms blocking duration sum, alongside 10 small blocking stylesheets and 4 blocking fonts. Network connection setup adds 456ms from TCP and TLS. A critical runtime error occurs during the calculation API request, and an accessibility color contrast issue affects list items.",
+      "plainSummary": "Visitors wait about two and a half seconds before seeing content appear, and clicks feel slightly delayed at nearly a third of a second. This happens because the browser gets slowed down by heavy translation scripts and many small styling files loading at the same time on a throttled chromium profile.",
+      "technicalSummary": "Performance measurements collected under a throttled chromium profile reveal critical delays in first contentful paint (2.43s) and interaction responsiveness (304ms). The primary bottlenecks stem from extensive script work during translation initialization, large application scripts, and widespread render-blocking resources that heavily inflate document processing phases and long animation frames.",
       "dataCaveats": [
         "Latest value based on 3 runs; 5 batches of history (recommended >= 5 runs per batch).",
         "Run used chromium with throttling applied (4x CPU). Values are not directly comparable to unthrottled control runs.",
@@ -1374,89 +1858,155 @@
       "rootCauses": [
         {
           "insightIds": [
-            "issues-runtime-errors"
+            "inp-over-budget",
+            "inp-regressing"
           ],
-          "plainExplanation": "A calculator feature fails when visitors try to use it because the background request aborts.",
-          "hypothesis": "The calculation API endpoint returns a net::ERR_ABORTED error, preventing successful form submission.",
-          "howToVerify": "Inspect network logs during calculation to verify the POST request status.",
-          "confidence": "low"
-        },
-        {
-          "insightIds": [
-            "waterfall-render-blocking-high",
-            "waterfall-small-blocking-css"
-          ],
-          "plainExplanation": "Too many separate styling and script files block the page from loading quickly.",
-          "hypothesis": "Bundling the 14 render-blocking resources and 10 small CSS files will reduce blocking duration.",
-          "alternativeHypothesis": "Large DOM updates are driving long processing times rather than stylesheet count.",
-          "howToVerify": "Check the network waterfall for stylesheet blocking counts after combining assets.",
+          "plainExplanation": "Language translation scripts take too long to run, causing visitor clicks to feel sluggish.",
+          "hypothesis": "Heavy script execution in vestmind-i18n.js creates main thread lockups during user interactions.",
+          "alternativeHypothesis": "Large document object model updates block responsiveness during click handling.",
+          "howToVerify": "Inspect CPU profiles during interaction events to confirm script execution time in vestmind-i18n.js.",
           "confidence": "medium"
         },
         {
           "insightIds": [
-            "nav-bottleneck-domProcessing"
+            "fcp-over-budget",
+            "fcp-chronic-failure"
           ],
-          "plainExplanation": "The browser spends over a second processing the document content before showing anything.",
-          "hypothesis": "Optimizing script execution during document parsing will reduce DOM processing time from 1215.9ms.",
-          "howToVerify": "Profile main thread activity during the initial navigation phase.",
+          "plainExplanation": "The browser spends a long time processing document structure and numerous small files before showing the page.",
+          "hypothesis": "Excessive render-blocking stylesheets and large script parsing severely delay document processing.",
+          "alternativeHypothesis": "Complex DOM trees trigger heavy layout passes during initial load.",
+          "howToVerify": "Check the waterfall timeline for long stylesheet evaluation and domProcessing duration percentages.",
           "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "issues-a11y-violations"
-          ],
-          "plainExplanation": "Some text fails color contrast standards, making it hard to read.",
-          "hypothesis": "The element at li[data-vf-step=\"sharpen\"] violates serious accessibility contrast rules.",
-          "howToVerify": "Run an automated accessibility check targeting color contrast.",
-          "confidence": "low"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Fix the failing calculation feature so requests do not abort.",
-          "action": "Investigate and resolve the POST request failure at https://vestmind.in/api/vestfire/calculate.",
-          "insightIds": [
-            "issues-runtime-errors"
-          ],
-          "visitorBenefit": "Ensures the main calculator tool functions properly for visitors.",
-          "expectedImpact": "Resolves runtime failures for the calculation endpoint.",
-          "effort": "M",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Combine small styling files into fewer downloads to speed up loading.",
-          "action": "Bundle the 10 small render-blocking CSS files and reduce the 14 render-blocking resources on the critical path.",
+          "plainAction": "Combine and reduce the number of small style files loaded during startup.",
+          "action": "Consolidate the 9 render-blocking stylesheets under 20KB into a single optimized bundle.",
           "insightIds": [
             "waterfall-small-blocking-css",
             "waterfall-render-blocking-high"
           ],
-          "visitorBenefit": "Allows the page to display content much faster.",
-          "expectedImpact": "Reduces critical path blocking duration and resource count.",
+          "visitorBenefit": "Pages appear faster so visitors can start reading right away.",
+          "expectedImpact": "Reduces render-blocking overhead and improves paint times.",
           "effort": "M",
           "owner": "developer"
         },
         {
-          "plainAction": "Update the text color on list items to meet contrast requirements.",
-          "action": "Fix the serious color contrast violation on li[data-vf-step=\"sharpen\"].",
+          "plainAction": "Optimize the translation script to run faster and avoid locking up clicks.",
+          "action": "Refactorvestmind-i18n.js to break up long tasks into smaller asynchronous chunks.",
           "insightIds": [
-            "issues-a11y-violations"
+            "inp-over-budget",
+            "inp-regressing"
           ],
-          "visitorBenefit": "Makes step text easily readable for all users.",
-          "expectedImpact": "Brings the component into compliance with accessibility standards.",
-          "effort": "S",
-          "owner": "designer"
+          "visitorBenefit": "Buttons and menus respond instantly when visitors click them.",
+          "expectedImpact": "Lowers interaction delay below the budget threshold.",
+          "effort": "L",
+          "owner": "developer"
         }
       ],
       "coverage": {
         "addressedInsightIds": [
-          "issues-runtime-errors",
+          "fcp-over-budget",
+          "inp-over-budget",
+          "fcp-chronic-failure",
+          "waterfall-small-blocking-css",
+          "waterfall-render-blocking-high",
+          "inp-regressing"
+        ],
+        "unaddressedInsightIds": [
+          "nav-bottleneck-domProcessing",
+          "waterfall-large-slow-js",
+          "nav-slow-connection",
+          "loaf-forced-layout",
+          "waterfall-script-contention",
+          "fcp-regressing"
+        ]
+      }
+    },
+    "meta": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "generatedAt": "2026-11-17T11:37:23.672Z",
+      "payloadHash": "9a5fa53409553d91545d9fe90fdf9b0c898f856d6ab88ed931c3f676189b95d0",
+      "promptVersion": "v3",
+      "profile": "chromium (throttled)",
+      "guardNotes": [
+        "Trimmed root cause insightIds to max 2.",
+        "Unaddressed critical/warning insights: nav-bottleneck-domProcessing, waterfall-large-slow-js, nav-slow-connection, loaf-forced-layout, waterfall-script-contention, fcp-regressing"
+      ],
+      "cached": false
+    }
+  },
+  "vest-home:public:chromium-unthrottled": {
+    "ok": true,
+    "data": {
+      "plainSummary": "Visitors wait about two seconds for the page to show initial content. Fourteen layout-blocking files and slow connection setup delay the experience, causing the content load to exceed the speed target.",
+      "technicalSummary": "Measured using the chromium-unthrottled profile (unthrottled control data agrees directionally, though batch runs are low at n=3 with partial view). The primary issue is 14 render-blocking resources combining with extensive DOM processing (1,204ms) and slow connection setup (465ms TCP and TLS), pushing the first content paint over budget to 1.84s across recent runs.",
+      "dataCaveats": [
+        "Latest value based on 3 runs; 6 batches of history (recommended >= 5 runs per batch).",
+        "Showing chromium-unthrottled only; data is also available for chromium, firefox, webkit."
+      ],
+      "rootCauses": [
+        {
+          "insightIds": [
+            "fcp-chronic-failure",
+            "fcp-over-budget"
+          ],
+          "plainExplanation": "Initial visual content takes about 1.84 seconds to appear, missing the 1.80 second goal because multiple stylesheet and script files block the browser from drawing content quickly.",
+          "hypothesis": "Fourteen render-blocking resources and 9 small render-blocking stylesheets delay page painting.",
+          "alternativeHypothesis": "Slow document download and DOM processing time delay the initial render independently of blocking resources.",
+          "howToVerify": "Inspect the network waterfall to confirm that stylesheet and script requests block the initial render event.",
+          "confidence": "medium"
+        },
+        {
+          "insightIds": [
+            "nav-bottleneck-domProcessing",
+            "waterfall-large-slow-js"
+          ],
+          "plainExplanation": "The browser spends over a second processing the document and a large script file (app.js), which holds up page rendering.",
+          "hypothesis": "Large script execution and heavy DOM processing consume main thread time during navigation.",
+          "alternativeHypothesis": "Network transfer speed for the main document creates a bottleneck rather than script execution.",
+          "howToVerify": "Review performance profiles to check script execution duration for app.js during the page load phase.",
+          "confidence": "medium"
+        }
+      ],
+      "topActions": [
+        {
+          "plainAction": "Combine and inline critical styles to reduce the 14 blocking resources.",
+          "action": "Consolidate the 9 small render-blocking CSS files and defer non-critical styles.",
+          "insightIds": [
+            "waterfall-small-blocking-css",
+            "waterfall-render-blocking-high"
+          ],
+          "visitorBenefit": "Pages appear faster so visitors can view content sooner.",
+          "expectedImpact": "Reduces render-blocking resource count and improves initial content paint times.",
+          "effort": "M",
+          "owner": "developer"
+        },
+        {
+          "plainAction": "Optimize and split the large script file to speed up document processing.",
+          "action": "Code-split app.js and defer non-essential script execution.",
+          "insightIds": [
+            "waterfall-large-slow-js",
+            "nav-bottleneck-domProcessing"
+          ],
+          "visitorBenefit": "The browser responds more quickly during initial page loading.",
+          "expectedImpact": "Shortens DOM processing duration and main-thread contention.",
+          "effort": "L",
+          "owner": "developer"
+        }
+      ],
+      "coverage": {
+        "addressedInsightIds": [
+          "fcp-chronic-failure",
           "waterfall-small-blocking-css",
           "waterfall-render-blocking-high",
           "nav-bottleneck-domProcessing",
-          "issues-a11y-violations"
+          "waterfall-large-slow-js",
+          "fcp-over-budget"
         ],
         "unaddressedInsightIds": [
-          "waterfall-large-slow-js",
           "nav-slow-connection",
           "waterfall-script-contention"
         ]
@@ -1465,112 +2015,25 @@
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:30:30.011Z",
-      "payloadHash": "49814d19dc00a7b64aad21648bbd8af96a082feaf4cc230e4579b817f0ce4c5b",
+      "generatedAt": "2026-11-17T11:37:26.868Z",
+      "payloadHash": "4289efe2779bdd68b97961a93d4ef6b1e2d0a26167d52c04f3117316abffe5c3",
       "promptVersion": "v3",
-      "profile": "chromium (throttled)",
+      "profile": "chromium-unthrottled",
       "guardNotes": [
-        "Unaddressed critical/warning insights: waterfall-large-slow-js, nav-slow-connection, waterfall-script-contention"
+        "Unaddressed critical/warning insights: nav-slow-connection, waterfall-script-contention"
       ],
       "cached": false
     }
   },
-  "vest-fire:public:firefox": {
+  "vest-home:public:firefox": {
     "ok": true,
     "data": {
-      "plainSummary": "Visitors see pages appear in about one and three-quarter seconds, but network connections and text contrast issues slow things down. Visitors using the calculator may notice failed data requests.",
-      "technicalSummary": "Data collected via firefox profile (unthrottled). Batch runs = 5, history runs = 2, isPartial = true. DOM processing accounts for 64.2% of navigation (1292ms). Connection setup totals 473ms (235ms TCP + 238ms TLS), dominating TTFB (719ms). FCP and LCP occur simultaneously at 1765ms. Critical runtime errors show failed POST requests to the calculation API, alongside a serious color-contrast accessibility violation.",
+      "plainSummary": "Visitors may notice pages taking nearly two seconds to show initial content. This delay happens because the browser spends a lot of time setting up secure connections and building the page structure before anything appears on screen.",
+      "technicalSummary": "In the unthrottled Firefox profile, page loading is hindered by extensive connection setup overhead with 473ms spent across TCP and TLS, combined with a dominant DOM processing phase taking 1.50s, pushing the first contentful paint over budget at 1.89s against a 1.80s threshold. Control data from unthrottled runs supports these findings.",
       "dataCaveats": [
-        "Filtered to firefox — view is partial",
+        "Filtered to firefox - view is partial",
         "Data is also available for chromium, chromium-unthrottled, webkit",
-        "CLS is unmeasured"
-      ],
-      "rootCauses": [
-        {
-          "insightIds": [
-            "nav-bottleneck-domProcessing"
-          ],
-          "plainExplanation": "Browser document processing takes about one and a quarter seconds.",
-          "hypothesis": "Large HTML payload or heavy inline scripts delay document parsing.",
-          "alternativeHypothesis": "Complex DOM structures require excessive styling updates during parsing.",
-          "howToVerify": "Inspect main-thread script evaluation and HTML document size.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "nav-slow-connection",
-            "ttfb-attribution"
-          ],
-          "plainExplanation": "Initial connection setup takes nearly half a second before server processing begins.",
-          "hypothesis": "Suboptimal TLS handshake configuration or distance to server increases connection latency.",
-          "howToVerify": "Check network waterfall for TCP and TLS handshake durations.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "issues-runtime-errors"
-          ],
-          "plainExplanation": "Calculation API requests fail during user interaction.",
-          "hypothesis": "Endpoint configuration or server availability causes request aborts.",
-          "howToVerify": "Monitor network tab for failed POST requests to /api/vestfire/calculate.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "issues-a11y-violations"
-          ],
-          "plainExplanation": "List elements fail contrast requirements.",
-          "hypothesis": "Text color does not meet required contrast ratios against its background.",
-          "howToVerify": "Inspect color contrast on li[data-vf-step=\"sharpen\"].",
-          "confidence": "medium"
-        }
-      ],
-      "topActions": [
-        {
-          "plainAction": "Adjust text colors on the step list to improve contrast.",
-          "action": "Update the color contrast for li[data-vf-step=\"sharpen\"] to satisfy accessibility standards.",
-          "insightIds": [
-            "issues-a11y-violations"
-          ],
-          "visitorBenefit": "Makes step instructions readable for users with visual impairments.",
-          "expectedImpact": "Removes the serious accessibility violation.",
-          "effort": "S",
-          "owner": "designer"
-        }
-      ],
-      "coverage": {
-        "addressedInsightIds": [
-          "issues-runtime-errors",
-          "nav-bottleneck-domProcessing",
-          "nav-slow-connection",
-          "issues-a11y-violations"
-        ],
-        "unaddressedInsightIds": []
-      }
-    },
-    "meta": {
-      "model": "gemini-3.5-flash-lite",
-      "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:30:36.018Z",
-      "payloadHash": "38435993981eb9eebd8dbaf7647857df43bedadd9b1de595c77e733dc10ac81f",
-      "promptVersion": "v3",
-      "profile": "firefox",
-      "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Investigate and resolve the network failures on the POST /ap\""
-      ],
-      "cached": false
-    }
-  },
-  "vest-fire:auth:chromium": {
-    "ok": true,
-    "data": {
-      "plainSummary": "Visitors might wait nearly two seconds for the page to show up. Setting up the secure connection takes a bit of time, and the browser spends over a second turning the downloaded file into a visible screen. Two accessibility errors were also found.",
-      "technicalSummary": "Performance analysis of VestFire using chromium with CPU and network throttling indicates that page readiness exceeds budget. The navigation timeline is dominated by DOM processing taking 1229ms (56.9% of the total navigation time), alongside network overhead from TCP and TLS setup totaling 461ms. FCP is measured at 1.86s against an 1.80s budget. Additionally, two serious accessibility violations involving color contrast and label-content name mismatches were detected.",
-      "dataCaveats": [
-        "Batch runs count is 5",
-        "isPartial is true with partialBrowserView",
-        "Unmeasured metrics: inp",
-        "Values came from the throttled chromium profile and are not directly comparable to unthrottled control runs."
+        "Layout shift data is unavailable"
       ],
       "rootCauses": [
         {
@@ -1578,10 +2041,10 @@
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "plainExplanation": "The browser spends over a second organizing the page content before showing anything to visitors.",
-          "hypothesis": "Heavy script work or large structural updates during page setup delay the initial paint.",
-          "alternativeHypothesis": "Complex style calculations or deep nesting in the structure cause delays in organizing page content.",
-          "howToVerify": "Inspect the performance profile during the page setup phase to check main-thread script execution duration.",
+          "plainExplanation": "Building the page structure takes about one and a half seconds, delaying the first visible content.",
+          "hypothesis": "Large HTML payloads or intensive script execution during DOM construction delay page rendering.",
+          "alternativeHypothesis": "Complex DOM trees or synchronous inline scripts block the parser.",
+          "howToVerify": "Inspect the navigation timing breakdown and check the main thread activity during DOM processing.",
           "confidence": "medium"
         },
         {
@@ -1589,25 +2052,37 @@
             "nav-slow-connection",
             "ttfb-attribution"
           ],
-          "plainExplanation": "Establishing the secure connection takes nearly half a second, delaying the initial data transfer.",
-          "hypothesis": "Network round trips and cryptographic handshakes are slow due to server distance or TLS configuration.",
-          "alternativeHypothesis": "Server routing issues increase connection establishment latency.",
-          "howToVerify": "Check network waterfall timings for TCP and TLS handshake durations.",
+          "plainExplanation": "Establishing secure network connections takes nearly half a second before the server even starts responding.",
+          "hypothesis": "Network handshake times are elevated due to distance or suboptimal TLS configuration.",
+          "alternativeHypothesis": "DNS resolution or early routing inefficiencies compound connection overhead.",
+          "howToVerify": "Review network waterfalls for TCP and TLS handshake durations.",
           "confidence": "medium"
         }
       ],
       "topActions": [
         {
-          "plainAction": "Optimize scripts and simplify page structure to speed up how fast content appears.",
-          "action": "Reduce main-thread work during DOM processing and streamline document structure to improve FCP.",
+          "plainAction": "Streamline the HTML markup and remove unnecessary inline scripts to speed up page building.",
+          "action": "Optimize HTML payload size and defer non-critical script execution during the DOM processing phase.",
           "insightIds": [
             "nav-bottleneck-domProcessing",
             "fcp-over-budget"
           ],
-          "visitorBenefit": "Visitors see content faster when loading the page.",
-          "expectedImpact": "Reduces navigation delay and brings FCP closer to the budget.",
+          "visitorBenefit": "Pages appear on screen faster so visitors can start reading sooner.",
+          "expectedImpact": "Reduces FCP toward the budget target.",
           "effort": "M",
           "owner": "developer"
+        },
+        {
+          "plainAction": "Work with your hosting provider or network team to optimize connection handshakes.",
+          "action": "Tune TLS session resumption and reduce TCP round trips to improve connection setup speed.",
+          "insightIds": [
+            "nav-slow-connection",
+            "ttfb-attribution"
+          ],
+          "visitorBenefit": "Content starts loading sooner after clicking a link.",
+          "expectedImpact": "Lowers connection setup time below the 300ms threshold.",
+          "effort": "M",
+          "owner": "devops"
         }
       ],
       "coverage": {
@@ -1616,132 +2091,16 @@
           "nav-slow-connection",
           "fcp-over-budget"
         ],
-        "unaddressedInsightIds": [
-          "issues-a11y-violations"
-        ]
-      },
-      "summaryUnverifiedSpans": [
-        {
-          "text": "461ms",
-          "start": 292,
-          "end": 297
-        }
-      ],
-      "summaryUnverifiedFigures": [
-        "461ms"
-      ]
-    },
-    "meta": {
-      "model": "gemini-3.5-flash-lite",
-      "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:30:48.798Z",
-      "payloadHash": "d090d86f3bcade55d8dd2cedd53eefb0aa34ebd9110c4e292d3311d0a11af804",
-      "promptVersion": "v3",
-      "profile": "chromium (throttled)",
-      "guardNotes": [
-        "Dropped filler action without concrete step/file/number: \"Resolve accessibility violations including color-contrast on\"",
-        "Flagged unverified figure(s) in summary: 461ms",
-        "Unaddressed critical/warning insights: issues-a11y-violations"
-      ],
-      "cached": false
-    }
-  },
-  "vest-home:public:webkit": {
-    "ok": true,
-    "data": {
-      "plainSummary": "Visitors wait almost four seconds for main images to appear and experience freezes over half a second long when clicking around. Pages also take more than two seconds to start showing content.",
-      "technicalSummary": "Data gathered from the webkit browser profile without throttling, with isPartial set to true and 5 batch runs. Critical budgets are exceeded for LCP at 3.95s, FCP at 2.30s, and INP at 688ms. The primary navigation bottleneck is DOM processing taking 1,794ms (64.1%), alongside connection setup taking 498ms across TCP and TLS.",
-      "dataCaveats": [
-        "Filtered to webkit - view is partial",
-        "Unthrottled control data is available for chromium-unthrottled, though current profile is webkit unthrottled"
-      ],
-      "rootCauses": [
-        {
-          "insightIds": [
-            "lcp-over-budget",
-            "fcp-over-budget"
-          ],
-          "plainExplanation": "Content takes about two to four seconds to appear because the browser spends a long time processing page elements.",
-          "hypothesis": "Heavy DOM processing and extensive markup slow down initial rendering.",
-          "alternativeHypothesis": "Network connection setup delays initial document availability.",
-          "howToVerify": "Check the navigation breakdown to see if DOM processing time correlates with document size.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "inp-over-budget"
-          ],
-          "plainExplanation": "Clicks freeze for over half a second because scripts lock up the browser when users try to interact.",
-          "hypothesis": "Main-thread script work during interactions creates long task queues.",
-          "alternativeHypothesis": "Large DOM updates block responsiveness during input handling.",
-          "howToVerify": "Profile user interactions using performance tooling to identify expensive event listeners.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "nav-bottleneck-domProcessing"
-          ],
-          "plainExplanation": "The browser spends nearly two seconds building the page structure before showing anything.",
-          "hypothesis": "Excessive HTML complexity increases DOM processing time.",
-          "alternativeHypothesis": "Inline scripts and synchronous processing delay structural parsing.",
-          "howToVerify": "Inspect node counts and document structure during early load phases.",
-          "confidence": "medium"
-        },
-        {
-          "insightIds": [
-            "nav-slow-connection"
-          ],
-          "plainExplanation": "Establishing secure connections takes nearly half a second before data even starts downloading.",
-          "hypothesis": "TLS and TCP handshakes are unoptimized or routed through distant servers.",
-          "alternativeHypothesis": "Network latency impacts connection setup times.",
-          "howToVerify": "Review network waterfalls for connection timing metrics.",
-          "confidence": "medium"
-        }
-      ],
-      "topActions": [
-        {
-          "plainAction": "Simplify the HTML structure to help pages load faster.",
-          "action": "Reduce DOM tree size and complexity to decrease DOM processing duration.",
-          "insightIds": [
-            "nav-bottleneck-domProcessing",
-            "lcp-over-budget",
-            "fcp-over-budget"
-          ],
-          "visitorBenefit": "Pages appear faster so visitors can view content sooner.",
-          "expectedImpact": "Reduces page load times.",
-          "effort": "M",
-          "owner": "developer"
-        },
-        {
-          "plainAction": "Optimize event code so clicks respond immediately.",
-          "action": "Audit and refactor event listeners to reduce main-thread blocking during interactions.",
-          "insightIds": [
-            "inp-over-budget"
-          ],
-          "visitorBenefit": "Clicks respond instantly without annoying freezes.",
-          "expectedImpact": "Improves interaction responsiveness.",
-          "effort": "L",
-          "owner": "developer"
-        }
-      ],
-      "coverage": {
-        "addressedInsightIds": [
-          "lcp-over-budget",
-          "fcp-over-budget",
-          "inp-over-budget",
-          "nav-bottleneck-domProcessing",
-          "nav-slow-connection"
-        ],
         "unaddressedInsightIds": []
       }
     },
     "meta": {
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini:gemini-3.5-flash-lite",
-      "generatedAt": "2026-11-17T11:31:16.115Z",
-      "payloadHash": "c228fb41be47e4a73e35bd7f24fdbdd0f63759a8079732f1e0f6ccc0187cc98a",
+      "generatedAt": "2026-11-17T11:37:30.888Z",
+      "payloadHash": "86cb1551010fb2e81e6c89f8e27e8a1bdfc37c2ed4ea1b10db10f81771014952",
       "promptVersion": "v3",
-      "profile": "webkit",
+      "profile": "firefox",
       "guardNotes": [],
       "cached": false
     }
