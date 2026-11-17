@@ -267,9 +267,9 @@ export const TopBottlenecksCard: React.FC<TopBottlenecksCardProps> = ({
       {aiResult && !aiResult.ok && (
         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
           <span className="font-semibold">AI Explain:</span>{' '}
-          {aiResult.reason === 'unavailable' && aiResult.message
+          {aiResult.message
             ? aiResult.message
-            : AI_ERROR_MESSAGES[aiResult.reason]?.(aiResult.retryAfterSeconds) ?? aiResult.message ?? 'Unavailable.'}
+            : AI_ERROR_MESSAGES[aiResult.reason]?.(aiResult.retryAfterSeconds) ?? 'Unavailable.'}
         </div>
       )}
 
