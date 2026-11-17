@@ -198,6 +198,10 @@ jobs:
           rm -rf package-lock.json node_modules
           npm install --force --no-audit --no-fund
           npm run sync-data
+          npm run generate-ai-insights
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             npm run upload-supabase
           else

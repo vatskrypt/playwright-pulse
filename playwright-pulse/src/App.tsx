@@ -452,10 +452,23 @@ export default function App() {
 
   useEffect(() => {
     setAiResult(null);
-    if (currentProduct?.id) {
-      void handleExplainAi(false, true);
+    if (!currentProduct?.id) return;
+    if (isStaticHost) {
+      fetch('/data/ai-insights.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((all) => {
+          const key = `${currentProduct.id}:${activeMode}:${diagnosticBrowser}`;
+          if (all && all[key]) {
+            setAiResult(all[key] as ExplainResult);
+          }
+        })
+        .catch(() => {
+          // ignore if not pre-generated
+        });
+      return;
     }
-  }, [currentProduct?.id, diagnosticBrowser, activeMode]);
+    void handleExplainAi(false, true);
+  }, [currentProduct?.id, diagnosticBrowser, activeMode, isStaticHost]);
 
   const handleExportPageInsights = () => {
     if (!currentProduct) return;

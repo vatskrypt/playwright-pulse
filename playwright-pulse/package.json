@@ -10,6 +10,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "sync-data": "node -e \"const fs = require('fs'); const src = '../playwright-perf/reports/dashboard'; const dest = 'public/data'; if (!fs.existsSync(src)) { console.error('Source not found: ' + src); process.exit(1); } fs.rmSync(dest, { recursive: true, force: true }); fs.mkdirSync(dest, { recursive: true }); fs.cpSync(src, dest, { recursive: true }); console.log('Synced ' + src + ' -> ' + dest);\"",
+    "generate-ai-insights": "tsx scripts/generateAiInsights.ts",
     "upload-supabase": "tsx scripts/uploadToSupabase.ts"
   },
   "dependencies": {
