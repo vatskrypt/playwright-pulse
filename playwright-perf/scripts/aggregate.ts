@@ -1582,6 +1582,13 @@ function buildVariantDashboardBrowsers(
       const status4xx = bAgg?.metrics['net.status4xx'];
       const status5xx = bAgg?.metrics['net.status5xx'];
       const hasStatusDist = status2xx?.status === 'measured';
+      // HTTP response buckets are discrete counts. The aggregate metric uses a
+      // median, which can be fractional for an even number of runs (for
+      // example, 33 and 34 => 33.5). Round only at the dashboard contract
+      // boundary so the statistical aggregate remains precise internally while
+      // emitted status counts remain valid non-negative integers.
+      const dashboardStatusCount = (metric: typeof status2xx): number =>
+        Math.max(0, Math.round(metric?.median ?? 0));
 
       const footprint: DashboardFootprint = {
         status: bAgg ? 'measured' : 'not_measured',
@@ -1598,10 +1605,10 @@ function buildVariantDashboardBrowsers(
         statusDistribution: {
           status: hasStatusDist ? 'measured' : 'not_measured',
           ...(!hasStatusDist ? { reason: noPerfReason } : {}),
-          '2xx': hasStatusDist ? status2xx?.median ?? 0 : null,
-          '3xx': hasStatusDist ? status3xx?.median ?? 0 : null,
-          '4xx': hasStatusDist ? status4xx?.median ?? 0 : null,
-          '5xx': hasStatusDist ? status5xx?.median ?? 0 : null,
+          '2xx': hasStatusDist ? dashboardStatusCount(status2xx) : null,
+          '3xx': hasStatusDist ? dashboardStatusCount(status3xx) : null,
+          '4xx': hasStatusDist ? dashboardStatusCount(status4xx) : null,
+          '5xx': hasStatusDist ? dashboardStatusCount(status5xx) : null,
         },
         slowRequests: bAgg
           ? bAgg.slowRequestsSummary.urls.map((sr) => ({
