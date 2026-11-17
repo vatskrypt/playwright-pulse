@@ -36,7 +36,12 @@ export const Header: React.FC<HeaderProps> = ({
     <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 min-[1100px]:gap-3 min-[1100px]:px-5">
       {/* Brand cluster */}
       <div className="flex h-10 shrink-0 items-center gap-2 border-r border-slate-200 pr-3 dark:border-slate-700">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950">PW</div>
+        <img
+          src="/pulse-favicon.png"
+          alt=""
+          aria-hidden="true"
+          className="h-9 w-9 shrink-0 rounded-lg object-cover shadow-sm"
+        />
         <span className="hidden whitespace-nowrap text-base font-bold tracking-tight text-slate-950 dark:text-white sm:inline">Playwright Pulse</span>
         <span className="hidden items-center whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 min-[1280px]:inline-flex">v1.48 · E2E</span>
         {isDemo && <span className="rounded border border-amber-400 bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">DEMO</span>}
