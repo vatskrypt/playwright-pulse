@@ -67,6 +67,9 @@ async function main() {
         }
         if (result.ok) {
           out[`${page.id}:${mode}:${browser}`] = result;
+          if (!result.meta.cached) {
+            await new Promise((r) => setTimeout(r, 8000));
+          }
         } else {
           console.warn(
             `[generate-ai-insights] Skipped ${page.id}:${mode}:${browser}: ${result.reason} (${result.message ?? ''})`
