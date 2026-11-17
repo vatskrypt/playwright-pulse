@@ -72,6 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Desktop icon utility cluster */}
       <div className="hidden h-10 shrink-0 items-center overflow-hidden rounded-lg border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800 min-[1100px]:flex">
         <button type="button" onClick={onToggleDarkMode} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} className={iconButton}>{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+        <button type="button" onClick={onOpenExportModal} aria-label="Export report and telemetry data" title="Export report and telemetry data" className={iconButton}><Download className="h-4 w-4" /></button>
         {onLockDashboard && <button type="button" onClick={onLockDashboard} aria-label="Sign out and lock dashboard" title={userEmail ? `Signed in as ${userEmail} · Sign out` : 'Sign out and lock dashboard'} className={iconButton}><Lock className="h-4 w-4" /></button>}
         {onRefreshDashboardData && <button type="button" disabled={isTestRunning} onClick={onRefreshDashboardData} aria-label="Refresh dashboard data" title="Refresh dashboard data" className={`${iconButton} disabled:opacity-50`}><RefreshCw className={`h-4 w-4 ${isTestRunning ? 'animate-spin' : ''}`} /></button>}
       </div>

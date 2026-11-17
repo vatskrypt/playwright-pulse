@@ -405,6 +405,7 @@ export default function App() {
     { id: 'view-overview', label: 'Overview', group: 'Views' as const, run: () => setActiveView('comparison') },
     { id: 'view-discovery', label: 'DOM Discovery', group: 'Views' as const, run: () => setActiveView('discovery') },
     { id: 'view-specs', label: 'Specs', group: 'Views' as const, run: () => setIsSpecsModalOpen(true) },
+    { id: 'export-report', label: 'Export Telemetry & Contract Data (JSON)', group: 'Actions' as const, keywords: 'export download json report telemetry contract', run: () => setIsExportModalOpen(true) },
   ], [availablePageOptions, globalBrowserOptions, activeMode, setSelectedProductId, setSelectedBrowser, handleToggleActiveMode]);
 
   useEffect(() => {
