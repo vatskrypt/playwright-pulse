@@ -421,7 +421,7 @@ export default function App() {
   const [aiLoading, setAiLoading] = useState(false);
 
   const handleExplainAi = async (force = false, cacheOnly = false) => {
-    if (!currentProduct) return;
+    if (!currentProduct || isStaticHost) return;
     if (!cacheOnly) setAiLoading(true);
     try {
       const res = await fetch('/api/insights/explain', {
@@ -790,7 +790,7 @@ export default function App() {
                   onExportAll={handleExportAllInsights}
                   aiResult={aiResult}
                   aiLoading={aiLoading}
-                  onExplainAi={(force) => void handleExplainAi(Boolean(force), false)}
+                  onExplainAi={isStaticHost ? undefined : (force) => void handleExplainAi(Boolean(force), false)}
                   hasRequiredAiData={Boolean(
                     (() => {
                       const pageRep = dataset?.pages?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorReport;
