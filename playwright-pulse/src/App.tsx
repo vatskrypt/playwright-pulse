@@ -421,7 +421,36 @@ export default function App() {
   const [aiLoading, setAiLoading] = useState(false);
 
   const handleExplainAi = async (force = false, cacheOnly = false) => {
-    if (!currentProduct || isStaticHost) return;
+    if (!currentProduct) return;
+    if (isStaticHost) {
+      if (cacheOnly) return;
+      setAiLoading(true);
+      try {
+        const res = await fetch('/data/ai-insights.json');
+        if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
+          const all = (await res.json()) as Record<string, ExplainResult>;
+          const key = `${currentProduct.id}:${activeMode}:${diagnosticBrowser}`;
+          if (all?.[key]) {
+            setAiResult(all[key]);
+            return;
+          }
+        }
+        setAiResult({
+          ok: false,
+          reason: 'disabled',
+          message: 'Pre-generated AI insights not found. Add GEMINI_API_KEY to GitHub Secrets and run the audit workflow.',
+        });
+      } catch {
+        setAiResult({
+          ok: false,
+          reason: 'disabled',
+          message: 'Pre-generated AI insights not available on this static host.',
+        });
+      } finally {
+        setAiLoading(false);
+      }
+      return;
+    }
     if (!cacheOnly) setAiLoading(true);
     try {
       const res = await fetch('/api/insights/explain', {
@@ -810,7 +839,7 @@ export default function App() {
                   onExportAll={handleExportAllInsights}
                   aiResult={aiResult}
                   aiLoading={aiLoading}
-                  onExplainAi={isStaticHost ? undefined : (force) => void handleExplainAi(Boolean(force), false)}
+                  onExplainAi={(force) => void handleExplainAi(Boolean(force), false)}
                   hasRequiredAiData={Boolean(
                     (() => {
                       const pageRep = dataset?.pages?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorReport;
