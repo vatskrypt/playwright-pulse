@@ -22,6 +22,7 @@ import {
   type MetricValue,
   type NetworkFootprintMetrics,
   type SlowRequest,
+  type ResourceWaterfallEntry,
   type ResourceCategoryFootprint,
   type StatusDistribution,
   type CdpPerformanceMetrics,
@@ -336,6 +337,25 @@ export async function createNetworkCollector(
       }
       slowRequests.sort((a, b) => b.durationMs - a.durationMs);
 
+      const timedRequests = capturedRequests.filter((req) => req.timing !== null);
+      const firstRequestStart = timedRequests.length > 0
+        ? Math.min(...timedRequests.map((req) => req.timing!.startTime))
+        : 0;
+      const resourceWaterfall: ResourceWaterfallEntry[] = timedRequests
+        .map((req) => ({
+          url: req.url,
+          resourceType: req.resourceType,
+          status: req.status,
+          startOffsetMs: Number(Math.max(0, req.timing!.startTime - firstRequestStart).toFixed(2)),
+          durationMs: Number(req.timing!.responseEnd.toFixed(2)),
+          transferSizeBytes: req.sizes
+            ? req.sizes.responseBodySize + req.sizes.responseHeadersSize
+            : null,
+          renderBlockingCandidate: req.resourceType === 'stylesheet' || req.resourceType === 'font',
+        }))
+        .sort((a, b) => a.startOffsetMs - b.startOffsetMs)
+        .slice(0, 150);
+
       // 6. CDP Performance.getMetrics (LayoutDuration, ScriptDuration, TaskDuration)
       let cdpPerformanceMetrics: CdpPerformanceMetrics;
       if (browserName === 'chromium' && cdpSession) {
@@ -377,6 +397,32 @@ export async function createNetworkCollector(
         ? createMetric(null, 'bytes', 'unavailable', weightUnavailableReason)
         : createMetric(totalBytes, 'bytes', 'measured');
 
+      const observedMainThread = await page.evaluate(() => {
+        const diagnostics = (window as any).__mainThreadDiagnostics || { longTasks: [], loafFrames: [] };
+        const supported = typeof PerformanceObserver !== 'undefined'
+          ? Array.from(PerformanceObserver.supportedEntryTypes || [])
+          : [];
+        return {
+          longTasks: diagnostics.longTasks || [],
+          loafFrames: diagnostics.loafFrames || [],
+          loafSupported: supported.includes('long-animation-frame'),
+        };
+      }).catch(() => ({ longTasks: [], loafFrames: [], loafSupported: false }));
+      const longTaskTotalMs = observedMainThread.longTasks.reduce(
+        (sum: number, task: { duration?: number }) => sum + (Number(task.duration) || 0),
+        0
+      );
+      const scriptEvaluationMs = cdpPerformanceMetrics.scriptDurationMs.value;
+      const styleLayoutMs = cdpPerformanceMetrics.layoutDurationMs.value;
+      const navEntries = await page.evaluate(() => {
+        const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+        return nav ? { responseEnd: nav.responseEnd, domComplete: nav.domComplete } : null;
+      }).catch(() => null);
+      const domWindowMs = navEntries ? Math.max(0, navEntries.domComplete - navEntries.responseEnd) : null;
+      const parseResidualMs = domWindowMs !== null && scriptEvaluationMs !== null && styleLayoutMs !== null
+        ? Math.max(0, domWindowMs - scriptEvaluationMs - styleLayoutMs)
+        : null;
+
       return {
         totalRequests: createMetric(totalRequestsCount, 'requests', 'measured'),
         totalPageWeightBytes: totalPageWeightMetric,
@@ -387,8 +433,20 @@ export async function createNetworkCollector(
         statusDistribution,
         redirectCount: createMetric(redirectCount, 'redirects', 'measured'),
         slowRequests,
+        resourceWaterfall,
         slowRequestThresholdMs,
         cdpPerformanceMetrics,
+        mainThreadDiagnostics: {
+          longTaskTotalMs: Number(longTaskTotalMs.toFixed(2)),
+          longTaskCount: observedMainThread.longTasks.length,
+          scriptEvaluationMs,
+          styleLayoutMs,
+          parseResidualMs: parseResidualMs === null ? null : Number(parseResidualMs.toFixed(2)),
+          loafSupported: observedMainThread.loafSupported,
+          loafFrames: observedMainThread.loafFrames
+            .sort((a: { blockingDuration: number }, b: { blockingDuration: number }) => b.blockingDuration - a.blockingDuration)
+            .slice(0, 10),
+        },
         runHistory: {
           runNumber: runInfo.runNumber,
           runCount: runInfo.runCount,

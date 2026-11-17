@@ -1,5 +1,125 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: dark;
+  --scroll-thumb: rgba(148, 163, 184, 0.55);
+  --scroll-thumb-hover: rgba(148, 163, 184, 0.8);
+}
+
+:root:not(.dark) {
+  color-scheme: light;
+  --scroll-thumb: rgba(71, 85, 105, 0.55);
+  --scroll-thumb-hover: rgba(51, 65, 85, 0.8);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.page-card-scroller {
+  scroll-behavior: smooth;
+  scroll-padding-inline: 0.25rem;
+  scroll-snap-type: x proximity;
+}
+
+/* Control Center command rows: category is carried by the icon/accent, not a saturated fill. */
+.runner-command-list > div > div > .group > button[class*="bg-blue-600"],
+.runner-command-list > div > div > .group > button[class*="bg-purple-600"],
+.runner-command-list > div > div > .group > button[class*="bg-rose-600"],
+.runner-command-list > div > div > .group > button[class*="bg-emerald-600"] {
+  background: rgb(30 41 59 / 0.88) !important;
+  color: rgb(241 245 249) !important;
+  border: 1px solid rgb(71 85 105) !important;
+  border-left: 3px solid rgb(16 185 129) !important;
+}
+
+.runner-command-list > div > div > .group > button[class*="bg-blue-600"]:hover,
+.runner-command-list > div > div > .group > button[class*="bg-purple-600"]:hover,
+.runner-command-list > div > div > .group > button[class*="bg-rose-600"]:hover,
+.runner-command-list > div > div > .group > button[class*="bg-emerald-600"]:hover {
+  background: rgb(51 65 85 / 0.95) !important;
+}
+
+.control-center select,
+.control-center input:not([type="checkbox"]),
+.control-center [role="switch"] {
+  min-height: 40px;
+}
+
+.control-center .runner-command-list .group > button:first-child {
+  width: 100%;
+  min-height: 48px;
+  border-color: rgb(51 65 85) !important;
+  border-left: 3px solid rgb(16 185 129) !important;
+  background: rgb(30 41 59 / 0.88) !important;
+  color: rgb(241 245 249) !important;
+}
+
+.control-center .runner-command-list .group {
+  position: relative;
+  width: 100%;
+}
+
+.control-center .runner-command-list .group > button:first-child::after {
+  content: "›";
+  margin-left: 0.5rem;
+  color: rgb(110 231 183);
+  font-size: 1.125rem;
+}
+
+.control-center .runner-command-list .group > button:first-child .truncate {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.control-center .runner-command-list .group > button:first-child:hover {
+  background: rgb(51 65 85 / 0.95) !important;
+}
+
+.control-center button:disabled {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-card-scroller {
+    scroll-behavior: auto;
+  }
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgb(16 185 129);
+  outline-offset: 2px;
+}
+
 .dom-elements-table th,
 .dom-elements-table td {
   min-width: 0;

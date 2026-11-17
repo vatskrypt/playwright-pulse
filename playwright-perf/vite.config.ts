@@ -10,6 +10,19 @@ function apiPlugin(): Plugin {
     name: 'vestmind-api-plugin',
     configureServer(server) {
       server.middlewares.use('/api', (req, res, next) => {
+        const response = res as typeof res & {
+          status: (code: number) => typeof response;
+          json: (body: unknown) => typeof response;
+        };
+        response.status = (code: number) => {
+          response.statusCode = code;
+          return response;
+        };
+        response.json = (body: unknown) => {
+          if (!response.headersSent) response.setHeader('Content-Type', 'application/json; charset=utf-8');
+          response.end(JSON.stringify(body));
+          return response;
+        };
         (router as any)(req, res, next);
       });
     },

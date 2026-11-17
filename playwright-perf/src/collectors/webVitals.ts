@@ -74,6 +74,35 @@ export async function injectWebVitals(page: Page): Promise<void> {
       nativeLcpEntry: null,
       ttfb: null,
     };
+    window.__mainThreadDiagnostics = { longTasks: [], loafFrames: [] };
+
+    try {
+      if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            window.__mainThreadDiagnostics.longTasks.push({ startTime: entry.startTime, duration: entry.duration });
+          }
+        }).observe({ type: 'longtask', buffered: true });
+      }
+      if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            window.__mainThreadDiagnostics.loafFrames.push({
+              startTime: entry.startTime,
+              duration: entry.duration,
+              blockingDuration: entry.blockingDuration || 0,
+              scripts: Array.from(entry.scripts || []).map((script) => ({
+                invoker: script.invoker || '',
+                sourceUrl: script.sourceURL || '',
+                sourceFunctionName: script.sourceFunctionName || '',
+                duration: script.duration || 0,
+                forcedStyleAndLayoutDuration: script.forcedStyleAndLayoutDuration || 0,
+              })),
+            });
+          }
+        }).observe({ type: 'long-animation-frame', buffered: true });
+      }
+    } catch (_) {}
 
     try {
       if (

@@ -1006,10 +1006,10 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
                           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                           <div>
                             <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                              4. Server Wait (Backend Execution)
+                              4. Server Wait (request → response)
                             </div>
                             <div className="text-[11px] text-slate-500">
-                              responseStart - requestStart (Server generating the initial HTML document)
+                              responseStart - requestStart (Server generating the initial HTML document; TTFB Vital = DNS + TCP + TLS + Server Wait)
                             </div>
                           </div>
                         </div>
@@ -1054,7 +1054,7 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
                               type="button"
                               onClick={onJumpToServerWait}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors shrink-0"
-                              title="Close modal, jump to Timing Waterfall tab, and highlight the Server Wait (TTFB) row"
+                              title="Close modal, jump to Timing Waterfall tab, and highlight the Server Wait (request → response) row"
                             >
                               <span>Highlight in Timing Waterfall</span>
                               <ArrowRight className="w-3 h-3" />

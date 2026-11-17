@@ -105,6 +105,12 @@ export interface PlaywrightErrorItem {
   occurrenceCount?: number;
   wcagTags?: string[];
   selectors?: string[];
+  affectedNodes?: Array<{
+    selector: string;
+    html?: string;
+    failureSummary?: string;
+    contrast?: { ratio: number; requiredRatio: number; foreground: string; background: string };
+  }>;
   a11yImpact?: string;
   screenshotUrl?: string;
   targetSelector?: string;

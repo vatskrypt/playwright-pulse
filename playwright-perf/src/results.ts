@@ -100,6 +100,16 @@ export interface SlowRequest {
   status: number | null;
 }
 
+export interface ResourceWaterfallEntry {
+  url: string;
+  resourceType: string;
+  status: number | null;
+  startOffsetMs: number;
+  durationMs: number;
+  transferSizeBytes: number | null;
+  renderBlockingCandidate: boolean;
+}
+
 export interface ResourceCategoryFootprint {
   bytes: MetricValue;
   percentage: MetricValue;
@@ -120,6 +130,27 @@ export interface CdpPerformanceMetrics {
   taskDurationMs: MetricValue;
 }
 
+export interface MainThreadDiagnostics {
+  longTaskTotalMs: number;
+  longTaskCount: number;
+  scriptEvaluationMs: number | null;
+  styleLayoutMs: number | null;
+  parseResidualMs: number | null;
+  loafSupported: boolean;
+  loafFrames: Array<{
+    startTime: number;
+    duration: number;
+    blockingDuration: number;
+    scripts: Array<{
+      invoker: string;
+      sourceUrl: string;
+      sourceFunctionName: string;
+      duration: number;
+      forcedStyleAndLayoutDuration: number;
+    }>;
+  }>;
+}
+
 export interface NetworkFootprintMetrics {
   totalRequests: MetricValue;
   totalPageWeightBytes: MetricValue;
@@ -130,8 +161,10 @@ export interface NetworkFootprintMetrics {
   statusDistribution: StatusDistribution;
   redirectCount: MetricValue;
   slowRequests: SlowRequest[];
+  resourceWaterfall?: ResourceWaterfallEntry[];
   slowRequestThresholdMs: number;
   cdpPerformanceMetrics: CdpPerformanceMetrics;
+  mainThreadDiagnostics?: MainThreadDiagnostics;
   runHistory: {
     runNumber: number;
     runCount: number;
@@ -269,6 +302,17 @@ export interface A11yRuleViolation {
   wcagTags: string[];
   tags: string[];
   affectedSelectors: string[];
+  affectedNodes?: Array<{
+    selector: string;
+    html?: string;
+    failureSummary?: string;
+    contrast?: {
+      ratio: number;
+      requiredRatio: number;
+      foreground: string;
+      background: string;
+    };
+  }>;
   nodeCount: number;
 }
 

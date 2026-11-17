@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Play,
@@ -136,7 +137,7 @@ function buildTerminalCommand(
     watchMinutes?: number;
     warmCache: boolean;
     headed: boolean;
-    shell: 'powershell' | 'bash';
+    shell: 'powershell' | 'bash' | 'cmd';
     projectDir?: string;
   }
 ): string {
@@ -148,11 +149,23 @@ function buildTerminalCommand(
   const warm = options.warmCache;
   const headed = options.headed;
   const isPw = options.shell === 'powershell';
-
   const pwExtra: string[] = [];
   if (browser && browser !== 'all') pwExtra.push(`--project=${browser}`);
   if (headed) pwExtra.push('--headed');
   const pwFlags = pwExtra.length > 0 ? ` -- ${pwExtra.join(' ')}` : '';
+
+  if (options.shell === 'cmd') {
+    const cdCmd = `cd /d "${dir}"`;
+    const envs: string[] = [];
+    if (page && page !== 'all') envs.push(`set "PAGE=${page}"`);
+    if (action === 'vitals' || action === 'page') envs.push(`set "RUNS=${runs}"`);
+    if (warm && (action === 'vitals' || action === 'page')) envs.push('set "WARM_CACHE=1"');
+    const prefix = [cdCmd, ...envs].join(' && ');
+    const scripts: Record<TestRunnerActionType, string> = {
+      all: 'npm run all && npm run emit-dashboard', vitals: `npm run test:perf${pwFlags} && npm run emit-dashboard`, accessibility: `npm run test:a11y${pwFlags} && npm run emit-dashboard`, elements: `npm run test:elements${pwFlags} && npm run emit-dashboard`, probe: `npm run probe${pwFlags} && npm run emit-dashboard`, page: `npm run test:elements${pwFlags} && npm run test:perf${pwFlags} && npm run test:a11y${pwFlags} && npm run emit-dashboard`, discover: `npm run discover -- --page ${page === 'all' ? 'vest-call' : page} --allow-prod${headed ? ' --headed' : ''}`, 'discover-fast': `npm run discover -- --page ${page === 'all' ? 'vest-call' : page} --no-monitor --allow-prod${headed ? ' --headed' : ''}`, 'discover-watch': `npm run discover -- --page ${page === 'all' ? 'vest-call' : page} --interactive --watch-mins ${watchMins} --allow-prod --headed`, 'auth-build': 'npm run auth:build', 'auth-save': 'npm run auth:save', 'emit-dashboard': 'npm run emit-dashboard', 'emit-sample': 'npm run emit-dashboard:sample', report: 'npm run report && npm run emit-dashboard', 'clean-results': 'npm run clean:results && npm run emit-dashboard:sample', clean: 'npm run clean'
+    };
+    return `${prefix} && ${scripts[action]}`;
+  }
 
   if (isPw) {
     const cdCmd = `cd "${dir}"`;
@@ -365,38 +378,39 @@ interface RowSecondaryActionsProps {
 }
 
 const RowSecondaryActions: React.FC<RowSecondaryActionsProps> = ({
-  actionLabel,
   tooltipTitle,
   tooltipDescription,
   tooltipPoints,
-  tooltipColor,
-  copied,
-  onCopy,
-}) => (
-  <div
-    className={`flex items-center gap-1 transition-opacity duration-150 ${
-      copied
-        ? 'opacity-100'
-        : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
-    }`}
-  >
-    <HoverHelpTooltip
-      title={tooltipTitle}
-      description={tooltipDescription}
-      points={tooltipPoints}
-      iconColor={tooltipColor}
-    />
-    <button
-      type="button"
-      onClick={onCopy}
-      title="Copy command"
-      aria-label={`Copy command: ${actionLabel}`}
-      className={`p-2 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors ${FOCUS_RING}`}
-    >
-      {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-    </button>
-  </div>
-);
+}) => {
+  const tooltipId = useId();
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const group = anchorRef.current?.parentElement;
+    if (!group) return;
+    const rowButton = group.querySelector('button');
+    rowButton?.setAttribute('aria-describedby', tooltipId);
+    const show = (immediate = false) => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        const rect = group.getBoundingClientRect();
+        const width = 320;
+        const left = Math.min(window.innerWidth - width - 12, rect.right + 16);
+        setPosition({ top: Math.max(12, Math.min(window.innerHeight - 240, rect.top)), left: Math.max(12, left) });
+      }, immediate ? 0 : 300);
+    };
+    const hide = () => { if (timerRef.current) clearTimeout(timerRef.current); setPosition(null); };
+    const hoverIn = () => show(false);
+    const focusIn = () => show(true);
+    group.addEventListener('mouseenter', hoverIn);
+    group.addEventListener('mouseleave', hide);
+    group.addEventListener('focusin', focusIn);
+    group.addEventListener('focusout', hide);
+    return () => { rowButton?.removeAttribute('aria-describedby'); hide(); group.removeEventListener('mouseenter', hoverIn); group.removeEventListener('mouseleave', hide); group.removeEventListener('focusin', focusIn); group.removeEventListener('focusout', hide); };
+  }, [tooltipId]);
+  return <><span ref={anchorRef} className="hidden" />{position && createPortal(<div id={tooltipId} role="tooltip" style={position} className="pointer-events-none fixed z-[100] w-80 rounded-xl border border-slate-700 bg-slate-900 p-4 text-[13px] text-slate-200 shadow-2xl motion-safe:animate-in motion-safe:fade-in"><div className="font-semibold text-white">{tooltipTitle}</div><p className="mt-1 leading-5 text-slate-300">{tooltipDescription}</p>{tooltipPoints?.length ? <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-300">{tooltipPoints.slice(0,3).map(point => <li key={point}>{point}</li>)}</ul> : null}</div>, document.body)}</>;
+};
 
 const LOG_REPORT_PATH_REGEX =
   /((?:[A-Za-z]:\\[^\s"'<>]+?|(?:reports|test-results|results)[\\/][^\s"'<>]+?)\.(?:json|md|html|png))/gi;
@@ -442,7 +456,10 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   const [isAuthGuideOpen, setIsAuthGuideOpen] = useState<boolean>(false);
 
   // Shell dialect for copied commands (default to PowerShell on Windows)
-  const [shellType, setShellType] = useState<'powershell' | 'bash'>('powershell');
+  const [shellType, setShellType] = useState<'powershell' | 'bash' | 'cmd'>('powershell');
+  const [pendingRun, setPendingRun] = useState<{ type: TestRunnerActionType; overridePage?: string; overrideWatchMinutes?: number } | null>(null);
+  const pendingRowRef = useRef<HTMLElement | null>(null);
+  const pendingDialogRef = useRef<HTMLDivElement | null>(null);
   // Tracks previewed action command in the terminal banner
   const [previewAction, setPreviewAction] = useState<TestRunnerActionType>('vitals');
   // Expandable terminal header command bar
@@ -660,7 +677,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     onChangeWarmCache?.(next);
   };
 
-  const triggerAction = (
+  const executeAction = (
     type: TestRunnerActionType,
     overridePage?: string,
     overrideWatchMinutes?: number
@@ -678,6 +695,34 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
       headed: headedMode,
     });
   };
+
+  const triggerAction = (type: TestRunnerActionType, overridePage?: string, overrideWatchMinutes?: number) => {
+    pendingRowRef.current = document.activeElement as HTMLElement;
+    setPreviewAction(type);
+    setPendingRun({ type, overridePage, overrideWatchMinutes });
+  };
+
+  const closePendingRun = () => {
+    setPendingRun(null);
+    requestAnimationFrame(() => pendingRowRef.current?.focus());
+  };
+
+  useEffect(() => {
+    if (!pendingRun) return;
+    const dialog = pendingDialogRef.current;
+    if (!dialog) return;
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    dialog.addEventListener('keydown', handleTab);
+    return () => dialog.removeEventListener('keydown', handleTab);
+  }, [pendingRun]);
 
   const handleStopAndSaveWatch = async () => {
     if (stoppingWatch) return;
@@ -719,6 +764,11 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (pendingRun) {
+          e.preventDefault();
+          closePendingRun();
+          return;
+        }
         if (confirmClearOpen) {
           e.preventDefault();
           setConfirmClearOpen(false);
@@ -735,8 +785,26 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
         return;
       }
 
+      if (!pendingRun && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        const rows = Array.from(document.querySelectorAll<HTMLElement>('.control-center .runner-command-list .group > button:first-child:not([disabled])'));
+        const current = rows.indexOf(document.activeElement as HTMLElement);
+        if (current >= 0) {
+          e.preventDefault();
+          rows[(current + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus();
+          return;
+        }
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
+        if (pendingRun && !isStaticHost) {
+          const run = pendingRun;
+          setPendingRun(null);
+          if (run.type === 'clean-results') setConfirmClearOpen(true);
+          else if (run.type === 'auth-save') setIsAuthGuideOpen(true);
+          else executeAction(run.type, run.overridePage, run.overrideWatchMinutes);
+          return;
+        }
         runPreviewedAction();
       }
     };
@@ -1013,7 +1081,8 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-xs">
-      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="control-center relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="sr-only" aria-live="polite">{isRunning ? `${ACTION_DISPLAY_NAMES[status?.type || previewAction]} running` : status?.finishedAt ? `${ACTION_DISPLAY_NAMES[status.type || previewAction]} finished` : 'Runner ready'}</div>
         {/* ========================================================
             TOP HEADER: Title + Live Run Status + Stop + Close
            ======================================================== */}
@@ -1385,7 +1454,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
             </nav>
 
             {/* Scrollable Command Groups */}
-            <div className="flex-1 overflow-y-auto runner-scrollbar p-4 space-y-4 min-h-0">
+            <div className="runner-command-list flex-1 overflow-y-auto runner-scrollbar p-4 space-y-4 min-h-0">
               {/* GROUP 1: Core Test & Audit Commands */}
               <div
                 ref={group1Ref}
@@ -1442,7 +1511,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       type="button"
                       disabled={isRunning}
                       onClick={() => triggerAction('vitals')}
-                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                      className={neutralRowClass}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Play className="w-3.5 h-3.5 fill-current shrink-0" />
@@ -1479,7 +1548,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       type="button"
                       disabled={isRunning}
                       onClick={() => triggerAction('accessibility')}
-                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                      className={neutralRowClass}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Eye className="w-3.5 h-3.5 shrink-0" />
@@ -1512,7 +1581,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       type="button"
                       disabled={isRunning}
                       onClick={() => triggerAction('elements')}
-                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
+                      className={neutralRowClass}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <CheckSquare className="w-3.5 h-3.5 shrink-0" />
@@ -1820,10 +1889,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                     <button
                       type="button"
                       disabled={isRunning}
-                      onClick={() => {
-                        setPreviewAction('auth-save');
-                        setIsAuthGuideOpen(true);
-                      }}
+                      onClick={() => triggerAction('auth-save', 'all')}
                       className={neutralRowClass}
                     >
                       <span className="flex items-center gap-2 min-w-0">
@@ -1963,10 +2029,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       <button
                         type="button"
                         disabled={isRunning}
-                        onClick={() => {
-                          setPreviewAction('clean-results');
-                          setConfirmClearOpen(true);
-                        }}
+                        onClick={() => triggerAction('clean-results', 'all')}
                         className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-800 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                       >
                         <span className="flex items-center gap-2 min-w-0">
@@ -2051,12 +2114,6 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 <span className="text-xs font-mono font-bold text-slate-100 uppercase tracking-wider">
                   Live Terminal Output
                 </span>
-                {isRunning && (
-                  <span className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-amber-200 bg-amber-950/80 border border-amber-700 px-2 py-0.5 rounded-md">
-                    <RefreshCw className="w-3 h-3 animate-spin text-amber-400" />
-                    <span>Running {elapsedMs !== null ? formatDurationMs(elapsedMs) : ''}</span>
-                  </span>
-                )}
               </div>
 
               {/* Action Controls in Terminal Header */}
@@ -2083,10 +2140,11 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                         ? 'bg-sky-600 text-white font-semibold'
                         : 'text-slate-400 hover:text-slate-200'
                     } ${FOCUS_RING}`}
-                    title="Generate Bash / CMD syntax"
+                    title="Generate Bash syntax"
                   >
-                    Bash / CMD
+                    Bash
                   </button>
+                  <button type="button" onClick={() => setShellType('cmd')} className={`px-2 py-0.5 rounded-md transition-colors ${shellType === 'cmd' ? 'bg-sky-600 text-white font-semibold' : 'text-slate-400 hover:text-slate-200'} ${FOCUS_RING}`} title="Generate Windows Command Prompt syntax">CMD</button>
                 </div>
 
                 {/* Single Primary "Copy Terminal Command" Button */}
@@ -2173,7 +2231,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                   }`}
                 >
                   <span className="text-slate-500 font-semibold select-none">
-                    {shellType === 'powershell' ? 'PS> ' : '$ '}
+                    {shellType === 'powershell' ? 'PS> ' : shellType === 'cmd' ? 'C:\\> ' : '$ '}
                   </span>
                   <span className="text-sky-300 selection:bg-sky-800">
                     {activeTerminalCommand}
@@ -2404,6 +2462,19 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
         {/* ========================================================
             CONFIRM DIALOG: Clear History / Results ("Delete N result files?")
            ======================================================== */}
+        {pendingRun && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" onMouseDown={(event) => event.target === event.currentTarget && closePendingRun()}>
+            <div ref={pendingDialogRef} role="dialog" aria-modal="true" aria-labelledby="confirm-run-title" className="w-full max-w-[560px] rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
+              <div className="flex items-start gap-3"><span className="rounded-lg border border-emerald-800 bg-emerald-950 p-2 text-emerald-300"><Play className="h-5 w-5" /></span><div><h3 id="confirm-run-title" className="text-lg font-bold">Run {ACTION_DISPLAY_NAMES[pendingRun.type]}?</h3><p className="mt-1 text-sm text-slate-300">Review the active configuration and exact terminal command before starting this run.</p></div></div>
+              <div className="mt-4 flex flex-wrap gap-2 text-xs">{[targetPage, targetBrowser, targetMode === 'auth' ? 'Auth' : 'Public', `${runsCount} runs`, warmCache ? 'Warm cache' : 'Cold cache', headedMode ? 'Headed' : 'Headless'].map(value => <span key={value} className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono text-slate-200">{value}</span>)}</div>
+              <div className="mt-4 inline-flex rounded-lg border border-slate-700 bg-slate-950 p-1 text-xs"><button type="button" onClick={() => setShellType('powershell')} className={`rounded px-3 py-1.5 ${shellType === 'powershell' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>PowerShell</button><button type="button" onClick={() => setShellType('bash')} className={`rounded px-3 py-1.5 ${shellType === 'bash' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>Bash</button><button type="button" onClick={() => setShellType('cmd')} className={`rounded px-3 py-1.5 ${shellType === 'cmd' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>CMD</button></div>
+              <div className="relative mt-3 rounded-xl border border-slate-700 bg-slate-950 p-4 pr-20"><code className="block whitespace-pre-wrap break-words font-mono text-xs leading-5 text-emerald-200">{getCmdForAction(pendingRun.type, pendingRun.overridePage)}</code><button type="button" onClick={() => copyTextToClipboard(getCmdForAction(pendingRun.type, pendingRun.overridePage), `confirm-${pendingRun.type}`)} className="absolute right-2 top-2 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs hover:bg-slate-700">{copiedActionKey === `confirm-${pendingRun.type}` ? 'Copied' : 'Copy'}</button></div>
+              {isStaticHost && <p className="mt-3 text-xs text-amber-200">Remote execution is handled by GitHub Actions. Copy and run locally.</p>}
+              <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={closePendingRun} className="h-10 rounded-lg px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancel</button><button type="button" onClick={() => copyTextToClipboard(getCmdForAction(pendingRun.type, pendingRun.overridePage), `confirm-${pendingRun.type}`)} className="h-10 rounded-lg border border-slate-600 bg-slate-800 px-4 text-sm font-semibold hover:bg-slate-700">Copy command</button>{!isStaticHost && <button autoFocus type="button" onClick={() => { const run = pendingRun; setPendingRun(null); if (run.type === 'clean-results') setConfirmClearOpen(true); else if (run.type === 'auth-save') setIsAuthGuideOpen(true); else executeAction(run.type, run.overridePage, run.overrideWatchMinutes); }} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400"><Play className="h-4 w-4 fill-current" />Run <kbd className="rounded border border-emerald-800/40 bg-emerald-700/20 px-1.5 py-0.5 font-mono text-[11px]">Ctrl+Enter</kbd></button>}</div>
+            </div>
+          </div>
+        )}
+
         {confirmClearOpen && (
           <div
             role="dialog"
@@ -2444,7 +2515,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                   type="button"
                   onClick={() => {
                     setConfirmClearOpen(false);
-                    triggerAction('clean-results', 'all');
+                    executeAction('clean-results', 'all');
                   }}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors ${FOCUS_RING}`}
                 >

@@ -211,6 +211,7 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
       >
         {/* Header */}
@@ -237,8 +238,8 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
                   {product.mode === 'auth' ? 'Auth Variant' : 'Public Variant'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-mono mt-0.5">
-                {elements.length} actively monitored elements asserted in baseline element checks
+              <p className="text-xs text-slate-300 font-mono mt-0.5">
+                {elements.length} monitored · {elements.filter((e) => !e.optional).length} required · {elements.filter((e) => e.optional).length} optional · {elements.filter((e) => missingSet.has(e.name)).length} missing
               </p>
             </div>
           </div>
@@ -297,7 +298,7 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-mono text-slate-400 uppercase mr-1">Filter:</span>
+            <span className="text-xs font-mono text-slate-200 uppercase mr-1">Type:</span>
             {(['all', 'required', 'optional', 'missing'] as const).map((opt) => (
               <button
                 key={opt}
@@ -395,13 +396,13 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
         </div>
 
         {/* Elements Table */}
-        <div className="overflow-y-auto flex-1 p-4">
+        <div className="overflow-y-auto flex-1 px-4 py-2 runner-scrollbar">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-500 font-mono">
               No baseline elements match your search filter.
             </div>
           ) : (
-            <div className="space-y-2 font-mono">
+            <div className="space-y-0 font-mono divide-y divide-slate-800">
               {filtered.map((el, idx) => {
                 const isMissing = missingSet.has(el.name);
                 const outcome = elementsReport?.interactionResults?.find(result => result.name === el.name && result.selector === el.selector);
@@ -410,16 +411,16 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`p-3.5 rounded-xl border transition-colors ${
+                    className={`min-h-[56px] px-2 py-2 border-l-2 transition-colors ${
                       isSelected
-                        ? 'bg-rose-50/40 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800'
+                        ? 'bg-rose-50/40 dark:bg-rose-950/30 border-rose-400 dark:border-teal-500'
                         : isMissing
                         ? 'bg-rose-50/20 dark:bg-rose-950/10 border-rose-200/60 dark:border-rose-900/40'
-                        : 'bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                        : 'bg-white dark:bg-slate-900/80 border-transparent hover:bg-slate-800/70 hover:border-slate-600'
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2 flex-wrap">
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -427,9 +428,7 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
                           className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 mr-1"
                         />
                         <span className="text-[11px] text-slate-400 tabular-nums">#{idx + 1}</span>
-                        <span className="font-sans font-bold text-xs text-slate-900 dark:text-slate-100">
-                          {el.name}
-                        </span>
+                        <div className="min-w-0"><span className="font-sans font-bold text-xs text-slate-900 dark:text-slate-100">{el.name}</span><div title={el.selector} className="max-w-[360px] truncate text-[11px] text-slate-400">{el.selector}</div></div>
 
                         {isMissing ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.2 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
@@ -481,7 +480,7 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopy(el.selector)}
-                          className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                          aria-label="Copy selector" title="Copy selector" className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors"
                         >
                           {copiedSelector === el.selector ? (
                             <>
@@ -501,7 +500,7 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
                           disabled={isMutating}
                           onClick={() => executeDelete([el.selector])}
                           title="Remove this element from baseline in config/pages.json"
-                          className="inline-flex items-center gap-1 text-[11px] text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 transition-colors p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                          aria-label="Remove element" className="inline-flex h-8 w-8 items-center justify-center text-rose-400 hover:text-rose-200 transition-colors p-1 rounded hover:bg-rose-950 dark:hover:bg-rose-950/50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Remove</span>
@@ -509,10 +508,8 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="p-2 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200/80 dark:border-slate-800/80 text-xs font-mono text-slate-800 dark:text-slate-200 break-all select-all">
-                      <code>{el.selector}</code>
-                    </div>
-                    <InteractionDetails metadata={el.interaction} result={outcome} status={status} />
+                    <div title={el.selector} className="truncate text-[11px] text-slate-400">{el.selector}</div>
+                    {(el.interaction || outcome) && <InteractionDetails metadata={el.interaction} result={outcome} status={status} />}
                   </div>
                 );
               })}

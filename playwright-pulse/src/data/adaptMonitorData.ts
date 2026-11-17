@@ -443,6 +443,7 @@ function adaptErrors(
       category: 'accessibility',
       wcagTags: violation.wcagTags,
       selectors: violation.selectors,
+      affectedNodes: violation.affectedNodes,
       a11yImpact: violation.impact,
     });
   });
@@ -638,11 +639,18 @@ export function adaptMonitorData(
       legacyMode
     );
 
+    const hasCriticalHealthFinding = errors.some(
+      (error) =>
+        error.severity === 'critical' ||
+        (error.errorType === 'AccessibilityViolation' &&
+          (error.a11yImpact === 'serious' || error.a11yImpact === 'critical'))
+    );
+
     let status: 'healthy' | 'degraded' | 'critical' = 'degraded';
-    if (browserReport.elements.status === 'passed' && errors.length === 0) {
-      status = 'healthy';
-    } else if (browserReport.elements.status === 'failed') {
+    if (hasCriticalHealthFinding || browserReport.elements.status === 'failed') {
       status = 'critical';
+    } else if (browserReport.elements.status === 'passed' && errors.length === 0) {
+      status = 'healthy';
     } else {
       status = 'degraded';
     }

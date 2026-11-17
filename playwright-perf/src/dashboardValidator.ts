@@ -80,6 +80,35 @@ export interface DashboardFootprint {
     url: string;
     ms: number;
   }[];
+  resourceWaterfall?: {
+    url: string;
+    resourceType: string;
+    status: number | null;
+    startOffsetMs: number;
+    durationMs: number;
+    transferSizeBytes: number | null;
+    renderBlockingCandidate: boolean;
+  }[];
+  mainThreadDiagnostics?: {
+    longTaskTotalMs: number;
+    longTaskCount: number;
+    scriptEvaluationMs: number | null;
+    styleLayoutMs: number | null;
+    parseResidualMs: number | null;
+    loafSupported: boolean;
+    loafFrames: Array<{
+      startTime: number;
+      duration: number;
+      blockingDuration: number;
+      scripts: Array<{
+        invoker: string;
+        sourceUrl: string;
+        sourceFunctionName: string;
+        duration: number;
+        forcedStyleAndLayoutDuration: number;
+      }>;
+    }>;
+  };
 }
 
 export interface RuntimeErrorAggregate {
@@ -149,6 +178,12 @@ export interface DashboardAccessibility {
     description: string;
     wcagTags: string[];
     selectors: string[];
+    affectedNodes?: Array<{
+      selector: string;
+      html?: string;
+      failureSummary?: string;
+      contrast?: { ratio: number; requiredRatio: number; foreground: string; background: string };
+    }>;
   }[];
 }
 

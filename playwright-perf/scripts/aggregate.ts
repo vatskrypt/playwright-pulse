@@ -46,6 +46,7 @@ import {
   type AccessibilityMetrics,
   type ElementCheckRunResult,
   type A11yImpact,
+  type NetworkFootprintMetrics,
 } from '../src/results.ts';
 import type { CapabilitiesReport } from '../src/capabilities.ts';
 
@@ -189,6 +190,16 @@ export interface BrowserPageAggregation {
     count: number;
     urls: { url: string; maxDurationMs: number; resourceType: string }[];
   };
+  resourceWaterfall: Array<{
+    url: string;
+    resourceType: string;
+    status: number | null;
+    startOffsetMs: number;
+    durationMs: number;
+    transferSizeBytes: number | null;
+    renderBlockingCandidate: boolean;
+  }>;
+  mainThreadDiagnostics?: NonNullable<NetworkFootprintMetrics['mainThreadDiagnostics']>;
 }
 
 // ============================================================================
@@ -1087,6 +1098,11 @@ function aggregateBrowserRuns(
         resourceType: info.resourceType,
       })),
     },
+    resourceWaterfall: (latestRun.metrics.networkFootprint?.resourceWaterfall || []).map((resource) => ({
+      ...resource,
+      url: redactUrl(resource.url),
+    })),
+    mainThreadDiagnostics: latestRun.metrics.networkFootprint?.mainThreadDiagnostics,
   };
 }
 
@@ -1593,6 +1609,10 @@ function buildVariantDashboardBrowsers(
               ms: sr.maxDurationMs,
             }))
           : [],
+        resourceWaterfall: bAgg?.resourceWaterfall || [],
+        ...(bAgg?.mainThreadDiagnostics
+          ? { mainThreadDiagnostics: bAgg.mainThreadDiagnostics }
+          : {}),
       };
 
       // 4. Runtime
@@ -1645,6 +1665,7 @@ function buildVariantDashboardBrowsers(
           description: redactText(v.description),
           wcagTags: v.wcagTags || [],
           selectors: v.affectedSelectors || [],
+          affectedNodes: v.affectedNodes || [],
         }));
 
         accessibility = {

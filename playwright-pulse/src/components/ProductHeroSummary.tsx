@@ -476,6 +476,7 @@ export const ProductHeroSummary: React.FC<ProductHeroSummaryProps> = ({
               >
                 <Play className="w-3 h-3 fill-current" />
                 <span>{isTestRunning ? 'Running Tests…' : 'Run Page Tests'}</span>
+                {!isTestRunning && <kbd className="rounded border border-white/40 px-1 font-mono text-[9px]">R</kbd>}
               </button>
             )}
             <button

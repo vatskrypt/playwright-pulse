@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { ProductTabs } from './components/ProductTabs';
-import { ProductHeroSummary } from './components/ProductHeroSummary';
+import { ProductHeroSummaryV2 as ProductHeroSummary } from './components/ProductHeroSummaryV2';
 import { PerformanceMetricsCard } from './components/PerformanceMetricsCard';
 import { PerformanceWaterfall } from './components/PerformanceWaterfall';
 import { ErrorsList } from './components/ErrorsList';
@@ -19,6 +19,8 @@ import { PlaywrightScriptModal } from './components/PlaywrightScriptModal';
 import { LiveTestRunnerModal } from './components/LiveTestRunnerModal';
 import { ExportModal } from './components/ExportModal';
 import { DiscoveryViewer } from './components/DiscoveryViewer';
+import { CommandPalette, PaletteCommand } from './components/CommandPalette';
+import { ShortcutsCheatSheet } from './components/ShortcutsCheatSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { INITIAL_PRODUCTS } from './data/mockProductsData';
 import {
@@ -77,31 +79,35 @@ export default function App() {
   }, []);
 
   const [dataset, setDataset] = useState<MonitorDataset | null>(null);
-  const [selectedBrowser, setSelectedBrowser] =
-    useState<MonitorBrowser>('chromium');
-  const [activeMode, setActiveMode] = useState<'public' | 'auth'>(() => {
-    if (typeof window !== 'undefined') {
-      const urlParam = new URLSearchParams(window.location.search).get('mode');
-      if (urlParam === 'public' || urlParam === 'auth') return urlParam;
-      const stored = localStorage.getItem('pulse_active_mode');
-      if (stored === 'public' || stored === 'auth') return stored;
-    }
-    return 'public';
+  type GlobalBrowser = MonitorBrowser | 'all';
+  const [selection, setSelection] = useState<{
+    page: string;
+    browser: GlobalBrowser;
+    auth: 'public' | 'auth';
+  }>(() => {
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const browserParam = params?.get('browser');
+    const authParam = params?.get('auth') || params?.get('mode');
+    return {
+      page: params?.get('page') || (demoMode ? INITIAL_PRODUCTS[0].id : 'vest-call'),
+      browser: browserParam === 'all' || browserParam === 'chromium' || browserParam === 'chromium-unthrottled' || browserParam === 'firefox' || browserParam === 'webkit' ? browserParam : 'chromium',
+      auth: authParam === 'auth' ? 'auth' : 'public',
+    };
   });
+  const selectedBrowser = selection.browser;
+  const activeMode = selection.auth;
+  const selectedProductId = selection.page;
+  const setSelectedBrowser = useCallback<React.Dispatch<React.SetStateAction<GlobalBrowser>>>((value) => {
+    setSelection((current) => ({ ...current, browser: typeof value === 'function' ? value(current.browser) : value }));
+  }, []);
+  const setSelectedProductId = useCallback<React.Dispatch<React.SetStateAction<string>>>((value) => {
+    setSelection((current) => ({ ...current, page: typeof value === 'function' ? value(current.page) : value }));
+  }, []);
 
   const handleToggleActiveMode = useCallback((newMode: 'public' | 'auth') => {
-    setActiveMode(newMode);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('pulse_active_mode', newMode);
-      const url = new URL(window.location.href);
-      url.searchParams.set('mode', newMode);
-      window.history.replaceState({}, '', url.toString());
-    }
+    setSelection((current) => ({ ...current, auth: newMode }));
   }, []);
   const [demoProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
-  const [selectedProductId, setSelectedProductId] = useState<string>(
-    demoMode ? INITIAL_PRODUCTS[0].id : 'vest-call'
-  );
   const [activeView, setActiveView] = useState<
     'dashboard' | 'comparison' | 'discovery'
   >('dashboard');
@@ -157,6 +163,7 @@ export default function App() {
       }
       if (
         loaded.index.browsers.length > 0 &&
+        selectedBrowser !== 'all' &&
         !loaded.index.browsers.includes(selectedBrowser)
       ) {
         setSelectedBrowser(loaded.index.browsers[0]);
@@ -169,6 +176,17 @@ export default function App() {
       setIsLoading(false);
     }
   }, [demoMode, selectedBrowser, isAuthenticated]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('pulse_active_mode', activeMode);
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', selectedProductId);
+    url.searchParams.set('browser', selectedBrowser);
+    url.searchParams.set('auth', activeMode);
+    url.searchParams.delete('mode');
+    window.history.replaceState({}, '', url.toString());
+  }, [selectedProductId, selectedBrowser, activeMode]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -230,6 +248,8 @@ export default function App() {
   const [isTestRunnerOpen, setIsTestRunnerOpen] = useState(false);
   const [isSpecsModalOpen, setIsSpecsModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
   // Waterfall deep-link highlight (e.g. TTFB Server Wait shortcut)
   const waterfallSectionRef = useRef<HTMLDivElement | null>(null);
@@ -255,7 +275,17 @@ export default function App() {
     if (!dataset) {
       return [];
     }
-    return adaptMonitorData(dataset, selectedBrowser, activeMode);
+    const diagnosticBrowser: MonitorBrowser = selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
+    const baseProducts = adaptMonitorData(dataset, diagnosticBrowser, activeMode);
+    if (selectedBrowser !== 'all') return baseProducts;
+    const errorsByPage = new Map<string, PlaywrightErrorItem[]>();
+    for (const browser of dataset.index.browsers) {
+      for (const product of adaptMonitorData(dataset, browser, activeMode)) {
+        const existing = errorsByPage.get(product.id) || [];
+        errorsByPage.set(product.id, [...existing, ...product.errors]);
+      }
+    }
+    return baseProducts.map((product) => ({ ...product, errors: errorsByPage.get(product.id) || [] }));
   }, [demoMode, demoProducts, dataset, selectedBrowser, activeMode]);
 
   // Auto-fallback: on Dashboard/Comparison, if current page is not available in activeMode, pick the first one that is
@@ -355,6 +385,65 @@ export default function App() {
     return products.map((p) => ({ id: p.id, name: p.name }));
   }, [dataset, products]);
 
+  const globalBrowserOptions = useMemo<Array<GlobalBrowser>>(
+    () => ['all', ...(dataset?.index.browsers?.length ? dataset.index.browsers : ['chromium', 'chromium-unthrottled', 'firefox', 'webkit'] as MonitorBrowser[])],
+    [dataset]
+  );
+  const diagnosticBrowser: MonitorBrowser = selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
+  const isAnotherModalOpen = Boolean(inspectTraceError || isTestRunnerOpen || isSpecsModalOpen || isExportModalOpen || isShortcutsOpen);
+
+  const paletteCommands = useMemo<PaletteCommand[]>(() => [
+    ...availablePageOptions.map((page, index) => ({ id: `page-${page.id}`, label: page.name, group: 'Pages' as const, hint: index < 6 ? String(index + 1) : undefined, keywords: page.id, run: () => setSelectedProductId(page.id) })),
+    ...globalBrowserOptions.map((browser) => ({ id: `browser-${browser}`, label: browser === 'all' ? 'All browsers' : browser, group: 'Browsers' as const, hint: 'B', run: () => setSelectedBrowser(browser) })),
+    { id: 'run-page', label: 'Run Page Tests', group: 'Actions' as const, hint: 'R', run: () => handleTriggerAction('page') },
+    { id: 'run-performance', label: 'Run Performance Benchmark', group: 'Actions' as const, run: () => handleTriggerAction('vitals') },
+    { id: 'run-a11y', label: 'Run A11y Audit', group: 'Actions' as const, run: () => handleTriggerAction('accessibility') },
+    { id: 'run-elements', label: 'Run Element Check', group: 'Actions' as const, run: () => handleTriggerAction('elements') },
+    { id: 'run-all', label: 'Run All', group: 'Actions' as const, hint: 'Shift R', run: () => handleTriggerAction('all') },
+    { id: 'toggle-auth', label: 'Toggle Public / Authenticated', group: 'Actions' as const, hint: 'A', run: () => handleToggleActiveMode(activeMode === 'public' ? 'auth' : 'public') },
+    { id: 'view-monitors', label: 'Monitors', group: 'Views' as const, run: () => setActiveView('dashboard') },
+    { id: 'view-overview', label: 'Overview', group: 'Views' as const, run: () => setActiveView('comparison') },
+    { id: 'view-discovery', label: 'DOM Discovery', group: 'Views' as const, run: () => setActiveView('discovery') },
+    { id: 'view-specs', label: 'Specs', group: 'Views' as const, run: () => setIsSpecsModalOpen(true) },
+  ], [availablePageOptions, globalBrowserOptions, activeMode, setSelectedProductId, setSelectedBrowser, handleToggleActiveMode]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isAuthenticated) return;
+      const target = event.target as HTMLElement | null;
+      const isTyping = target?.matches('input, textarea, select, [contenteditable="true"]');
+      const hasOpenModal = Boolean(document.querySelector('[aria-modal="true"]'));
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        if (!isAnotherModalOpen && !hasOpenModal) { event.preventDefault(); setIsCommandPaletteOpen(true); }
+        return;
+      }
+      if (isCommandPaletteOpen || isAnotherModalOpen || hasOpenModal || isTyping || event.metaKey || event.ctrlKey || event.altKey) return;
+      const key = event.key;
+      if (/^[1-6]$/.test(key)) {
+        const page = availablePageOptions[Number(key) - 1];
+        if (page) { event.preventDefault(); setSelectedProductId(page.id); }
+      } else if (key === '[' || key === ']') {
+        event.preventDefault();
+        const index = Math.max(0, availablePageOptions.findIndex((page) => page.id === selectedProductId));
+        const delta = key === ']' ? 1 : -1;
+        const next = availablePageOptions[(index + delta + availablePageOptions.length) % availablePageOptions.length];
+        if (next) setSelectedProductId(next.id);
+      } else if (key.toLowerCase() === 'b') {
+        event.preventDefault();
+        const index = globalBrowserOptions.indexOf(selectedBrowser);
+        setSelectedBrowser(globalBrowserOptions[(index + 1) % globalBrowserOptions.length]);
+      } else if (key.toLowerCase() === 'a') {
+        event.preventDefault(); handleToggleActiveMode(activeMode === 'public' ? 'auth' : 'public');
+      } else if (key.toLowerCase() === 'r') {
+        event.preventDefault(); handleTriggerAction(event.shiftKey ? 'all' : 'page');
+      } else if (key === '?') {
+        event.preventDefault(); setIsShortcutsOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeMode, availablePageOptions, globalBrowserOptions, selectedBrowser, selectedProductId, isAnotherModalOpen, isCommandPaletteOpen, isAuthenticated, handleToggleActiveMode, setSelectedBrowser, setSelectedProductId]);
+
   if (authChecking) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-6">
@@ -401,6 +490,7 @@ export default function App() {
         }
         onOpenSpecsModal={() => setIsSpecsModalOpen(true)}
         onOpenExportModal={() => setIsExportModalOpen(true)}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         activeView={activeView}
         setActiveView={setActiveView}
         isDemo={demoMode}
@@ -572,7 +662,7 @@ export default function App() {
               selectedProductId={currentProduct.id}
               onSelectProduct={(id) => setSelectedProductId(id)}
               activeMode={activeMode}
-              availableBrowsers={dataset?.index.browsers}
+              availableBrowsers={globalBrowserOptions}
               selectedBrowser={selectedBrowser}
               onSelectBrowser={(browser) => setSelectedBrowser(browser)}
             />
@@ -588,8 +678,7 @@ export default function App() {
                   onOpenRunnerForProduct={() => setIsTestRunnerOpen(true)}
                   onOpenSpecsModal={() => setIsSpecsModalOpen(true)}
                   availableBrowsers={dataset?.index.browsers}
-                  selectedBrowser={selectedBrowser}
-                  onSelectBrowser={(browser) => setSelectedBrowser(browser)}
+                  selectedBrowser={diagnosticBrowser}
                   onRunPageTests={() => handleTriggerAction('page')}
                   onRunElements={() => handleTriggerAction('elements')}
                   onDiscoverDom={() => handleTriggerAction('discover')}
@@ -603,10 +692,11 @@ export default function App() {
                 {/* Core Web Vitals & Real-Time Performance Section */}
                 <PerformanceMetricsCard
                   performance={currentProduct.performance}
-                  browserName={selectedBrowser}
+                  browserName={diagnosticBrowser}
                   pageId={currentProduct.id}
                   pageName={currentProduct.name}
                   pageUrl={currentProduct.url}
+                  historicalRuns={currentProduct.historicalRuns}
                   runsCount={runsCount}
                   onChangeRunsCount={setRunsCount}
                   warmCache={warmCache}
@@ -626,7 +716,7 @@ export default function App() {
                     historicalRuns={currentProduct.historicalRuns}
                     pageReport={currentProduct.monitorReport}
                     historyReport={currentProduct.monitorHistory}
-                    browserName={selectedBrowser}
+                    browserName={diagnosticBrowser}
                     highlightSegment={highlightWaterfallSegment}
                   />
                 </div>
@@ -641,6 +731,8 @@ export default function App() {
                   onRunElements={() => handleTriggerAction('elements')}
                   onAbortTest={handleAbortTest}
                   isTestRunning={Boolean(runnerStatus?.isRunning)}
+                  globalBrowser={selectedBrowser}
+                  onSelectBrowser={setSelectedBrowser}
                 />
               </>
             ) : activeView === 'comparison' ? (
@@ -648,6 +740,8 @@ export default function App() {
               <EcosystemComparison
                 products={products}
                 allPageReports={dataset?.pages}
+                selectedBrowser={selectedBrowser}
+                onSelectBrowser={setSelectedBrowser}
                 onSelectProduct={(id) => {
                   setSelectedProductId(id);
                   setActiveView('dashboard');
@@ -747,6 +841,16 @@ export default function App() {
         onChangeWarmCache={setWarmCache}
         onChangeHeaded={handleToggleHeaded}
         isStaticHost={isStaticHost}
+      />
+
+      <CommandPalette
+        open={isCommandPaletteOpen}
+        commands={paletteCommands}
+        onClose={() => setIsCommandPaletteOpen(false)}
+      />
+      <ShortcutsCheatSheet
+        open={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
 
       {/* Footer */}

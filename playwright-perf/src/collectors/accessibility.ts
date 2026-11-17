@@ -80,6 +80,7 @@ export async function collectAccessibility(
   for (const v of axeResults.violations) {
     const impact = normalizeImpact(v.impact);
     const affectedSelectors: string[] = [];
+    const affectedNodes: NonNullable<A11yRuleViolation['affectedNodes']> = [];
 
     for (const node of v.nodes || []) {
       if (Array.isArray(node.target)) {
@@ -88,6 +89,29 @@ export async function collectAccessibility(
           .join(' ');
         if (selectorStr) {
           affectedSelectors.push(selectorStr);
+          const checks = [...((node as any).any || []), ...((node as any).all || []), ...((node as any).none || [])];
+          const contrastData = checks.map((check: any) => check?.data).find((data: any) =>
+            data && typeof data.contrastRatio === 'number' && data.fgColor && data.bgColor
+          );
+          const requiredRaw = contrastData?.expectedContrastRatio;
+          const requiredRatio = typeof requiredRaw === 'number'
+            ? requiredRaw
+            : Number.parseFloat(String(requiredRaw || '').replace(':1', ''));
+          affectedNodes.push({
+            selector: selectorStr,
+            ...((node as any).html ? { html: (node as any).html } : {}),
+            ...((node as any).failureSummary ? { failureSummary: (node as any).failureSummary } : {}),
+            ...(contrastData && Number.isFinite(requiredRatio)
+              ? {
+                  contrast: {
+                    ratio: Number(contrastData.contrastRatio),
+                    requiredRatio,
+                    foreground: String(contrastData.fgColor),
+                    background: String(contrastData.bgColor),
+                  },
+                }
+              : {}),
+          });
         }
       }
     }
@@ -103,6 +127,7 @@ export async function collectAccessibility(
       wcagTags: extractWcagTags(v.tags || []),
       tags: v.tags || [],
       affectedSelectors,
+      affectedNodes,
       nodeCount: affectedSelectors.length,
     };
 

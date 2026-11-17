@@ -48,6 +48,7 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
   const pageReport = propPageReport || performance.monitorReport;
   const nav = pageReport?.navigation;
   const footprint = pageReport?.footprint;
+  const isThrottledProfile = pageReport?.throttling.applied === true;
 
   const getNavMetric = (key: string, ...aliases: string[]): MonitorMetric | undefined => {
     if (!nav) return undefined;
@@ -146,7 +147,7 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
     },
     {
       key: 'serverWait',
-      name: 'Server Wait (TTFB)',
+      name: 'Server Wait (request → response)',
       ms:
         getNavMetric('serverWait', 'nav.segment.serverWait')?.status ===
         'measured'
@@ -159,7 +160,7 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
             null
           : null,
       color: 'bg-teal-500',
-      description: 'responseStart - requestStart',
+      description: 'responseStart - requestStart · TTFB Vital includes DNS+TCP+TLS',
     },
     {
       key: 'contentDownload',
@@ -285,6 +286,25 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
   const status4xx = footprint?.statusDistribution?.['4xx'] ?? null;
   const status5xx = footprint?.statusDistribution?.['5xx'] ?? null;
   const slowRequests = footprint?.slowRequests || [];
+  const resourceWaterfall = (footprint?.resourceWaterfall || []).filter(
+    (resource) => resource.durationMs >= 0 && resource.startOffsetMs >= 0
+  );
+  const mainThread = footprint?.mainThreadDiagnostics;
+  const resourceTimelineEnd = Math.max(
+    1,
+    ...resourceWaterfall.map((resource) => resource.startOffsetMs + resource.durationMs)
+  );
+  const resourceColor = (type: string) => {
+    switch (type.toLowerCase()) {
+      case 'script': return 'bg-amber-500';
+      case 'stylesheet': return 'bg-sky-500';
+      case 'font': return 'bg-purple-500';
+      case 'image': return 'bg-emerald-500';
+      case 'media': return 'bg-teal-500';
+      case 'document': return 'bg-indigo-500';
+      default: return 'bg-slate-400';
+    }
+  };
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">
@@ -340,6 +360,114 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
       {/* Tab 1: Timing Waterfall */}
       {activeTab === 'waterfall' && (
         <div className="pt-4 space-y-4">
+          {isThrottledProfile && (
+            <div
+              role="note"
+              className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                <strong>Throttled profile — network phases are synthetic.</strong>{' '}
+                RTT-bound TCP, TLS, server wait, and download timings should not be read as real network behavior. Use the chromium-unthrottled run for diagnosis.
+              </span>
+            </div>
+          )}
+          {resourceWaterfall.length > 0 && (
+            <section className="space-y-2" aria-label="Per-resource request waterfall">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">Per-resource request timeline</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Latest run · bars use measured request start offsets and durations</p>
+                </div>
+                <div className="flex flex-wrap gap-2 text-[10px] font-mono text-slate-500">
+                  {['script', 'stylesheet', 'font', 'image'].map((type) => (
+                    <span key={type} className="flex items-center gap-1"><span className={`h-2 w-2 rounded-sm ${resourceColor(type)}`} />{type}</span>
+                  ))}
+                  <span className="flex items-center gap-1"><AlertCircle className="h-3 w-3 text-rose-500" />blocking candidate</span>
+                </div>
+              </div>
+              <div className="max-h-80 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-800">
+                {resourceWaterfall.slice(0, 75).map((resource, index) => {
+                  const left = (resource.startOffsetMs / resourceTimelineEnd) * 100;
+                  const width = Math.max(0.7, (resource.durationMs / resourceTimelineEnd) * 100);
+                  const name = resource.url.split('/').pop()?.split('?')[0] || resource.url;
+                  return (
+                    <div key={`${resource.url}-${index}`} className="grid grid-cols-[minmax(90px,30%)_1fr_58px] items-center gap-2 text-[10px] font-mono">
+                      <div className="flex min-w-0 items-center gap-1" title={resource.url}>
+                        {resource.renderBlockingCandidate && <AlertCircle className="h-3 w-3 shrink-0 text-rose-500" aria-label="Render-blocking candidate" />}
+                        <span className="truncate text-slate-600 dark:text-slate-300">{name}</span>
+                      </div>
+                      <div className="relative h-3 rounded-sm bg-slate-100 dark:bg-slate-800" title={`${resource.resourceType}: starts ${resource.startOffsetMs}ms, lasts ${resource.durationMs}ms`}>
+                        <div
+                          className={`absolute top-0 h-3 rounded-sm ${resourceColor(resource.resourceType)}`}
+                          style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%` }}
+                        />
+                      </div>
+                      <span className="text-right tabular-nums text-slate-500">{Math.round(resource.durationMs)}ms</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex justify-between text-[10px] font-mono text-slate-400"><span>0ms</span><span>{Math.round(resourceTimelineEnd)}ms</span></div>
+            </section>
+          )}
+          {mainThread && (
+            <section className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+              <div>
+                <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">DOM processing and main-thread activity</h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Measured browser activity during the latest run. Long tasks overlap script/layout totals and are shown as responsiveness pressure, not an additive slice.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ['Long tasks', `${Math.round(mainThread.longTaskTotalMs)}ms · ${mainThread.longTaskCount}`],
+                  ['Script evaluation', mainThread.scriptEvaluationMs === null ? 'Unavailable' : `${Math.round(mainThread.scriptEvaluationMs)}ms`],
+                  ['Style / layout', mainThread.styleLayoutMs === null ? 'Unavailable' : `${Math.round(mainThread.styleLayoutMs)}ms`],
+                  ['Parse / other residual', mainThread.parseResidualMs === null ? 'Unavailable' : `${Math.round(mainThread.parseResidualMs)}ms`],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
+                    <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
+                    <div className="mt-0.5 font-mono text-sm font-bold text-slate-800 dark:text-slate-200">{value}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    LoAF attribution candidates for {Number.isFinite(performance.inp.value) ? `${Math.round(performance.inp.value)}ms INP` : 'INP'}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">Long Animation Frames</span>
+                </div>
+                {!mainThread.loafSupported ? (
+                  <div className="rounded-md border border-dashed border-slate-200 p-2 text-[11px] text-slate-500 dark:border-slate-700">
+                    Long Animation Frames are not supported by this browser. Script/handler attribution is unavailable.
+                  </div>
+                ) : mainThread.loafFrames.length === 0 ? (
+                  <div className="rounded-md border border-dashed border-slate-200 p-2 text-[11px] text-slate-500 dark:border-slate-700">
+                    No long animation frame was observed during the scripted interactions.
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {mainThread.loafFrames.slice(0, 5).map((frame, frameIndex) => {
+                      const topScript = [...frame.scripts].sort((a, b) => b.duration - a.duration)[0];
+                      const scriptName = topScript?.sourceFunctionName || topScript?.invoker || 'anonymous handler';
+                      const sourceName = topScript?.sourceUrl.split('/').pop()?.split('?')[0] || topScript?.sourceUrl || 'inline script';
+                      return (
+                        <div key={`${frame.startTime}-${frameIndex}`} className="grid grid-cols-[74px_1fr_auto] items-center gap-2 rounded-md bg-slate-50 px-2 py-1.5 text-[11px] dark:bg-slate-800/50">
+                          <span className="font-mono font-bold text-rose-600 dark:text-rose-400">{Math.round(frame.duration)}ms frame</span>
+                          <span className="min-w-0 truncate text-slate-600 dark:text-slate-300" title={topScript?.sourceUrl || scriptName}>
+                            {scriptName} · {sourceName}
+                          </span>
+                          <span className="font-mono text-slate-400">{Math.round(frame.blockingDuration)}ms blocking{topScript?.forcedStyleAndLayoutDuration ? ` · ${Math.round(topScript.forcedStyleAndLayoutDuration)}ms layout` : ''}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2">
             <span>
               Navigation Chain Total (loadEventEnd):{' '}
@@ -369,6 +497,9 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
           ) : (
             <>
               {/* Stacked Progress Bar */}
+              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Navigation phase share (proportions, separate from the request waterfall above)
+              </div>
               <div className="h-4 w-full bg-slate-100 dark:bg-slate-800 rounded-md overflow-hidden flex">
                 {segments.map((phase) => {
                   if (phase.ms === null || phase.ms <= 0) return null;
