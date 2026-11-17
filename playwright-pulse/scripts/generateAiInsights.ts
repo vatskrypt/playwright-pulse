@@ -63,6 +63,10 @@ async function main() {
         const result = await explainPage(payload);
         if (result.ok) {
           out[`${page.id}:${mode}:${browser}`] = result;
+        } else {
+          console.warn(
+            `[generate-ai-insights] Skipped ${page.id}:${mode}:${browser}: ${result.reason} (${result.message ?? ''})`
+          );
         }
       }
     }
