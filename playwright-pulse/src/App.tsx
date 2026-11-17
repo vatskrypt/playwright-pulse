@@ -22,6 +22,10 @@ import { DiscoveryViewer } from './components/DiscoveryViewer';
 import { CommandPalette, PaletteCommand } from './components/CommandPalette';
 import { ShortcutsCheatSheet } from './components/ShortcutsCheatSheet';
 import { LoginScreen } from './components/LoginScreen';
+import { TopBottlenecksCard, SectionInsightsStrip } from './components/InsightsPanel';
+import type { ExplainResult } from './ai/types';
+import { getInsightsForPage } from './insights';
+import { formatAllPagesInsightsMarkdown, formatPageInsightsMarkdown } from './insights/exportMarkdown';
 import { INITIAL_PRODUCTS } from './data/mockProductsData';
 import {
   fetchAuthStatus,
@@ -390,6 +394,95 @@ export default function App() {
     [dataset]
   );
   const diagnosticBrowser: MonitorBrowser = selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
+
+  const currentPageInsights = useMemo(() => {
+    const pageReport = dataset?.pages?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorReport;
+    const historyReport = dataset?.history?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorHistory;
+    return getInsightsForPage({
+      pageReport,
+      historyReport,
+      browser: diagnosticBrowser,
+      mode: activeMode,
+      activeBrowserFilter: selectedBrowser === 'all' ? undefined : selectedBrowser,
+    }).insights;
+  }, [dataset, currentProduct, activeMode, diagnosticBrowser, selectedBrowser]);
+
+  const downloadMarkdown = (filename: string, content: string) => {
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const [aiResult, setAiResult] = useState<ExplainResult | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const handleExplainAi = async (force = false, cacheOnly = false) => {
+    if (!currentProduct) return;
+    if (!cacheOnly) setAiLoading(true);
+    try {
+      const res = await fetch('/api/insights/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageId: currentProduct.id,
+          browser: diagnosticBrowser,
+          mode: activeMode,
+          force,
+          cacheOnly,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as ExplainResult;
+        if (!cacheOnly || data.ok || data.reason === 'disabled') {
+          setAiResult(data);
+        }
+      }
+    } catch {
+      if (!cacheOnly) {
+        setAiResult({ ok: false, reason: 'unavailable', message: 'Network error contacting AI endpoint.' });
+      }
+    } finally {
+      if (!cacheOnly) setAiLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setAiResult(null);
+    if (currentProduct?.id) {
+      void handleExplainAi(false, true);
+    }
+  }, [currentProduct?.id, diagnosticBrowser, activeMode]);
+
+  const handleExportPageInsights = () => {
+    if (!currentProduct) return;
+    const aiPayload = aiResult?.ok ? { data: aiResult.data, meta: aiResult.meta } : null;
+    const md = formatPageInsightsMarkdown(currentProduct.name, diagnosticBrowser, currentPageInsights, aiPayload);
+    downloadMarkdown(`insights-${currentProduct.id}-${diagnosticBrowser}.md`, md);
+  };
+
+  const handleExportAllInsights = () => {
+    const entries = products.map((p) => {
+      const pageReport = dataset?.pages?.[p.id] ?? p.monitorReport;
+      const historyReport = dataset?.history?.[p.id] ?? p.monitorHistory;
+      return {
+        pageName: p.name,
+        browser: diagnosticBrowser,
+        insights: getInsightsForPage({
+          pageReport,
+          historyReport,
+          browser: diagnosticBrowser,
+          mode: activeMode,
+          activeBrowserFilter: selectedBrowser === 'all' ? undefined : selectedBrowser,
+        }).insights,
+      };
+    });
+    const md = formatAllPagesInsightsMarkdown(entries);
+    downloadMarkdown(`insights-all-pages-${diagnosticBrowser}.md`, md);
+  };
   const isAnotherModalOpen = Boolean(inspectTraceError || isTestRunnerOpen || isSpecsModalOpen || isExportModalOpen || isShortcutsOpen);
 
   const paletteCommands = useMemo<PaletteCommand[]>(() => [
@@ -690,6 +783,30 @@ export default function App() {
                   onElementsUpdated={fetchMonitorDataset}
                 />
 
+                {/* Top 3 Bottlenecks Insights Card */}
+                <TopBottlenecksCard
+                  insights={currentPageInsights}
+                  onExportPage={handleExportPageInsights}
+                  onExportAll={handleExportAllInsights}
+                  aiResult={aiResult}
+                  aiLoading={aiLoading}
+                  onExplainAi={(force) => void handleExplainAi(Boolean(force), false)}
+                  hasRequiredAiData={Boolean(
+                    (() => {
+                      const pageRep = dataset?.pages?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorReport;
+                      const br =
+                        pageRep?.variants?.[activeMode]?.browsers?.[diagnosticBrowser] ??
+                        pageRep?.browsers?.[diagnosticBrowser];
+                      if (!br) return false;
+                      const hasVital = Object.values(br.vitals ?? {}).some((v) => v?.status === 'measured');
+                      const hasNav = br.navigation?.total?.status === 'measured';
+                      return hasVital || hasNav;
+                    })()
+                  )}
+                  isStaticHost={isStaticHost}
+                  onRunRequiredTests={() => handleTriggerAction('page')}
+                />
+
                 {/* Core Web Vitals & Real-Time Performance Section */}
                 <PerformanceMetricsCard
                   performance={currentProduct.performance}
@@ -709,6 +826,11 @@ export default function App() {
                   onJumpToServerWait={handleJumpToServerWait}
                   isTestRunning={Boolean(runnerStatus?.isRunning)}
                 />
+                <SectionInsightsStrip
+                  insights={currentPageInsights}
+                  sections={['vitals', 'meta']}
+                  label="Core Web Vitals & Data Quality Insights"
+                />
 
                 {/* Diagnostics Waterfall, Payload Distribution & Historical Trends */}
                 <div ref={waterfallSectionRef}>
@@ -721,6 +843,11 @@ export default function App() {
                     highlightSegment={highlightWaterfallSegment}
                   />
                 </div>
+                <SectionInsightsStrip
+                  insights={currentPageInsights}
+                  sections={['navigation', 'waterfall', 'loaf']}
+                  label="Navigation, Waterfall & LoAF Insights"
+                />
 
                 {/* Playwright Test Failures, Locators & Trace Inspector */}
                 <ErrorsList
@@ -734,6 +861,11 @@ export default function App() {
                   isTestRunning={Boolean(runnerStatus?.isRunning)}
                   globalBrowser={selectedBrowser}
                   onSelectBrowser={setSelectedBrowser}
+                />
+                <SectionInsightsStrip
+                  insights={currentPageInsights}
+                  sections={['issues']}
+                  label="Contract & Runtime Insights"
                 />
               </>
             ) : activeView === 'comparison' ? (

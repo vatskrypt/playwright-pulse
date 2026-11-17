@@ -5,7 +5,13 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+
+dotenv.config({ path: path.resolve(__dirname, '.env') });
 import { normalizeBaseline } from '../playwright-perf/src/baselineSchema';
+import { getInsightsForPage } from './src/insights';
+import { buildAiPayload } from './src/ai/buildPayload';
+import { explainPage } from './src/ai/explain';
+import { readAiEnvConfig } from './src/ai/providers';
 let interactionPreviewRunning = false;
 
 export type TestRunnerActionType =
@@ -322,6 +328,64 @@ export function playwrightTestRunnerPlugin(): Plugin {
         const reqUrl = req.url || '';
         const parsedReqUrl = new URL(reqUrl, `http://${req.headers.host || 'localhost'}`);
         const pathname = parsedReqUrl.pathname;
+
+        // --- AI Insights Explain Endpoint ---
+        if (pathname === '/api/insights/explain' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req);
+            const pageId = typeof body?.pageId === 'string' ? body.pageId.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+            const browser = typeof body?.browser === 'string' ? body.browser : 'chromium';
+            const mode = body?.mode === 'auth' ? 'auth' : 'public';
+            const force = Boolean(body?.force);
+            const cacheOnly = Boolean(body?.cacheOnly);
+
+            if (!pageId) {
+              return sendJson(res, 400, { ok: false, reason: 'unavailable', message: 'Missing pageId' });
+            }
+
+            const dataDir = path.resolve(__dirname, 'public', 'data');
+            const pageFile = path.join(dataDir, 'pages', `${pageId}.json`);
+            if (!fs.existsSync(pageFile)) {
+              return sendJson(res, 404, { ok: false, reason: 'unavailable', message: `Page data not found for ${pageId}` });
+            }
+
+            const pageReport = JSON.parse(fs.readFileSync(pageFile, 'utf8'));
+            const historyFile = path.join(dataDir, 'history', `${pageId}.json`);
+            const historyReport = fs.existsSync(historyFile)
+              ? JSON.parse(fs.readFileSync(historyFile, 'utf8'))
+              : null;
+
+            const { insights, browserReport, historyPoints, availableBrowsers } = getInsightsForPage({
+              pageReport,
+              historyReport,
+              browser: browser as any,
+              mode,
+              activeBrowserFilter: browser as any,
+            });
+            if (!browserReport) {
+              return sendJson(res, 404, { ok: false, reason: 'unavailable', message: `No ${browser} data for ${pageId}` });
+            }
+
+            const envCfg = readAiEnvConfig();
+            const payload = buildAiPayload({
+              pageId,
+              pageName: pageReport.pageName || pageId,
+              pageUrl: pageReport.url,
+              mode,
+              browser: browser as any,
+              report: browserReport,
+              history: historyPoints,
+              insights,
+              partialBrowserView: availableBrowsers.length > 1,
+              projectContext: envCfg.projectContext,
+            });
+
+            const result = await explainPage(payload, { force, cacheOnly });
+            return sendJson(res, 200, { ...result, payload });
+          } catch {
+            return sendJson(res, 200, { ok: false, reason: 'unavailable', message: 'Failed to process AI explain request.' });
+          }
+        }
 
         // --- Dashboard Access Gate Endpoints (/api/auth/*) ---
         if (pathname === '/api/auth/status' && req.method === 'GET') {
@@ -1716,11 +1780,17 @@ export function playwrightTestRunnerPlugin(): Plugin {
                 break;
 
               case 'page':
-                commandSummary = `${envPrefix}npm run test:elements${pwFlagsDisplay} && npm run test:perf${pwFlagsDisplay} && npm run test:a11y${pwFlagsDisplay} && npm run emit-dashboard`;
-                steps.push(makeNpmScriptStep('Element Baseline', 'test:elements', pwExtraArgs));
-                steps.push(makeNpmScriptStep('Performance Benchmark', 'test:perf', pwExtraArgs));
-                steps.push(makeNpmScriptStep('Accessibility Audit', 'test:a11y', pwExtraArgs));
-                steps.push(makeNpmScriptStep('Emit Dashboard JSON', 'emit-dashboard'));
+                if (browser === 'chromium-unthrottled') {
+                  commandSummary = `${envPrefix}npm run test:perf${pwFlagsDisplay} && npm run emit-dashboard`;
+                  steps.push(makeNpmScriptStep('Performance Benchmark', 'test:perf', pwExtraArgs));
+                  steps.push(makeNpmScriptStep('Emit Dashboard JSON', 'emit-dashboard'));
+                } else {
+                  commandSummary = `${envPrefix}npm run test:elements${pwFlagsDisplay} && npm run test:perf${pwFlagsDisplay} && npm run test:a11y${pwFlagsDisplay} && npm run emit-dashboard`;
+                  steps.push(makeNpmScriptStep('Element Baseline', 'test:elements', pwExtraArgs));
+                  steps.push(makeNpmScriptStep('Performance Benchmark', 'test:perf', pwExtraArgs));
+                  steps.push(makeNpmScriptStep('Accessibility Audit', 'test:a11y', pwExtraArgs));
+                  steps.push(makeNpmScriptStep('Emit Dashboard JSON', 'emit-dashboard'));
+                }
                 break;
 
               case 'vitals':

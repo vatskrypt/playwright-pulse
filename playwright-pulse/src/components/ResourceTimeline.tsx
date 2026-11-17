@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { filterMeaningfulFixFirst } from '../insights';
 import { AlertTriangle, ChevronDown, Copy, Download, FileCode2, FileQuestion, Image as ImageIcon, Layers, Search, Type, X, Zap } from 'lucide-react';
 
 interface ResourceEntry { url: string; resourceType: string; status: number | null; startOffsetMs: number; durationMs: number; transferSizeBytes: number | null; renderBlockingCandidate: boolean }
@@ -148,20 +149,21 @@ export const ResourceTimeline: React.FC<Props> = ({
     return others.length > 0 ? Math.max(...others.map((r) => r.startOffsetMs + r.durationMs)) : (ttfbMs || 0);
   };
 
-  const topBlockers = [...criticalResources]
-    .map((r) => {
-      const finishMs = r.startOffsetMs + r.durationMs;
-      const otherMax = otherBlockerFinishes(r.url);
-      // estimated delay impact: how much the critical path would advance if this resource was unblocked/eliminated
-      const estimatedDelayImpactMs = Math.max(0, Math.min(r.durationMs, finishMs - otherMax));
-      return {
-        resource: r,
-        impactMs: estimatedDelayImpactMs,
-        finishMs,
-      };
-    })
-    .sort((a, b) => (b.impactMs !== a.impactMs ? b.impactMs - a.impactMs : b.finishMs - a.finishMs))
-    .slice(0, 3);
+  const topBlockers = filterMeaningfulFixFirst(
+    [...criticalResources]
+      .map((r) => {
+        const finishMs = r.startOffsetMs + r.durationMs;
+        const otherMax = otherBlockerFinishes(r.url);
+        // estimated delay impact: how much the critical path would advance if this resource was unblocked/eliminated
+        const estimatedDelayImpactMs = Math.max(0, Math.min(r.durationMs, finishMs - otherMax));
+        return {
+          resource: r,
+          impactMs: estimatedDelayImpactMs,
+          finishMs,
+        };
+      })
+      .sort((a, b) => (b.impactMs !== a.impactMs ? b.impactMs - a.impactMs : b.finishMs - a.finishMs))
+  ).slice(0, 3);
 
   const visible = useMemo(() => {
     let rows = (range === 'full' ? resources : initial)
