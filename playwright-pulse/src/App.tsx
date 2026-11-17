@@ -435,11 +435,18 @@ export default function App() {
           cacheOnly,
         }),
       });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as ExplainResult;
         if (!cacheOnly || data.ok || data.reason === 'disabled') {
           setAiResult(data);
         }
+      } else if (!cacheOnly) {
+        setAiResult({
+          ok: false,
+          reason: 'disabled',
+          message: 'Live AI Explain is only available in local dev mode.',
+        });
       }
     } catch {
       if (!cacheOnly) {
