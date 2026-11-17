@@ -1,0 +1,526 @@
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ChevronDown, Copy, Download, FileCode2, FileQuestion, Image as ImageIcon, Layers, Search, Type, X, Zap } from 'lucide-react';
+
+interface ResourceEntry { url: string; resourceType: string; status: number | null; startOffsetMs: number; durationMs: number; transferSizeBytes: number | null; renderBlockingCandidate: boolean }
+interface Props {
+  resources: ResourceEntry[];
+  loadMs: number | null;
+  ttfbMs: number | null;
+  fcpMs: number | null;
+  lcpMs: number | null;
+  domInteractiveMs: number | null;
+  domContentLoadedMs?: number | null;
+  firstPaintMs?: number | null;
+  browserName: string;
+  runTimestamp?: string | null;
+}
+type Kind = 'all' | 'script' | 'stylesheet' | 'font' | 'image' | 'other';
+
+const color = (type: string) => ({ script: 'bg-amber-500', stylesheet: 'bg-sky-500', font: 'bg-purple-500', image: 'bg-emerald-500', document: 'bg-indigo-500' } as Record<string,string>)[type.toLowerCase()] || 'bg-slate-400';
+const kind = (type: string): Kind => ['script','stylesheet','font','image'].includes(type.toLowerCase()) ? type.toLowerCase() as Kind : 'other';
+const icon = (type: string) => type === 'script' ? <FileCode2 className="h-3.5 w-3.5" /> : type === 'stylesheet' ? <Layers className="h-3.5 w-3.5" /> : type === 'font' ? <Type className="h-3.5 w-3.5" /> : type === 'image' ? <ImageIcon className="h-3.5 w-3.5" /> : <FileQuestion className="h-3.5 w-3.5" />;
+const host = (url: string) => { try { return new URL(url).hostname; } catch { return ''; } };
+const name = (url: string) => url.split('/').pop()?.split('?')[0] || host(url) || url;
+const fix = (type: string) => type === 'stylesheet' ? 'Inline critical CSS, split non-critical CSS with a media attribute, or preload it.' : type === 'font' ? 'Preload with crossorigin and use font-display: swap.' : 'Use defer or async when script ordering allows it.';
+
+export const ResourceTimeline: React.FC<Props> = ({
+  resources,
+  loadMs,
+  ttfbMs,
+  fcpMs,
+  lcpMs,
+  domInteractiveMs,
+  domContentLoadedMs,
+  firstPaintMs,
+  browserName,
+  runTimestamp,
+}) => {
+  const [range, setRange] = useState<'initial'|'full'>('initial'); const [brush, setBrush] = useState(100); const [filter, setFilter] = useState<Kind>('all');
+  const [query, setQuery] = useState(''); const [sort, setSort] = useState<'start'|'duration'|'size'>('start'); const [blocking, setBlocking] = useState(false); const [thirdParty, setThirdParty] = useState(false); const [slowest, setSlowest] = useState(false); const [critical, setCritical] = useState(false);
+  const [afterOpen, setAfterOpen] = useState(false);
+  const [detail, setDetail] = useState<ResourceEntry|null>(null);
+  const [help, setHelp] = useState<string|null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const modalHeadingId = useId();
+  const modalPanelRef = useRef<HTMLElement | null>(null);
+
+  // Trap focus inside modal & return focus to trigger on close
+  useEffect(() => {
+    if (!detail) return;
+    const previousFocus = triggerRef.current || (document.activeElement as HTMLElement);
+
+    // Auto-focus modal panel or first focusable element
+    const timer = setTimeout(() => {
+      const focusable = modalPanelRef.current?.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable && focusable.length > 0) {
+        focusable[0].focus();
+      } else {
+        modalPanelRef.current?.focus();
+      }
+    }, 10);
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDetail(null);
+        return;
+      }
+      if (event.key === 'Tab' && modalPanelRef.current) {
+        const focusable = Array.from(
+          modalPanelRef.current.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter(el => !el.hasAttribute('disabled') && el.offsetParent !== null);
+
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey) {
+          if (document.activeElement === first || !modalPanelRef.current.contains(document.activeElement)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !modalPanelRef.current.contains(document.activeElement)) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus?.();
+    };
+  }, [detail]);
+  const fullEnd = Math.max(1, ...resources.map(r => r.startOffsetMs + r.durationMs));
+  // Initial load boundary is strictly defined by the page load event (loadMs),
+  // falling back to fullEnd if loadMs is not measured.
+  const loadBoundary = loadMs !== null && loadMs > 0 ? loadMs : fullEnd;
+  // axisEnd applies 10% visual padding beyond the load boundary so the load marker and
+  // resources finishing near load don't clip at the right edge.
+  const initialAxisMax = Math.min(fullEnd, Math.max(250, loadBoundary * 1.1));
+  const axisEnd = range === 'full' ? fullEnd : Math.max(250, initialAxisMax * brush / 100);
+  const baseHost = resources.find(r => r.resourceType === 'document') ? host(resources.find(r => r.resourceType === 'document')!.url) : host(resources[0]?.url || ''); const is3p = (r:ResourceEntry) => Boolean(baseHost && host(r.url) && host(r.url) !== baseHost);
+  // 1. Critical path candidates:
+  // Render-blocking stylesheets and synchronous head scripts finish before FCP (or FCP + grace period).
+  // If FCP is unavailable, fall back to domInteractive or loadMs.
+  const renderBarrier = fcpMs ?? domInteractiveMs ?? loadMs ?? 0;
+  
+  // Real critical path chain: resources marked render-blocking (or CSS/sync fonts in initial load)
+  // that complete before the render barrier.
+  const criticalResources = resources.filter(
+    (r) => r.renderBlockingCandidate && r.startOffsetMs < renderBarrier
+  );
+
+  // Critical path duration: latest end time among critical blocking resources
+  const criticalPathDuration = criticalResources.length > 0
+    ? Math.max(...criticalResources.map((r) => r.startOffsetMs + r.durationMs))
+    : (fcpMs ?? 0);
+
+  const criticalSet = new Set(criticalResources.map((r) => r.url));
+
+  // Initial vs after-load classification:
+  // Requests starting before the genuine load event (loadBoundary) belong to "Initial load",
+  // while requests starting at or after the load event are "After load" (post-load app/API calls).
+  const initial = resources.filter(r => r.startOffsetMs < loadBoundary);
+  const after = resources.filter(r => r.startOffsetMs >= loadBoundary);
+
+  // 2. "Fix first" ranking based on true critical-path rendering delay:
+  // In browser rendering, synchronous/blocking resources form a chain. The critical path ends at the
+  // latest completion time among all blocking resources. If a blocking resource finishes earliest or
+  // concurrent with others, optimizing it only saves time up to the second-latest blocking completion.
+  // The actual estimated rendering delay caused by a blocking resource on the critical path is:
+  // delayImpact = criticalPathDuration - (latest completion among all OTHER blocking resources).
+  // If a resource is not on the critical path boundary (delays < 0), its direct render delay is 0.
+  const otherBlockerFinishes = (targetUrl: string) => {
+    const others = criticalResources.filter((r) => r.url !== targetUrl);
+    return others.length > 0 ? Math.max(...others.map((r) => r.startOffsetMs + r.durationMs)) : (ttfbMs || 0);
+  };
+
+  const topBlockers = [...criticalResources]
+    .map((r) => {
+      const finishMs = r.startOffsetMs + r.durationMs;
+      const otherMax = otherBlockerFinishes(r.url);
+      // estimated delay impact: how much the critical path would advance if this resource was unblocked/eliminated
+      const estimatedDelayImpactMs = Math.max(0, Math.min(r.durationMs, finishMs - otherMax));
+      return {
+        resource: r,
+        impactMs: estimatedDelayImpactMs,
+        finishMs,
+      };
+    })
+    .sort((a, b) => (b.impactMs !== a.impactMs ? b.impactMs - a.impactMs : b.finishMs - a.finishMs))
+    .slice(0, 3);
+
+  const visible = useMemo(() => {
+    let rows = (range === 'full' ? resources : initial)
+      .filter(r => filter === 'all' || kind(r.resourceType) === filter)
+      .filter(r => !blocking || r.renderBlockingCandidate)
+      .filter(r => !thirdParty || is3p(r))
+      .filter(r => !critical || criticalSet.has(r.url))
+      .filter(r => !query || r.url.toLowerCase().includes(query.toLowerCase()));
+    rows.sort((a,b)=>sort==='duration'?b.durationMs-a.durationMs:sort==='size'?(b.transferSizeBytes||0)-(a.transferSizeBytes||0):a.startOffsetMs-b.startOffsetMs);
+    return slowest ? [...rows].sort((a,b)=>b.durationMs-a.durationMs).slice(0,10) : rows;
+  }, [range, resources, initial, filter, blocking, thirdParty, critical, query, sort, slowest, criticalSet]);
+  // Repeated resources support:
+  // Calculate repeat counts per URL across visible items
+  const repeatCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of visible) {
+      counts.set(r.url, (counts.get(r.url) || 0) + 1);
+    }
+    return counts;
+  }, [visible]);
+
+  // If a URL is collapsed, only show the first occurrence.
+  // If expandedUrl matches, all occurrences of that URL are shown.
+  // By default, show distinct resources with expandable ×N button, or all if none repeated.
+  const [expandedUrls, setExpandedUrls] = useState<Set<string>>(new Set());
+  const toggleUrlExpand = (url: string) => {
+    setExpandedUrls((prev) => {
+      const next = new Set(prev);
+      if (next.has(url)) next.delete(url);
+      else next.add(url);
+      return next;
+    });
+  };
+
+  const displayed = useMemo(() => {
+    const seen = new Set<string>();
+    const result: { resource: ResourceEntry; instanceIndex: number; totalCount: number }[] = [];
+    for (const r of visible) {
+      const count = repeatCounts.get(r.url) || 1;
+      const isExpanded = expandedUrls.has(r.url);
+      if (!seen.has(r.url)) {
+        seen.add(r.url);
+        result.push({ resource: r, instanceIndex: 1, totalCount: count });
+      } else if (isExpanded) {
+        // Find how many instances of this url have been added
+        const currentCount = result.filter(item => item.resource.url === r.url).length;
+        result.push({ resource: r, instanceIndex: currentCount + 1, totalCount: count });
+      }
+    }
+    return result;
+  }, [visible, repeatCounts, expandedUrls]);
+  const markers = [
+    { label: 'TTFB', value: ttfbMs, c: 'border-sky-400 text-sky-300' },
+    { label: 'FP', value: firstPaintMs ?? null, c: 'border-teal-400 text-teal-300' },
+    { label: 'FCP', value: fcpMs, c: 'border-emerald-400 text-emerald-300' },
+    { label: 'DOM Interactive', value: domInteractiveMs, c: 'border-amber-400 text-amber-300' },
+    ...(domContentLoadedMs !== undefined && domContentLoadedMs !== null
+      ? [{ label: 'DOMContentLoaded', value: domContentLoadedMs, c: 'border-orange-400 text-orange-300' }]
+      : []),
+    { label: 'LCP', value: lcpMs, c: 'border-purple-400 text-purple-300' },
+    { label: 'load', value: loadMs, c: 'border-rose-400 text-rose-300' },
+  ].filter((m): m is { label: string; value: number; c: string } => m.value !== null && m.value <= axisEnd);
+  const step = axisEnd <= 1000 ? 100 : axisEnd <= 3000 ? 250 : axisEnd <= 7000 ? 500 : 1000; const ticks = Array.from({length:Math.floor(axisEnd/step)+1},(_,i)=>i*step); const bytes = resources.reduce((s,r)=>s+(r.transferSizeBytes||0),0); const lcpCandidate = resources.filter(r=>['image','document'].includes(r.resourceType)&&lcpMs!==null).sort((a,b)=>Math.abs(a.startOffsetMs+a.durationMs-(lcpMs||0))-Math.abs(b.startOffsetMs+b.durationMs-(lcpMs||0)))[0];
+  const exportHar = () => {
+    // Convert relative startOffsetMs to an honest ISO timestamp based on the run's start time (or now)
+    const baseEpochMs = runTimestamp ? new Date(runTimestamp).getTime() : Date.now();
+    const validBaseEpochMs = Number.isFinite(baseEpochMs) ? baseEpochMs : Date.now();
+
+    const mimeTypeFor = (type: string) => {
+      switch (type.toLowerCase()) {
+        case 'script': return 'application/javascript';
+        case 'stylesheet': return 'text/css';
+        case 'image': return 'image/png';
+        case 'font': return 'font/woff2';
+        case 'document': return 'text/html';
+        default: return 'application/octet-stream';
+      }
+    };
+
+    const pageUrl = resources.find((r) => r.resourceType === 'document')?.url || resources[0]?.url || 'https://vestmind.in/';
+
+    const har = {
+      log: {
+        version: '1.2',
+        creator: { name: 'Playwright Pulse', version: '2.0.0' },
+        browser: { name: browserName, version: '1.0' },
+        pages: [
+          {
+            startedDateTime: new Date(validBaseEpochMs).toISOString(),
+            id: 'page_1',
+            title: pageUrl,
+            pageTimings: {
+              onContentLoad: domInteractiveMs ?? -1,
+              onLoad: loadMs ?? -1,
+            },
+          },
+        ],
+        entries: resources.map((r, idx) => {
+          const startTimeMs = validBaseEpochMs + r.startOffsetMs;
+          const mime = mimeTypeFor(r.resourceType);
+          const bodySize = r.transferSizeBytes ?? -1;
+
+          return {
+            pageref: 'page_1',
+            startedDateTime: new Date(startTimeMs).toISOString(),
+            time: Math.max(0, r.durationMs),
+            request: {
+              method: 'GET',
+              url: r.url,
+              httpVersion: 'HTTP/2.0',
+              cookies: [],
+              headers: [],
+              queryString: [],
+              headersSize: -1,
+              bodySize: 0,
+            },
+            response: {
+              status: r.status !== null ? r.status : 0,
+              statusText: r.status !== null ? (r.status === 200 ? 'OK' : '') : '',
+              httpVersion: 'HTTP/2.0',
+              cookies: [],
+              headers: [
+                { name: 'content-type', value: mime },
+              ],
+              content: {
+                size: bodySize >= 0 ? bodySize : 0,
+                mimeType: mime,
+              },
+              redirectURL: '',
+              headersSize: -1,
+              bodySize: bodySize,
+            },
+            cache: {},
+            timings: {
+              blocked: -1,
+              dns: -1,
+              connect: -1,
+              send: -1,
+              wait: -1,
+              receive: -1,
+              ssl: -1,
+            },
+            serverIPAddress: '',
+            connection: `${idx}`,
+          };
+        }),
+      },
+    };
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(har, null, 2)], { type: 'application/json' }));
+    a.download = `playwright-pulse-${browserName}-${Date.now()}.har`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  return <section className="space-y-3" aria-label="Per-resource request waterfall">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="text-sm font-semibold text-slate-100">Per-resource request timeline</h4><p className="text-xs text-slate-300">Measured start offsets and durations · {browserName}</p></div><div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-1 text-xs"><button onClick={()=>setRange('initial')} className={`h-9 rounded-md px-3 ${range==='initial'?'bg-emerald-500 font-bold text-slate-950':'text-slate-300'}`}>Initial load</button><button onClick={()=>setRange('full')} className={`h-9 rounded-md px-3 ${range==='full'?'bg-emerald-500 font-bold text-slate-950':'text-slate-300'}`}>Full run</button></div></div>
+    <div className="grid gap-2 md:grid-cols-3">
+      {topBlockers.map((item, i) => {
+        const r = item.resource;
+        return (
+          <div key={r.url} className="rounded-xl border border-amber-800 bg-amber-950/20 p-3">
+            <span className="rounded-full border border-amber-700 px-2 py-0.5 text-xs font-bold text-amber-200">
+              Fix first #{i + 1}
+            </span>
+            <span className="ml-2 font-mono text-xs text-amber-200">
+              ≈{Math.round(item.impactMs)}ms impact ({Math.round(r.durationMs)}ms duration)
+            </span>
+            <div title={r.url} className="mt-2 truncate text-xs font-semibold text-slate-100">
+              {name(r.url)}
+            </div>
+            <p className="mt-1 text-xs text-slate-300">{fix(r.resourceType)}</p>
+          </div>
+        );
+      })}
+    </div>
+    <div className="flex flex-wrap gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-xs text-slate-200">
+      <span>{resources.length} requests</span>
+      <span>· {(bytes / 1024).toFixed(1)} KB</span>
+      <span>· {criticalResources.length} render-blocking</span>
+      <span>· critical path {Math.round(criticalPathDuration)}ms</span>
+      <span>· {resources.filter(is3p).length} third-party</span>
+    </div>
+    <div className="sticky top-0 z-20 space-y-2 rounded-xl border border-slate-800 bg-slate-900/95 p-3 shadow-lg backdrop-blur"><div className="flex flex-wrap gap-2">{(['all','script','stylesheet','font','image','other'] as Kind[]).map(t=><button key={t} onClick={()=>setFilter(t)} className={`inline-flex h-9 items-center gap-1 rounded-full border px-3 text-xs font-semibold ${filter===t?'border-emerald-500 bg-emerald-950 text-emerald-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>{t!=='all'&&icon(t)}{t} <span className="font-mono">{resources.filter(r=>t==='all'||kind(r.resourceType)===t).length}</span></button>)}<button onClick={()=>setBlocking(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${blocking?'border-amber-500 bg-amber-950 text-amber-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Blocking only</button><button onClick={()=>setThirdParty(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${thirdParty?'border-purple-500 bg-purple-950 text-purple-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Third-party</button><button onClick={()=>setSlowest(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${slowest?'border-rose-500 bg-rose-950 text-rose-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Slowest 10</button><button onClick={()=>setCritical(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${critical?'border-sky-500 bg-sky-950 text-sky-200':'border-slate-700 bg-slate-800 text-slate-300'}`}><Zap className="mr-1 inline h-3.5 w-3.5"/>Critical path</button></div><div className="flex flex-wrap gap-2"><label className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3"><Search className="h-4 w-4 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search resource or domain" className="min-w-0 flex-1 bg-transparent text-xs text-slate-100 outline-none"/></label><select value={sort} onChange={e=>setSort(e.target.value as typeof sort)} className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200"><option value="start">Sort: Start</option><option value="duration">Sort: Duration</option><option value="size">Sort: Size</option></select><span title="Per-resource history was not captured for the previous run" className="inline-flex h-9 items-center rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-slate-400">Compare previous · unavailable</span><span className={`inline-flex h-9 items-center rounded-lg border px-3 text-xs ${browserName.includes('unthrottled')?'border-emerald-700 bg-emerald-950 text-emerald-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>{browserName.includes('unthrottled')?'chromium-unthrottled active':'Use global browser selector for unthrottled'}</span><button onClick={exportHar} className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-slate-200"><Download className="h-4 w-4"/>Export HAR</button></div>{range==='initial'&&<div className="grid grid-cols-[70px_1fr_90px] items-center gap-3 text-xs text-slate-300"><span>Overview</span><input aria-label="Adjust visible timeline range" type="range" min="25" max="100" value={brush} onChange={e=>setBrush(Number(e.target.value))} className="accent-emerald-500"/><span className="text-right font-mono">0–{Math.round(axisEnd)}ms</span></div>}</div>
+    <div role="grid" aria-label="Resource request waterfall grid" className="max-h-[70vh] overflow-auto rounded-xl border border-slate-800 runner-scrollbar">
+      <div role="row" className="sticky top-0 z-10 grid min-w-[850px] grid-cols-[28px_220px_72px_1fr] gap-2 border-b border-slate-700 bg-slate-900 px-2 py-2 text-xs text-slate-300">
+        <span role="columnheader">Type</span>
+        <span role="columnheader">Name</span>
+        <span role="columnheader" className="text-right">Size</span>
+        <div role="columnheader" aria-label="Timing waterfall timeline" className="relative h-7 font-mono text-xs">
+          {ticks.map(t=><span key={t} className="absolute bottom-0 -translate-x-1/2" style={{left:`${t/axisEnd*100}%`}}>{t}ms</span>)}
+          {markers.map(m=><span key={m.label} className={`absolute top-0 -translate-x-1/2 border-l border-dashed ${m.c}`} style={{left:`${m.value/axisEnd*100}%`}}><span className="ml-1 whitespace-nowrap">{m.label}</span></span>)}
+        </div>
+      </div>
+      <div className="min-w-[850px] divide-y divide-slate-800">
+        {displayed.map((item, i) => {
+          const r = item.resource;
+          const left = Math.min(100, (r.startOffsetMs / axisEnd) * 100);
+          const width = Math.max(0.8, Math.min(100 - left, (r.durationMs / axisEnd) * 100));
+          const lcp = lcpCandidate?.url === r.url;
+          const repeat = item.totalCount;
+          const isExpanded = expandedUrls.has(r.url);
+
+          const openDetail = (e: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
+            triggerRef.current = e.currentTarget;
+            setDetail(r);
+          };
+
+          return (
+            <div
+              key={`${r.url}-${r.startOffsetMs}-${item.instanceIndex}-${i}`}
+              role="row"
+              data-waterfall-row
+              tabIndex={0}
+              onClick={openDetail}
+              onKeyDown={(e) => {
+                // If Enter was pressed on a nested button, don't trigger row detail
+                if (e.target !== e.currentTarget && (e.target as HTMLElement).tagName === 'BUTTON') {
+                  return;
+                }
+                if (e.key === 'Enter') openDetail(e);
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-waterfall-row]'));
+                  rows[(rows.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus();
+                }
+              }}
+              className={`grid min-h-8 cursor-pointer grid-cols-[28px_220px_72px_1fr] items-center gap-2 px-2 text-xs hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 ${
+                lcp ? 'border-l-2 border-purple-400 bg-purple-950/20' : ''
+              } ${item.instanceIndex > 1 ? 'bg-slate-900/40 pl-4' : ''}`}
+            >
+              <span role="gridcell">{icon(r.resourceType)}</span>
+              <div role="gridcell" className="relative flex min-w-0 items-center gap-1">
+                <span title={`${r.url}\n${host(r.url)}`} className="truncate text-slate-200">
+                  {name(r.url)}
+                  {item.instanceIndex > 1 ? ` (#${item.instanceIndex})` : ''}
+                </span>
+                {repeat > 1 && item.instanceIndex === 1 && (
+                  <button
+                    type="button"
+                    title={isExpanded ? 'Collapse repeated calls' : `Show all ${repeat} repeated calls`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleUrlExpand(r.url);
+                    }}
+                    className={`rounded-full border px-1.5 py-0.2 text-[10px] font-semibold transition-colors ${
+                      isExpanded
+                        ? 'border-emerald-600 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900'
+                        : 'border-slate-600 bg-slate-800 text-slate-300 hover:border-slate-500 hover:text-white'
+                    }`}
+                  >
+                    ×{repeat} {isExpanded ? '▲' : '▼'}
+                  </button>
+                )}
+                {lcp && <span className="rounded-full border border-purple-700 px-1 text-xs text-purple-200">LCP</span>}
+                {is3p(r) && <span className="rounded-full border border-slate-600 px-1 text-xs">3P</span>}
+                {r.renderBlockingCandidate && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setHelp(help === r.url ? null : r.url);
+                    }}
+                    className="rounded-full border border-amber-700 bg-amber-950 px-1.5 text-xs text-amber-200"
+                  >
+                    Blocking
+                  </button>
+                )}
+                {help === r.url && (
+                  <div className="absolute left-0 top-full z-30 mt-1 w-72 rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl">
+                    <strong>Suggested fix</strong>
+                    <p className="mt-1 text-slate-300">{fix(r.resourceType)}</p>
+                  </div>
+                )}
+              </div>
+              <span role="gridcell" className="text-right font-mono text-slate-300">
+                {r.transferSizeBytes === null ? '—' : r.transferSizeBytes >= 1024 ? `${(r.transferSizeBytes / 1024).toFixed(1)} KB` : `${r.transferSizeBytes} B`}
+              </span>
+              <div
+                role="gridcell"
+                title={`${r.url}\nStart ${r.startOffsetMs}ms · Duration ${r.durationMs}ms\nPhase breakdown unavailable`}
+                className="relative h-5 rounded bg-slate-950"
+              >
+                {ticks.map((t) => (
+                  <i key={t} className="absolute inset-y-0 border-l border-slate-700/40" style={{ left: `${(t / axisEnd) * 100}%` }} />
+                ))}
+                {markers.map((m) => (
+                  <i key={m.label} className={`absolute inset-y-0 border-l border-dashed opacity-60 ${m.c.split(' ')[0]}`} style={{ left: `${(m.value / axisEnd) * 100}%` }} />
+                ))}
+                <span className={`absolute top-1 h-3 rounded ${color(r.resourceType)}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                <span className="absolute top-0 whitespace-nowrap font-mono text-xs text-slate-200" style={{ left: `min(calc(${left + width}% + 4px), calc(100% - 58px))` }}>
+                  {Math.round(r.durationMs)}ms
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div></div>
+    <div className="flex justify-between text-xs text-slate-300"><span>{displayed.length} of {resources.length} shown</span><span className="font-mono">0–{Math.round(axisEnd)}ms</span></div>{range==='initial'&&after.length>0&&<div className="rounded-xl border border-slate-800"><button onClick={()=>setAfterOpen(v=>!v)} className="flex w-full items-center justify-between p-3 text-sm font-semibold text-slate-200">After load (app/API calls) · {after.length}<ChevronDown className={`h-4 w-4 ${afterOpen?'rotate-180':''}`}/></button>{afterOpen&&<div className="max-h-48 overflow-y-auto border-t border-slate-800 p-2 runner-scrollbar">{after.map((r, afterIdx)=><button key={`${r.url}-${r.startOffsetMs}-${afterIdx}`} onClick={()=>{setRange('full');setQuery(name(r.url))}} className="flex w-full justify-between gap-3 rounded px-2 py-1.5 text-xs hover:bg-slate-800"><span className="truncate">{name(r.url)}</span><span className="shrink-0 font-mono text-slate-400">{Math.round(r.startOffsetMs)}ms · {Math.round(r.durationMs)}ms</span></button>)}</div>}</div>}
+    {detail && (
+      <div
+        className="fixed inset-0 z-[90] flex justify-end bg-slate-950/60 backdrop-blur-xs"
+        onMouseDown={(e) => e.target === e.currentTarget && setDetail(null)}
+      >
+        <aside
+          ref={modalPanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={modalHeadingId}
+          tabIndex={-1}
+          className="h-full w-full max-w-md overflow-y-auto border-l border-slate-700 bg-slate-900 p-6 text-slate-100 runner-scrollbar outline-none shadow-2xl"
+        >
+          <div className="flex justify-between items-start gap-3">
+            <div>
+              <h4 id={modalHeadingId} className="font-bold text-slate-100">
+                Resource details
+              </h4>
+              <p className="mt-1 break-all font-mono text-xs text-emerald-300">
+                {detail.url}
+              </p>
+            </div>
+            <button
+              aria-label="Close resource details"
+              onClick={() => setDetail(null)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <dl className="mt-6 grid grid-cols-[120px_1fr] gap-3 text-xs">
+            <dt className="text-slate-400">Type</dt>
+            <dd>{detail.resourceType}</dd>
+            <dt className="text-slate-400">Domain</dt>
+            <dd>{host(detail.url)}</dd>
+            <dt className="text-slate-400">Status</dt>
+            <dd>{detail.status ?? 'Unavailable'}</dd>
+            <dt className="text-slate-400">Transfer size</dt>
+            <dd>
+              {detail.transferSizeBytes === null
+                ? 'Unavailable'
+                : `${detail.transferSizeBytes} bytes`}
+            </dd>
+            <dt className="text-slate-400">Start / end</dt>
+            <dd>
+              {detail.startOffsetMs}ms / {(detail.startOffsetMs + detail.durationMs).toFixed(2)}ms
+            </dd>
+            <dt className="text-slate-400">Duration</dt>
+            <dd>{detail.durationMs}ms</dd>
+            <dt className="text-slate-400">Initiator, priority, protocol, cache, decoded size, phases</dt>
+            <dd className="text-slate-400">Not captured in this run</dd>
+          </dl>
+          <button
+            onClick={() => navigator.clipboard.writeText(JSON.stringify(detail, null, 2))}
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-500 px-4 font-bold text-slate-950 hover:bg-emerald-400 transition-colors"
+          >
+            <Copy className="h-4 w-4" />
+            Copy as JSON
+          </button>
+        </aside>
+      </div>
+    )}
+  </section>;
+};

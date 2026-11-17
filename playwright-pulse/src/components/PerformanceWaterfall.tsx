@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, HardDrive, Wifi, Activity, Clock, Info, AlertCircle, ArrowUpDown, ChevronDown, ChevronRight } from 'lucide-react';
+import { Clock, Info, ArrowUpDown, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { ProductPerformance, HistoricalRun } from '../types/playwright';
 import { MonitorBrowserPageReport, MonitorHistoryReport, MonitorMetric } from '../types/monitor';
 import { ApiRequestInspector } from './ApiRequestInspector';
+import { ResourceTimeline } from './ResourceTimeline';
 
 interface PerformanceWaterfallProps {
   performance: ProductPerformance;
@@ -237,6 +238,15 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
       ? domInteractiveMetric.median
       : null;
 
+  const domContentLoadedMetric = getNavMetric(
+    'domContentLoaded',
+    'nav.milestone.domContentLoaded'
+  );
+  const domContentLoadedMs =
+    domContentLoadedMetric?.status === 'measured'
+      ? domContentLoadedMetric.median
+      : null;
+
   const firstPaintMetric = getNavMetric(
     'firstPaint',
     'nav.milestone.firstPaint'
@@ -290,21 +300,18 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
     (resource) => resource.durationMs >= 0 && resource.startOffsetMs >= 0
   );
   const mainThread = footprint?.mainThreadDiagnostics;
-  const resourceTimelineEnd = Math.max(
-    1,
-    ...resourceWaterfall.map((resource) => resource.startOffsetMs + resource.durationMs)
-  );
-  const resourceColor = (type: string) => {
-    switch (type.toLowerCase()) {
-      case 'script': return 'bg-amber-500';
-      case 'stylesheet': return 'bg-sky-500';
-      case 'font': return 'bg-purple-500';
-      case 'image': return 'bg-emerald-500';
-      case 'media': return 'bg-teal-500';
-      case 'document': return 'bg-indigo-500';
-      default: return 'bg-slate-400';
-    }
-  };
+  const ttfbMetric = getNavMetric('ttfb', 'nav.milestone.ttfb');
+  const ttfbMs = ttfbMetric?.status === 'measured' ? ttfbMetric.median : null;
+  const fcpMetric = performance.fcp?.metricContract;
+  const fcpMs =
+    fcpMetric?.status === 'measured'
+      ? fcpMetric.median
+      : Number.isFinite(performance.fcp?.value)
+      ? performance.fcp.value * (performance.fcp.unit === 's' ? 1000 : 1)
+      : null;
+  const lcpMs = Number.isFinite(performance.lcp.value)
+    ? performance.lcp.value * (performance.lcp.unit === 's' ? 1000 : 1)
+    : null;
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">
@@ -373,43 +380,18 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
             </div>
           )}
           {resourceWaterfall.length > 0 && (
-            <section className="space-y-2" aria-label="Per-resource request waterfall">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">Per-resource request timeline</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Latest run · bars use measured request start offsets and durations</p>
-                </div>
-                <div className="flex flex-wrap gap-2 text-[10px] font-mono text-slate-500">
-                  {['script', 'stylesheet', 'font', 'image'].map((type) => (
-                    <span key={type} className="flex items-center gap-1"><span className={`h-2 w-2 rounded-sm ${resourceColor(type)}`} />{type}</span>
-                  ))}
-                  <span className="flex items-center gap-1"><AlertCircle className="h-3 w-3 text-rose-500" />blocking candidate</span>
-                </div>
-              </div>
-              <div className="max-h-80 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-800">
-                {resourceWaterfall.slice(0, 75).map((resource, index) => {
-                  const left = (resource.startOffsetMs / resourceTimelineEnd) * 100;
-                  const width = Math.max(0.7, (resource.durationMs / resourceTimelineEnd) * 100);
-                  const name = resource.url.split('/').pop()?.split('?')[0] || resource.url;
-                  return (
-                    <div key={`${resource.url}-${index}`} className="grid grid-cols-[minmax(90px,30%)_1fr_58px] items-center gap-2 text-[10px] font-mono">
-                      <div className="flex min-w-0 items-center gap-1" title={resource.url}>
-                        {resource.renderBlockingCandidate && <AlertCircle className="h-3 w-3 shrink-0 text-rose-500" aria-label="Render-blocking candidate" />}
-                        <span className="truncate text-slate-600 dark:text-slate-300">{name}</span>
-                      </div>
-                      <div className="relative h-3 rounded-sm bg-slate-100 dark:bg-slate-800" title={`${resource.resourceType}: starts ${resource.startOffsetMs}ms, lasts ${resource.durationMs}ms`}>
-                        <div
-                          className={`absolute top-0 h-3 rounded-sm ${resourceColor(resource.resourceType)}`}
-                          style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%` }}
-                        />
-                      </div>
-                      <span className="text-right tabular-nums text-slate-500">{Math.round(resource.durationMs)}ms</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-slate-400"><span>0ms</span><span>{Math.round(resourceTimelineEnd)}ms</span></div>
-            </section>
+            <ResourceTimeline
+              resources={resourceWaterfall}
+              loadMs={totalNavMs}
+              ttfbMs={ttfbMs}
+              fcpMs={fcpMs}
+              lcpMs={lcpMs}
+              domInteractiveMs={domInteractiveMs}
+              domContentLoadedMs={domContentLoadedMs}
+              firstPaintMs={firstPaintMs}
+              browserName={browserName}
+              runTimestamp={pageReport?.lastRunAt ?? null}
+            />
           )}
           {mainThread && (
             <section className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
@@ -478,6 +460,9 @@ export const PerformanceWaterfall: React.FC<PerformanceWaterfallProps> = ({
             <div className="flex items-center gap-3 font-mono text-[11px]">
               {domInteractiveMs !== null && (
                 <span>DOM Interactive: {domInteractiveMs}ms</span>
+              )}
+              {domContentLoadedMs !== null && (
+                <span>DOMContentLoaded: {domContentLoadedMs}ms</span>
               )}
               {firstPaintMs !== null && <span>First Paint: {firstPaintMs}ms</span>}
               {cdpLayoutMs !== null && <span>CDP Layout: {cdpLayoutMs}ms</span>}

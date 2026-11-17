@@ -506,6 +506,13 @@ export const METRIC_DESCRIPTORS: MetricDescriptor[] = [
     extract: (r) => r.metrics.navigationTiming?.milestones.domInteractive.duration ?? { value: null, unit: 'ms', status: 'unavailable' },
   },
   {
+    key: 'nav.milestone.domContentLoaded',
+    label: 'Milestone: DOMContentLoaded',
+    category: 'navMilestones',
+    defaultUnit: 'ms',
+    extract: (r) => r.metrics.navigationTiming?.milestones.domContentLoaded?.duration ?? { value: null, unit: 'ms', status: 'unavailable', reason: 'domContentLoadedEventEnd unavailable' },
+  },
+  {
     key: 'nav.milestone.firstPaint',
     label: 'Milestone: First Paint (first-paint)',
     category: 'navMilestones',
@@ -1571,6 +1578,7 @@ function buildVariantDashboardBrowsers(
         loadEventPct: toDashboardMetric(bAgg?.metrics['nav.segment.loadEventPct'], '%', noPerfReason),
         ttfb: toDashboardMetric(bAgg?.metrics['nav.milestone.ttfb'], 'ms', noPerfReason),
         domInteractive: toDashboardMetric(bAgg?.metrics['nav.milestone.domInteractive'], 'ms', noPerfReason),
+        domContentLoaded: toDashboardMetric(bAgg?.metrics['nav.milestone.domContentLoaded'], 'ms', noPerfReason),
         firstPaint: toDashboardMetric(bAgg?.metrics['nav.milestone.firstPaint'], 'ms', noPerfReason),
         layoutAndPaint: toDashboardMetric(bAgg?.metrics['nav.milestone.layoutAndPaint'], 'ms', noPerfReason),
         cdpLayoutDuration: toDashboardMetric(bAgg?.metrics['nav.milestone.cdpLayoutDurationMs'], 'ms', noPerfReason),

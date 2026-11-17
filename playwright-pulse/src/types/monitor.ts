@@ -83,6 +83,7 @@ export interface MonitorNavigation {
   loadEventPct: MonitorMetric;
   ttfb: MonitorMetric;
   domInteractive: MonitorMetric;
+  domContentLoaded?: MonitorMetric;
   firstPaint: MonitorMetric;
   layoutAndPaint: MonitorMetric;
   cdpLayoutDuration: MonitorMetric;

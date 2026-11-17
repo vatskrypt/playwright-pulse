@@ -48,6 +48,7 @@ export interface NavigationTimingMetrics {
   milestones: {
     ttfb: { duration: MetricValue; percentage: MetricValue };
     domInteractive: { duration: MetricValue; percentage: MetricValue };
+    domContentLoaded?: { duration: MetricValue; percentage: MetricValue };
     firstPaint: { duration: MetricValue; percentage: MetricValue };
     layoutAndPaint: { duration: MetricValue; percentage: MetricValue };
     cdpLayoutDurationMs?: MetricValue;

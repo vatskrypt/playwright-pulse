@@ -55,6 +55,7 @@ export async function collectNavigationTiming(
       responseStart: nav.responseStart,
       responseEnd: nav.responseEnd,
       domInteractive: nav.domInteractive,
+      domContentLoadedEventEnd: nav.domContentLoadedEventEnd,
       domComplete: nav.domComplete,
       loadEventStart: nav.loadEventStart,
       loadEventEnd: nav.loadEventEnd,
@@ -82,6 +83,7 @@ export async function collectNavigationTiming(
       milestones: {
         ttfb: { duration: unavailableMetric, percentage: unavailablePct },
         domInteractive: { duration: unavailableMetric, percentage: unavailablePct },
+        domContentLoaded: { duration: unavailableMetric, percentage: unavailablePct },
         firstPaint: { duration: unavailableMetric, percentage: unavailablePct },
         layoutAndPaint: { duration: unavailableMetric, percentage: unavailablePct },
       },
@@ -170,6 +172,15 @@ export async function collectNavigationTiming(
   // DOM Interactive = domInteractive
   const domInteractive = calcMilestone(rawTiming.domInteractive);
 
+  // DOMContentLoaded = domContentLoadedEventEnd
+  const domContentLoaded = calcMilestone(
+    typeof rawTiming.domContentLoadedEventEnd === 'number' && rawTiming.domContentLoadedEventEnd > 0
+      ? rawTiming.domContentLoadedEventEnd
+      : null,
+    'ms',
+    'domContentLoadedEventEnd not emitted by engine'
+  );
+
   // First Paint = first-paint entry
   const firstPaint = calcMilestone(
     rawTiming.firstPaint,
@@ -218,6 +229,7 @@ export async function collectNavigationTiming(
     milestones: {
       ttfb,
       domInteractive,
+      domContentLoaded,
       firstPaint,
       layoutAndPaint,
       cdpLayoutDurationMs: cdpLayoutDuration,
