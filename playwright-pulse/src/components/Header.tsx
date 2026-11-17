@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity, BarChart3, Code2, Command, Compass, Download, Ellipsis,
-  Lock, Moon, Play, RefreshCw, SlidersHorizontal, Square, Sun, X,
+  Activity, BarChart3, Code2, Command, Compass, Download,
+  Lock, Moon, MoreVertical, Play, RefreshCw, SlidersHorizontal, Square, Sun, X,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -24,7 +24,28 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenExportModal, onOpenCommandPalette, activeView, setActiveView, isDemo = false,
   isSample = false, isStaticHost = false, isTestRunning = false,
 }) => {
-  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click or Esc
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
   const navItems = [
     { id: 'dashboard' as const, label: 'Monitors', icon: Activity },
     { id: 'comparison' as const, label: 'Overview', icon: BarChart3 },
@@ -65,38 +86,144 @@ export const Header: React.FC<HeaderProps> = ({
         <Kbd>A</Kbd>
       </div>
 
-      <div className="ml-auto flex h-10 shrink-0 items-center gap-2 border-r border-slate-200 pr-3 dark:border-slate-700">
-        <button type="button" onClick={onOpenCommandPalette} title="Open command palette · Cmd/Ctrl+K" className="flex h-10 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"><Command className="h-4 w-4" /><span className="hidden min-[1350px]:inline">Commands</span><Kbd>⌘K</Kbd></button>
-      </div>
+      {/* Right actions: Run All + Consolidated Dropdown Menu */}
+      <div className="ml-auto flex h-10 shrink-0 items-center gap-2">
+        {isTestRunning && onAbortTest ? (
+          <button type="button" onClick={onAbortTest} className="flex h-10 items-center gap-3 rounded-lg bg-rose-600 px-4 text-xs font-bold text-white hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+            <Square className="h-4 w-4 fill-current" />
+            <span>Abort</span>
+          </button>
+        ) : (
+          <button type="button" onClick={onRunAllTests} title="Run all tests · Shortcut: Shift+R" className="flex h-10 items-center gap-3 whitespace-nowrap rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-slate-950">
+            <Play className="h-4 w-4 fill-current" />
+            <span>Run All</span>
+            <Kbd inverse>⇧R</Kbd>
+          </button>
+        )}
 
-      {/* Desktop icon utility cluster */}
-      <div className="hidden h-10 shrink-0 items-center overflow-hidden rounded-lg border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800 min-[1100px]:flex">
-        <button type="button" onClick={onToggleDarkMode} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} className={iconButton}>{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
-        <button type="button" onClick={onOpenExportModal} aria-label="Export report and telemetry data" title="Export report and telemetry data" className={iconButton}><Download className="h-4 w-4" /></button>
-        {onLockDashboard && <button type="button" onClick={onLockDashboard} aria-label="Sign out and lock dashboard" title={userEmail ? `Signed in as ${userEmail} · Sign out` : 'Sign out and lock dashboard'} className={iconButton}><Lock className="h-4 w-4" /></button>}
-        {onRefreshDashboardData && <button type="button" disabled={isTestRunning} onClick={onRefreshDashboardData} aria-label="Refresh dashboard data" title="Refresh dashboard data" className={`${iconButton} disabled:opacity-50`}><RefreshCw className={`h-4 w-4 ${isTestRunning ? 'animate-spin' : ''}`} /></button>}
-      </div>
+        {/* Consolidated dropdown menu */}
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            aria-label="Open controls and options menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="hidden sm:inline">Options</span>
+            <MoreVertical className="h-4 w-4 text-slate-500" />
+          </button>
 
-      {/* Primary action cluster */}
-      <div className="flex h-10 shrink-0 items-center gap-2">
-        <button type="button" onClick={onOpenSuiteControls} title="Open Suite Runner and Controls" className="hidden h-10 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-slate-100 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 min-[1100px]:flex"><SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /><span className="hidden min-[1350px]:inline">Controls</span></button>
-        {isTestRunning && onAbortTest ? <button type="button" onClick={onAbortTest} className="flex h-10 items-center gap-3 rounded-lg bg-rose-600 px-4 text-xs font-bold text-white hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"><Square className="h-4 w-4 fill-current" /><span>Abort</span></button> : <button type="button" onClick={onRunAllTests} title="Run all tests · Shortcut: Shift+R" className="flex h-10 items-center gap-3 whitespace-nowrap rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-slate-950"><Play className="h-4 w-4 fill-current" /><span>Run All</span><Kbd inverse>⇧R</Kbd></button>}
-        <div className="relative min-[1100px]:hidden">
-          <button type="button" aria-label="Open more controls" aria-expanded={overflowOpen} onClick={() => setOverflowOpen((value) => !value)} className={`${iconButton} border border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800`}><Ellipsis className="h-5 w-5" /></button>
-          {overflowOpen && <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-slate-300 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-            <div className="mb-1 flex items-center justify-between px-2 py-1"><span className="text-xs font-bold text-slate-700 dark:text-slate-200">More controls</span><button aria-label="Close menu" onClick={() => setOverflowOpen(false)} className="rounded p-1 text-slate-500 focus-visible:ring-2 focus-visible:ring-emerald-500"><X className="h-4 w-4" /></button></div>
-            {[
-              { label: 'Monitors', icon: Activity, run: () => setActiveView('dashboard') },
-              { label: 'Overview', icon: BarChart3, run: () => setActiveView('comparison') },
-              { label: 'DOM Discovery', icon: Compass, run: () => setActiveView('discovery') },
-              { label: darkMode ? 'Light theme' : 'Dark theme', icon: darkMode ? Sun : Moon, run: onToggleDarkMode },
-              ...(onRefreshDashboardData ? [{ label: 'Refresh data', icon: RefreshCw, run: onRefreshDashboardData }] : []),
-              { label: 'Suite Controls', icon: SlidersHorizontal, run: onOpenSuiteControls },
-              { label: 'Specs', icon: Code2, run: onOpenSpecsModal },
-              { label: 'Export', icon: Download, run: onOpenExportModal },
-              ...(onLockDashboard ? [{ label: 'Sign out', icon: Lock, run: onLockDashboard }] : []),
-            ].map(({ label, icon: Icon, run }) => <button key={label} type="button" onClick={() => { setOverflowOpen(false); run?.(); }} className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"><Icon className="h-4 w-4" /><span>{label}</span></button>)}
-          </div>}
+          {menuOpen && (
+            <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-slate-300 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="mb-1 flex items-center justify-between border-b border-slate-100 px-2.5 py-1.5 dark:border-slate-800">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Controls & Tools</span>
+                <button
+                  aria-label="Close menu"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded p-1 text-slate-400 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:text-slate-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-0.5 pt-1">
+                {/* 1. Suite Controls */}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onOpenSuiteControls(); }}
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Control Center</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">Suite</span>
+                </button>
+
+                {/* 2. Commands Palette */}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onOpenCommandPalette(); }}
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Command className="h-4 w-4 text-slate-500" />
+                    <span>Commands Palette</span>
+                  </span>
+                  <kbd className="rounded border border-slate-300 px-1 font-mono text-[10px] dark:border-slate-700">⌘K</kbd>
+                </button>
+
+                {/* 3. Download / Export report */}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onOpenExportModal(); }}
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Download className="h-4 w-4 text-sky-500" />
+                    <span>Export Telemetry (JSON)</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">Data</span>
+                </button>
+
+                {/* 4. Refresh button */}
+                {onRefreshDashboardData && (
+                  <button
+                    type="button"
+                    disabled={isTestRunning}
+                    onClick={() => { setMenuOpen(false); onRefreshDashboardData(); }}
+                    className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <RefreshCw className={`h-4 w-4 text-emerald-500 ${isTestRunning ? 'animate-spin' : ''}`} />
+                      <span>Refresh Dashboard</span>
+                    </span>
+                  </button>
+                )}
+
+                {/* 5. Theme Toggle */}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onToggleDarkMode(); }}
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2.5">
+                    {darkMode ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4 text-indigo-500" />}
+                    <span>{darkMode ? 'Light Theme' : 'Dark Theme'}</span>
+                  </span>
+                </button>
+
+                {/* Mobile navigation fallback items if screen is small */}
+                <div className="my-1 border-t border-slate-100 dark:border-slate-800 md:hidden" />
+                <div className="space-y-0.5 md:hidden">
+                  <button type="button" onClick={() => { setMenuOpen(false); setActiveView('dashboard'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Activity className="h-4 w-4" /><span>Monitors</span></button>
+                  <button type="button" onClick={() => { setMenuOpen(false); setActiveView('comparison'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><BarChart3 className="h-4 w-4" /><span>Overview</span></button>
+                  <button type="button" onClick={() => { setMenuOpen(false); setActiveView('discovery'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Compass className="h-4 w-4" /><span>DOM Discovery</span></button>
+                  <button type="button" onClick={() => { setMenuOpen(false); onOpenSpecsModal(); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Code2 className="h-4 w-4" /><span>Specs</span></button>
+                </div>
+
+                {/* 6. Sign Out / Lock Dashboard */}
+                {onLockDashboard && (
+                  <>
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <button
+                      type="button"
+                      onClick={() => { setMenuOpen(false); onLockDashboard(); }}
+                      className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Lock className="h-4 w-4" />
+                        <span>Sign Out</span>
+                      </span>
+                      {userEmail && <span className="max-w-[100px] truncate font-mono text-[10px] text-slate-400">{userEmail}</span>}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
