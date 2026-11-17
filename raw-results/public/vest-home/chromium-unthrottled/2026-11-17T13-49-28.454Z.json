@@ -1,0 +1,952 @@
+{
+  "pageId": "vest-home",
+  "mode": "public",
+  "pageName": "VestMind Home",
+  "url": "https://vestmind.in/",
+  "browser": "chromium-unthrottled",
+  "browserVersion": "158.0.8127.18",
+  "runNumber": 5,
+  "runCount": 5,
+  "timestamp": "2026-11-17T13:49:28.454Z",
+  "warmCache": false,
+  "cacheMode": "cold",
+  "throttling": {
+    "applied": false,
+    "reason": "Chromium unthrottled control group"
+  },
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 10000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "metrics": {
+    "navigationTiming": {
+      "totalNavigationTimeMs": {
+        "value": 2167.4,
+        "unit": "ms",
+        "status": "measured"
+      },
+      "segments": {
+        "prefetchQueue": {
+          "duration": {
+            "value": 0.2,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.01,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "redirect": {
+          "duration": {
+            "value": 0,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "dns": {
+          "duration": {
+            "value": 0.8,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.04,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "tcpConnect": {
+          "duration": {
+            "value": 243.7,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 11.24,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "tls": {
+          "duration": {
+            "value": 242.6,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 11.19,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "serverWait": {
+          "duration": {
+            "value": 241.7,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 11.15,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "contentDownload": {
+          "duration": {
+            "value": 238.9,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 11.02,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domProcessing": {
+          "duration": {
+            "value": 1197.8,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 55.26,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "loadEvent": {
+          "duration": {
+            "value": 0.2,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.01,
+            "unit": "%",
+            "status": "measured"
+          }
+        }
+      },
+      "milestones": {
+        "ttfb": {
+          "duration": {
+            "value": 730.5,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 33.7,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domInteractive": {
+          "duration": {
+            "value": 1903.6,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 87.83,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domContentLoaded": {
+          "duration": {
+            "value": 1989.6,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 91.8,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "firstPaint": {
+          "duration": {
+            "value": 1928,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 88.95,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "layoutAndPaint": {
+          "duration": {
+            "value": 958.6,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 44.23,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "cdpLayoutDurationMs": {
+          "value": 0,
+          "unit": "ms",
+          "status": "measured"
+        }
+      },
+      "documentRequest": {
+        "url": "https://vestmind.in/",
+        "method": "GET",
+        "status": 200,
+        "transferSize": 30808,
+        "bodySize": 30808,
+        "headers": {
+          "server": "nginx/1.24.0 (Ubuntu)",
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-type": "text/html; charset=UTF-8",
+          "content-encoding": "gzip"
+        }
+      }
+    },
+    "webVitals": {
+      "lcp": {
+        "value": 1928,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "good",
+        "lcpAttribution": {
+          "target": "#how-it-works>div.ways-scene>div.ways-stage>div.ways-intro>p",
+          "tagName": "p",
+          "textSnippet": "VestMind learns how you invest, adapts to what’s around you, and watches what matters so you never compete with the mark...",
+          "size": 68717,
+          "rect": {
+            "x": 464,
+            "y": 304,
+            "width": 352,
+            "height": 54
+          },
+          "subParts": {
+            "ttfbMs": 730.5,
+            "loadDelayMs": 0,
+            "loadDurationMs": 0,
+            "renderDelayMs": 1197.5
+          },
+          "screenshotRelPath": "lcp-paint/vest-home-chromium-unthrottled.png"
+        }
+      },
+      "inp": {
+        "value": 120,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "good"
+      },
+      "cls": {
+        "value": 0.0171,
+        "unit": "",
+        "status": "measured",
+        "rating": "good"
+      },
+      "fcp": {
+        "value": 1928,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "needs-improvement",
+        "crossCheckedValue": 1928
+      },
+      "ttfb": {
+        "value": 730.5,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "good",
+        "crossCheckedValue": 730.5
+      }
+    },
+    "networkFootprint": {
+      "totalRequests": {
+        "value": 38,
+        "unit": "requests",
+        "status": "measured"
+      },
+      "totalPageWeightBytes": {
+        "value": 538204,
+        "unit": "bytes",
+        "status": "measured"
+      },
+      "jsSize": {
+        "bytes": {
+          "value": 156810,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 29.14,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 12,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "imagesMediaSize": {
+        "bytes": {
+          "value": 161907,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 30.08,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 10,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "cssWebfontSize": {
+        "bytes": {
+          "value": 188291,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 34.99,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 14,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "otherSize": {
+        "bytes": {
+          "value": 31196,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 5.8,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 2,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "statusDistribution": {
+        "status2xx": {
+          "value": 38,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status3xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status4xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status5xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "other": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        }
+      },
+      "redirectCount": {
+        "value": 0,
+        "unit": "redirects",
+        "status": "measured"
+      },
+      "slowRequests": [],
+      "resourceWaterfall": [
+        {
+          "url": "https://vestmind.in/",
+          "resourceType": "document",
+          "status": 200,
+          "startOffsetMs": 0,
+          "durationMs": 969.12,
+          "transferSizeBytes": 30808,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/styles/vestmindcore.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 749.74,
+          "durationMs": 460.51,
+          "transferSizeBytes": 3554,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/i18n/vestmind-i18n.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 750.42,
+          "durationMs": 464.13,
+          "transferSizeBytes": 30199,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/vestmindLandingHero-1920.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 750.65,
+          "durationMs": 938.47,
+          "transferSizeBytes": 40931,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/manrope-latin.a30ddcd3.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 750.83,
+          "durationMs": 709.86,
+          "transferSizeBytes": 25189,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin.153fc85b.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 751.38,
+          "durationMs": 728.75,
+          "transferSizeBytes": 27701,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/tokens.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 751.66,
+          "durationMs": 705.32,
+          "transferSizeBytes": 1048,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/layout.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 751.89,
+          "durationMs": 705.75,
+          "transferSizeBytes": 3491,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/primary-button/primary-button.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 752.11,
+          "durationMs": 705.77,
+          "transferSizeBytes": 1164,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/landing.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 752.61,
+          "durationMs": 706.21,
+          "transferSizeBytes": 42899,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/explainer.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 752.85,
+          "durationMs": 936.14,
+          "transferSizeBytes": 11503,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/primary-menu.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 753.42,
+          "durationMs": 938.26,
+          "transferSizeBytes": 20366,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/site-footer.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 754.3,
+          "durationMs": 936.55,
+          "transferSizeBytes": 2465,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/config.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 970.07,
+          "durationMs": 711.48,
+          "transferSizeBytes": 452,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/tool-memory.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 970.66,
+          "durationMs": 712.27,
+          "transferSizeBytes": 3827,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/i18n/vestmind-i18n.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 1216.14,
+          "durationMs": 471.23,
+          "transferSizeBytes": 5110,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/app.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1216.15,
+          "durationMs": 747.94,
+          "transferSizeBytes": 80026,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/logo/logo.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1217.14,
+          "durationMs": 945.73,
+          "transferSizeBytes": 1249,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1217.72,
+          "durationMs": 956.57,
+          "transferSizeBytes": 836,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu-post-login/primary-menu-post-login.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1218.13,
+          "durationMs": 961.29,
+          "transferSizeBytes": 3892,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/products-dropdown/products-dropdown.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1218.38,
+          "durationMs": 966.49,
+          "transferSizeBytes": 1027,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1218.61,
+          "durationMs": 952.33,
+          "transferSizeBytes": 23278,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/site-footer/site-footer.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1220.03,
+          "durationMs": 960.53,
+          "transferSizeBytes": 2313,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1220.29,
+          "durationMs": 970.32,
+          "transferSizeBytes": 3918,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/analytics/vestmind-analytics.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 1220.53,
+          "durationMs": 741.77,
+          "transferSizeBytes": 5793,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/manrope-latin-ext.3911b66d.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 1272.94,
+          "durationMs": 463.75,
+          "transferSizeBytes": 15446,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/images/generated/landingPageCapitalMoves-1280.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1720.02,
+          "durationMs": 246.75,
+          "transferSizeBytes": 16769,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/clarityYoucanSee-1280.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1722.12,
+          "durationMs": 243.73,
+          "transferSizeBytes": 19726,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/yourPortfolioRemainsYours-1280.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1725.76,
+          "durationMs": 242.32,
+          "transferSizeBytes": 7028,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestCallBackground-420.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1733.81,
+          "durationMs": 245.28,
+          "transferSizeBytes": 17629,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestFolioBackground-420.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1735.56,
+          "durationMs": 245.9,
+          "transferSizeBytes": 14842,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/vestmindCouplePortrait-512.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1735.91,
+          "durationMs": 244.22,
+          "transferSizeBytes": 15829,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestMonitorBackground-420.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1736.79,
+          "durationMs": 245.6,
+          "transferSizeBytes": 10895,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestFireBackground-420.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1737.14,
+          "durationMs": 246.64,
+          "transferSizeBytes": 16945,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestMindIconTransparentBack-64.webp",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1796.89,
+          "durationMs": 243.38,
+          "transferSizeBytes": 1313,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin-ext.38e3b8fd.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 1799.57,
+          "durationMs": 273.15,
+          "transferSizeBytes": 22072,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 1917.54,
+          "durationMs": 244.71,
+          "transferSizeBytes": 6283,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/api/analytics/collect",
+          "resourceType": "fetch",
+          "status": 202,
+          "startOffsetMs": 5928.92,
+          "durationMs": 250.51,
+          "transferSizeBytes": 388,
+          "renderBlockingCandidate": false
+        }
+      ],
+      "slowRequestThresholdMs": 1000,
+      "cdpPerformanceMetrics": {
+        "layoutDurationMs": {
+          "value": 189.52,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "scriptDurationMs": {
+          "value": 72.25,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "taskDurationMs": {
+          "value": 2002.05,
+          "unit": "ms",
+          "status": "measured"
+        }
+      },
+      "mainThreadDiagnostics": {
+        "longTaskTotalMs": 175,
+        "longTaskCount": 2,
+        "scriptEvaluationMs": 72.25,
+        "styleLayoutMs": 189.52,
+        "parseResidualMs": 936.03,
+        "loafSupported": true,
+        "loafFrames": [
+          {
+            "startTime": 754.8999999999942,
+            "duration": 1037.8999999999942,
+            "blockingDuration": 49.2,
+            "scripts": [
+              {
+                "invoker": "https://vestmind.in/components/i18n/vestmind-i18n.js",
+                "sourceUrl": "https://vestmind.in/components/i18n/vestmind-i18n.js",
+                "sourceFunctionName": "",
+                "duration": 6.5,
+                "forcedStyleAndLayoutDuration": 0
+              }
+            ]
+          },
+          {
+            "startTime": 1903.5,
+            "duration": 184.79999999998836,
+            "blockingDuration": 36.4,
+            "scripts": [
+              {
+                "invoker": "https://vestmind.in/components/primary-menu/primary-menu.js",
+                "sourceUrl": "https://vestmind.in/components/primary-menu/primary-menu.js",
+                "sourceFunctionName": "",
+                "duration": 6.7999999999883585,
+                "forcedStyleAndLayoutDuration": 0
+              },
+              {
+                "invoker": "#document.onDOMContentLoaded",
+                "sourceUrl": "https://vestmind.in/app.js",
+                "sourceFunctionName": "",
+                "duration": 66,
+                "forcedStyleAndLayoutDuration": 50.2
+              }
+            ]
+          },
+          {
+            "startTime": 1799,
+            "duration": 53.39999999999418,
+            "blockingDuration": 0,
+            "scripts": []
+          },
+          {
+            "startTime": 3507.7000000000116,
+            "duration": 81.09999999997672,
+            "blockingDuration": 0,
+            "scripts": [
+              {
+                "invoker": "FrameRequestCallback",
+                "sourceUrl": "https://vestmind.in/app.js",
+                "sourceFunctionName": "paint",
+                "duration": 6.899999999994179,
+                "forcedStyleAndLayoutDuration": 6.7
+              }
+            ]
+          },
+          {
+            "startTime": 6017.100000000006,
+            "duration": 51.19999999998254,
+            "blockingDuration": 0,
+            "scripts": []
+          },
+          {
+            "startTime": 6182.700000000012,
+            "duration": 63.19999999998254,
+            "blockingDuration": 0,
+            "scripts": []
+          },
+          {
+            "startTime": 6968,
+            "duration": 52.10000000000582,
+            "blockingDuration": 0,
+            "scripts": []
+          },
+          {
+            "startTime": 13844,
+            "duration": 70.39999999999418,
+            "blockingDuration": 0,
+            "scripts": []
+          },
+          {
+            "startTime": 14136.100000000006,
+            "duration": 51.29999999998836,
+            "blockingDuration": 0,
+            "scripts": []
+          },
+          {
+            "startTime": 14191.700000000012,
+            "duration": 61.5,
+            "blockingDuration": 0,
+            "scripts": []
+          }
+        ]
+      },
+      "runHistory": {
+        "runNumber": 5,
+        "runCount": 5,
+        "timestamp": "2026-11-17T13:49:28.454Z"
+      }
+    },
+    "runtimeHealth": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiCalls": {
+        "totalCalls": {
+          "value": 1,
+          "unit": "calls",
+          "status": "measured"
+        },
+        "failedCalls": {
+          "value": 0,
+          "unit": "calls",
+          "status": "measured"
+        },
+        "errorRate": {
+          "value": 0,
+          "unit": "%",
+          "status": "measured"
+        },
+        "averageLatencyMs": {
+          "value": 250.51,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "rawLatenciesMs": [
+          250.51
+        ],
+        "sampleCount": 1,
+        "calls": [
+          {
+            "url": "https://vestmind.in/api/analytics/collect",
+            "method": "POST",
+            "resourceType": "fetch",
+            "status": 202,
+            "statusText": "Accepted",
+            "durationMs": 250.51,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-17T13:49:34.709Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 245.92,
+              "downloadMs": 4.25
+            },
+            "sizes": {
+              "requestHeadersSize": 721,
+              "requestBodySize": 412,
+              "responseHeadersSize": 0,
+              "responseBodySize": 388,
+              "transferSize": 388
+            },
+            "requestHeaders": {
+              "content-type": "application/json",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+              "referer": "https://vestmind.in/"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Tue, 17 Nov 2026 13:49:34 GMT",
+              "content-length": "14"
+            },
+            "postData": "{\"anonId\":\"anon_14930908331dbe32a002f396\",\"sessionId\":\"ses_2e92f902b12c526638221d96\",\"page\":\"/\",\"title\":\"Vestmind - AI investment intelligence for Indian investors\",\"referrer\":\"\",\"utm\":{},\"events\":[{\"event\":\"session_started\",\"props\":{},\"ts\":1794923370392,\"page\":\"/\"},{\"event\":\"page_viewed\",\"props\":{\"path\":\"/\",\"label\":\"Vestmind - AI investment intelligence for Indian investors\"},\"ts\":1794923370392,\"page\":\"/\"}]}"
+          }
+        ]
+      }
+    }
+  }
+}
