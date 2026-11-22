@@ -934,7 +934,6 @@ export default function App() {
                 activeMode={activeMode}
                 isStaticHost={isStaticHost}
                 browserReport={(() => {
-                  if (selectedPageProjection) return selectedPageProjection.browsers?.[diagnosticBrowser];
                   return selectedPageProjection ? getBrowserReport(selectedPageProjection, activeMode, diagnosticBrowser) : undefined;
                 })()}
                 insights={currentPageInsights}
