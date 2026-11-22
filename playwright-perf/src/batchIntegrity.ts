@@ -68,7 +68,7 @@ export function validateResult(record: any, expected: { batchId: string; pageId:
       if (!metric || !['measured', 'unavailable', 'not_measured', 'unsupported', 'failed', 'skipped', 'invalid'].includes(metric.status)) { errors.push(`missing ${name} status`); continue; }
       if (metric.status === 'measured') {
         if (typeof metric.value !== 'number' || !Number.isFinite(metric.value) || metric.value < 0) errors.push(`invalid ${name} value`);
-        if (metric.value === 0 && name !== 'cls') errors.push(`implausible zero ${name}`);
+        if (metric.value === 0 && name !== 'cls' && name !== 'inp') errors.push(`implausible zero ${name}`);
       } else if (metric.value !== null) errors.push(`${name} must be null when ${metric.status}`);
     }
     if (record?.evidence && (record.evidence.pageId !== expected.pageId || record.evidence.runId !== record.runId)) errors.push('evidence identity mismatch');

@@ -185,7 +185,13 @@ try {
   }
 
   collectBatchResults(root, manifest, primaryPages.map(p => ({ id: p.id, url: p.url, mode: p.mode || (p.requiresAuth ? 'auth' : 'public') })), elementPages, runs);
-  if (manifest.missingResults.length || manifest.invalidResults.length) throw new Error('Result integrity validation failed');
+  if (manifest.missingResults.length || manifest.invalidResults.length) {
+    const details = [
+      ...manifest.missingResults.map((m) => `missing: ${m}`),
+      ...manifest.invalidResults.map((i) => `invalid: ${i}`),
+    ].join('; ');
+    throw new Error(`Result integrity validation failed (${details})`);
+  }
   if (fs.existsSync(dashboardDir)) fs.cpSync(dashboardDir, dashboardBackup, { recursive: true });
   aggregationStarted = true;
   const report = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'report'], { cwd: root, env: { ...env, PULSE_COVERAGE_GAPS: manifest.coverageGaps.map(g => g.split(':')[0]).join(',') }, encoding: 'utf8', shell: process.platform === 'win32', maxBuffer: 16 * 1024 * 1024 });

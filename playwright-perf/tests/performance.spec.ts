@@ -311,7 +311,7 @@ for (const scheduled of scheduledRuns) {
         if (webVitals.inp.value === null && interactionResults.length > 0) {
           const observedInp = interactionResults
             .map((result) => result.observedInp)
-            .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+            .filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0);
           if (observedInp.length > 0) {
             const pageInp = Math.max(...observedInp);
             webVitals.inp = {

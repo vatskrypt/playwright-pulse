@@ -371,7 +371,7 @@ export async function readLCP(
     };
   }
 
-  if (probe.lcp !== null && probe.lcp !== undefined) {
+  if (probe.lcp !== null && probe.lcp !== undefined && Number(probe.lcp) > 0) {
     const val = Number(Number(probe.lcp).toFixed(2));
     return {
       value: val,
@@ -443,7 +443,7 @@ export async function collectRemainingWebVitals(
     })
     .map((frame) => frame.evaluate(() => (window as any).__vitals?.inp ?? null).catch(() => null)));
   const observedInpValues = [data.inp, ...frameInpValues]
-    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0);
   const pageInp = observedInpValues.length ? Math.max(...observedInpValues) : null;
 
   // 1. CLS (Cumulative Layout Shift)
@@ -508,8 +508,8 @@ export async function collectRemainingWebVitals(
       reason: 'browser-api-unsupported',
     };
   } else {
-    const fcpVal = data.fcp !== null ? data.fcp : data.crossCheck.fcp;
-    if (fcpVal !== null && fcpVal !== undefined) {
+    const fcpVal = (data.fcp !== null && Number(data.fcp) > 0) ? data.fcp : data.crossCheck.fcp;
+    if (fcpVal !== null && fcpVal !== undefined && Number(fcpVal) > 0) {
       const val = Number(Number(fcpVal).toFixed(2));
       fcpMetric = {
         value: val,
@@ -530,8 +530,8 @@ export async function collectRemainingWebVitals(
 
   // 4. TTFB (Time to First Byte) - cross-checked with Navigation Timing
   let ttfbMetric: WebVitalMetric;
-  const ttfbVal = data.ttfb !== null ? data.ttfb : data.crossCheck.ttfb;
-  if (ttfbVal !== null && ttfbVal !== undefined) {
+  const ttfbVal = (data.ttfb !== null && Number(data.ttfb) > 0) ? data.ttfb : data.crossCheck.ttfb;
+  if (ttfbVal !== null && ttfbVal !== undefined && Number(ttfbVal) > 0) {
     const val = Number(Number(ttfbVal).toFixed(2));
     ttfbMetric = {
       value: val,
