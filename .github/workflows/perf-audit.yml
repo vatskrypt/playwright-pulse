@@ -84,6 +84,7 @@ jobs:
             if [ -d "$TMP_HIST/dashboard" ]; then
               mkdir -p playwright-perf/reports/dashboard
               cp -r "$TMP_HIST/dashboard"/. playwright-perf/reports/dashboard/ || true
+              cp -r "$TMP_HIST/dashboard" playwright-perf/reports/dashboard-previous || true
               echo "Restored previous dashboard snapshot for scoped-run merging."
             fi
           else
@@ -227,6 +228,7 @@ jobs:
           PULSE_BATCH_ID: ${{ steps.batch_identity.outputs.batch_id }}
         run: |
           npm run emit-dashboard
+          node scripts/mergeDashboardVariants.mjs reports/dashboard reports/dashboard-previous
           npm run report
 
       # Publication requires an explicit batch identity and a publishable preparation.
