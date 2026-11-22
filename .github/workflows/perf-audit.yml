@@ -45,8 +45,8 @@ on:
           - firefox
           - webkit
   schedule:
-    # Run once every 3 days at 02:00 UTC (07:30 IST)
-    - cron: "0 2 */3 * *"
+    # Run every 10th day of the month at 02:00 UTC (07:30 IST).
+    - cron: "0 2 */10 * *"
 
 permissions:
   contents: write
@@ -206,9 +206,18 @@ jobs:
           npx playwright test tests/accessibility.spec.ts $PROJECT_ARG
 
       # 5. Aggregate JSON & Render Reports
+      - name: Read current batch identity
+        id: batch_identity
+        if: success()
+        working-directory: playwright-perf
+        shell: bash
+        run: echo "batch_id=$(tr -d '\r\n' < results/current-batch-id.txt)" >> "$GITHUB_OUTPUT"
+
       - name: Aggregate results and emit dashboard contract
         if: success()
         working-directory: playwright-perf
+        env:
+          PULSE_BATCH_ID: ${{ steps.batch_identity.outputs.batch_id }}
         run: |
           npm run emit-dashboard
           npm run report
