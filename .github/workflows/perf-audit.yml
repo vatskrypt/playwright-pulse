@@ -96,7 +96,9 @@ jobs:
       # typecheck needs the frontend workspace dependencies available as well.
       - name: Install playwright-pulse dependencies for shared typecheck
         working-directory: playwright-pulse
-        run: npm install --force --no-audit --no-fund
+        run: |
+          npm install --force --no-audit --no-fund
+          npm install --no-save --package-lock=false @typescript/typescript-linux-x64@7.0.2
 
       - name: Typecheck playwright-perf
         working-directory: playwright-perf
@@ -262,6 +264,7 @@ jobs:
           test -n "$VITE_SUPABASE_ANON_KEY"
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           npm install --force --no-audit --no-fund
+          npm install --no-save --package-lock=false @typescript/typescript-linux-x64@7.0.2
           npm run lint
           PULSE_DASHBOARD_SOURCE="../playwright-perf/prepared-dashboard" npm run sync-data
           npm run generate-ai-insights

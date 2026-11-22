@@ -25,7 +25,9 @@ jobs:
         run: npm ci --force --no-audit --no-fund
       - name: Install frontend dependencies for shared typecheck
         working-directory: playwright-pulse
-        run: npm install --force --no-audit --no-fund
+        run: |
+          npm install --force --no-audit --no-fund
+          npm install --no-save --package-lock=false @typescript/typescript-linux-x64@7.0.2
       - name: Typecheck backend
         working-directory: playwright-perf
         run: npm run lint
@@ -38,7 +40,9 @@ jobs:
         run: node --test --import tsx tests/prepareDashboard.integration.spec.ts
       - name: Install frontend dependencies
         working-directory: playwright-pulse
-        run: npm install --force --no-audit --no-fund
+        run: |
+          npm install --force --no-audit --no-fund
+          npm install --no-save --package-lock=false @typescript/typescript-linux-x64@7.0.2
       - name: Run publisher and Vite handoff tests
         working-directory: playwright-pulse
         run: node --test --import tsx scripts/publishBatch.test.ts && npx playwright test --config=playwright-loader.config.ts
