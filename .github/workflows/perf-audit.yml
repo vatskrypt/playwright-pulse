@@ -118,8 +118,10 @@ jobs:
 
       - name: Install Playwright browsers & system deps
         working-directory: playwright-perf
+        env:
+          REQUESTED_PROJECT: ${{ inputs.project || 'chromium' }}
         run: |
-          PROJECT="${{ inputs.project || 'chromium' }}"
+          PROJECT="$REQUESTED_PROJECT"
           if [ "$PROJECT" = "chromium" ] || [ "$PROJECT" = "chromium-unthrottled" ]; then
             TARGET="chromium"
           elif [ "$PROJECT" = "firefox" ]; then
@@ -166,58 +168,6 @@ jobs:
           PROJECTS: ${{ inputs.project == 'all' && 'chromium,chromium-unthrottled,firefox,webkit' || inputs.project == 'chromium-unthrottled' && 'chromium,chromium-unthrottled' || inputs.project || 'chromium' }}
           ALLOW_PRODUCTION_TESTS: 'true'
         run: npm run all
-
-      # Legacy category-by-category commands are retained for historical reference
-      # but disabled so they cannot create an untracked second batch.
-      - name: Probe browser capabilities
-        if: ${{ false }}
-        working-directory: playwright-perf
-        run: |
-          PROJECT_ARG=""
-          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
-            PROJECT_ARG="--project=${{ inputs.project }}"
-          fi
-          npx playwright test tests/capabilities.spec.ts $PROJECT_ARG
-
-      - name: Run Element Baseline checks
-        if: ${{ false }}
-        working-directory: playwright-perf
-        env:
-          PAGE: ${{ inputs.page }}
-          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
-        run: |
-          PROJECT_ARG=""
-          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
-            PROJECT_ARG="--project=${{ inputs.project }}"
-          fi
-          npx playwright test tests/elements $PROJECT_ARG
-
-      - name: Run Web Performance & CWV Benchmarks
-        if: ${{ false }}
-        working-directory: playwright-perf
-        env:
-          PAGE: ${{ inputs.page }}
-          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
-          RUNS: ${{ inputs.runs || '5' }}
-        run: |
-          PROJECT_ARG=""
-          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
-            PROJECT_ARG="--project=${{ inputs.project }}"
-          fi
-          npx playwright test tests/performance.spec.ts $PROJECT_ARG
-
-      - name: Run Accessibility Audits
-        if: ${{ false }}
-        working-directory: playwright-perf
-        env:
-          PAGE: ${{ inputs.page }}
-          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
-        run: |
-          PROJECT_ARG=""
-          if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
-            PROJECT_ARG="--project=${{ inputs.project }}"
-          fi
-          npx playwright test tests/accessibility.spec.ts $PROJECT_ARG
 
       # 5. Aggregate JSON & Render Reports
       - name: Read current batch identity
@@ -283,6 +233,7 @@ jobs:
           npm run build
 
       - name: Upload playwright-pulse dist artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-pulse-dist
