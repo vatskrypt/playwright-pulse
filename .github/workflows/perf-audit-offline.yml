@@ -23,6 +23,9 @@ jobs:
       - name: Install backend dependencies
         working-directory: playwright-perf
         run: npm ci --force --no-audit --no-fund
+      - name: Install frontend dependencies for shared typecheck
+        working-directory: playwright-pulse
+        run: npm ci --force --no-audit --no-fund
       - name: Typecheck backend
         working-directory: playwright-perf
         run: npm run lint

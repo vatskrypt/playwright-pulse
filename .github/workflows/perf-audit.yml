@@ -92,6 +92,12 @@ jobs:
         # npm ci keeps the audit tied to the committed lockfile.
         run: npm ci --force --no-audit --no-fund
 
+      # The backend tsconfig includes a few shared frontend contracts, so its
+      # typecheck needs the frontend workspace dependencies available as well.
+      - name: Install playwright-pulse dependencies for shared typecheck
+        working-directory: playwright-pulse
+        run: npm ci --force --no-audit --no-fund
+
       - name: Typecheck playwright-perf
         working-directory: playwright-perf
         run: npm run lint
