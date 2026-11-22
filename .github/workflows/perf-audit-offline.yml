@@ -25,7 +25,7 @@ jobs:
         run: npm ci --force --no-audit --no-fund
       - name: Install frontend dependencies for shared typecheck
         working-directory: playwright-pulse
-        run: npm ci --force --no-audit --no-fund
+        run: npm install --force --no-audit --no-fund
       - name: Typecheck backend
         working-directory: playwright-perf
         run: npm run lint
@@ -38,7 +38,7 @@ jobs:
         run: node --test --import tsx tests/prepareDashboard.integration.spec.ts
       - name: Install frontend dependencies
         working-directory: playwright-pulse
-        run: npm ci --force --no-audit --no-fund
+        run: npm install --force --no-audit --no-fund
       - name: Run publisher and Vite handoff tests
         working-directory: playwright-pulse
         run: node --test --import tsx scripts/publishBatch.test.ts && npx playwright test --config=playwright-loader.config.ts
