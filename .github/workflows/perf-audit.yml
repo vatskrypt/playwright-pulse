@@ -45,8 +45,8 @@ on:
           - firefox
           - webkit
   schedule:
-    # Run every 10th day of the month at 02:00 UTC (07:30 IST).
-    - cron: "0 2 */10 * *"
+    # Run roughly every 10 days at 02:00 UTC (07:30 IST), without month-boundary back-to-back runs.
+    - cron: "0 2 1,11,21 * *"
 
 permissions:
   contents: write
