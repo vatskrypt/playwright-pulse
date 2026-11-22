@@ -227,9 +227,8 @@ jobs:
         env:
           PULSE_BATCH_ID: ${{ steps.batch_identity.outputs.batch_id }}
         run: |
-          npm run emit-dashboard
-          node scripts/mergeDashboardVariants.mjs reports/dashboard reports/dashboard-previous
           npm run report
+          node scripts/mergeDashboardVariants.mjs reports/dashboard reports/dashboard-previous
 
       # Publication requires an explicit batch identity and a publishable preparation.
       # A missing identity (for example from an ad-hoc test invocation) fails closed.
