@@ -81,6 +81,7 @@ const manifest: RunManifest = {
   scheduling: { policy: 'round-robin', seed: Number(process.env.PERF_SCHEDULE_SEED || 0), runs },
   warmup: { runsPerPage: Math.max(0, Number(process.env.WARMUP_RUNS ?? 1)), excludedFromSamples: true, failures: [] },
   environmentMetadata: { captured: true, unsupportedFields: ['systemCpuUtilization', 'processCpuUtilization'] },
+  quickPerformance: process.env.QUICK_PERF === '1',
 };
 const manifestPath = path.join(batchDir, 'run-manifest.json');
 const dashboardDir = path.join(root, 'reports', 'dashboard');
