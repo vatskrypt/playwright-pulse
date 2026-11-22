@@ -153,7 +153,7 @@ jobs:
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
-          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
+          MODE: ${{ inputs.mode || 'all' }}
           RUNS: ${{ inputs.check == 'quick-performance' && '1' || inputs.runs || '5' }}
           QUICK_PERF: ${{ inputs.check == 'quick-performance' && '1' || '0' }}
           INCLUDE_INP: ${{ inputs.include_inp == true && '1' || '0' }}

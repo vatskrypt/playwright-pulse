@@ -512,14 +512,19 @@ export function getRequestedMode(): Mode | undefined {
  */
 export function getAllPages(customPagesPath?: string, mode?: Mode): PageConfig[] {
   const defs = getAllPageDefinitions(customPagesPath);
-  const wanted = mode ?? getRequestedMode();
+  const rawMode = process.env.MODE?.trim().toLowerCase();
+  const allModes = rawMode === 'all' || mode === ('all' as Mode);
+  const wanted = allModes ? undefined : mode ?? getRequestedMode();
 
   const validatedPages: PageConfig[] = [];
   for (const def of defs) {
-    const resolved = resolveMode(def, wanted);
-    if (!resolved) continue;
-    const flat = flattenVariant(def, resolved);
-    if (flat) validatedPages.push(flat);
+    const modes = allModes ? (['public', 'auth'] as const) : [wanted];
+    for (const requested of modes) {
+      const resolved = resolveMode(def, requested);
+      if (!resolved) continue;
+      const flat = flattenVariant(def, resolved);
+      if (flat) validatedPages.push(flat);
+    }
   }
 
   warnOnPlaceholderElements(validatedPages);

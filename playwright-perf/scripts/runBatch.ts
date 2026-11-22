@@ -34,7 +34,9 @@ const primaryPages = getActivePages().filter(p => p.enabled !== false);
 if (primaryPages.length === 0) throw new Error('No pages match the explicit PAGE/MODE selection; refusing to run an unscoped batch');
 if (!discoveryOnly) for (const page of primaryPages) assertProductionExecutionAllowed(page.url);
 const matrix = enumerateCoverageMatrix();
-if (process.env.PAGE || process.env.MODE) {
+if (process.env.MODE?.trim().toLowerCase() === 'all') {
+  for (const page of primaryPages) validateCoverageSelection(matrix, [page.id], page.mode ?? (page.requiresAuth ? 'auth' : 'public'), requestedProjects);
+} else if (process.env.PAGE || process.env.MODE) {
   const selectedMode = primaryPages[0].mode ?? (primaryPages[0].requiresAuth ? 'auth' : 'public');
   validateCoverageSelection(matrix, primaryPages.map(p => p.id), selectedMode, requestedProjects);
 } else {
