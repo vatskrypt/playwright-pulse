@@ -38,11 +38,6 @@ jobs:
         if: ${{ inputs.diagnostics_prepare == true }}
         working-directory: playwright-perf
         run: node --test --import tsx tests/prepareDashboard.integration.spec.ts
-      - name: Install frontend dependencies
-        working-directory: playwright-pulse
-        run: |
-          npm install --force --no-audit --no-fund
-          npm install --no-save --package-lock=false @typescript/typescript-linux-x64@7.0.2
       - name: Run publisher and Vite handoff tests
         working-directory: playwright-pulse
         run: node --test --import tsx scripts/publishBatch.test.ts && npx playwright test --config=playwright-loader.config.ts
