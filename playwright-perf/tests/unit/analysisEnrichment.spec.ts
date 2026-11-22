@@ -1,0 +1,13 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { enrichAggregateFromAnalysis } from '../../src/analysisEnrichment.ts';
+
+const it = test;
+
+const obs = [{ observationId: 'o1', batchId: 'b1', runId: 'r1', pageId: 'p1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', frameId: 'main', collector: 'vitalsAttribution', metric: 'LCP' }];
+function fixture(report: object) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'analysis-enrich-')); const f = path.join(d, 'fixes.json'); fs.writeFileSync(f, JSON.stringify(report)); return f; }
+test.describe('analysis artifact enrichment', () => {
+  it('attaches matching real-format findings without changing metrics', () => { const f = fixture({ pageId: 'p1', browser: 'chromium', batchId: 'b1', mode: 'public', profileFingerprint: 'fp', topFive: [{ id: 'f1', metric: 'LCP', culprit: { label: 'hero' }, status: 'actionable', attribution: { confidence: 'high' }, evidenceRef: 'waterfall' }] }); const base = { pageId: 'p1', metrics: { LCP: 100 } }; const r = enrichAggregateFromAnalysis(base, { analysisFile: f, batchId: 'b1', pageId: 'p1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', batchQuality: 'passed', observations: obs }); expect(r.status).toBe('attached'); expect((r.output as any).metrics.LCP).toBe(100); expect((r.output as any).diagnostics.findings[0].id).toBe('f1'); });
+  for (const batchQuality of ['incomplete', 'failed', undefined] as const) test(`rejects non-passed quality: ${batchQuality ?? 'unknown'}`, () => { const f = fixture({ pageId: 'p1', browser: 'chromium', batchId: 'b1', mode: 'public', profileFingerprint: 'fp', topFive: [] }); const r = enrichAggregateFromAnalysis({}, { analysisFile: f, batchId: 'b1', pageId: 'p1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', batchQuality, observations: obs }); expect(r.status).toBe('invalid'); expect(r.reasons[0]).toMatch(/not publishable/); });
+  it('rejects cross-batch and malformed artifacts and supports missing history', () => { const wrong = fixture({ pageId: 'p1', browser: 'chromium', batchId: 'old', topFive: [] }); const base = { metrics: { LCP: 100 } }; expect(enrichAggregateFromAnalysis(base, { analysisFile: wrong, batchId: 'b1', pageId: 'p1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', batchQuality: 'passed', observations: obs }).status).toBe('invalid'); expect(enrichAggregateFromAnalysis(base, { analysisFile: path.join(os.tmpdir(), 'does-not-exist-fixes.json'), batchId: 'b1', pageId: 'p1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', batchQuality: 'passed', observations: obs }).status).toBe('missing'); });
+});

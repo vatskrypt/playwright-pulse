@@ -28,6 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   getAllPages,
+  getActivePages,
   getAllPageDefinitions,
   getSettings,
 } from '../src/config.ts';
@@ -35,6 +36,7 @@ import { flattenVariant } from '../src/modes.ts';
 import type { PageConfig, Mode } from '../src/types.ts';
 import { resultsDir } from '../src/modeStorage.ts';
 import { min, max, median, percentile, type PercentileResult } from '../src/stats.ts';
+import { sampleClassification } from '../src/performanceScheduling.ts';
 import {
   DASHBOARD_SCHEMA_VERSION,
   type RunResult,
@@ -132,6 +134,10 @@ export interface AggregatedMetric {
   max: number | null;
   p95: PercentileResult;
   p99: PercentileResult;
+  p25: PercentileResult;
+  p75: PercentileResult;
+  iqr: number | null;
+  sampleClassification: ReturnType<typeof sampleClassification>;
   previousBatch: BatchComparison;
   fallback?: FallbackInfo;
 }
@@ -167,6 +173,7 @@ export interface BrowserPageAggregation {
     reason?: string;
   };
   currentBatchRunCount: number;
+  interactionCoverage?: DashboardInteractionCoverage;
   previousBatchRunCount: number;
   currentBatchTimestamps: {
     first: string;
@@ -200,6 +207,26 @@ export interface BrowserPageAggregation {
     renderBlockingCandidate: boolean;
   }>;
   mainThreadDiagnostics?: NonNullable<NetworkFootprintMetrics['mainThreadDiagnostics']>;
+  /** Optional validated backend diagnostics; absent in historical aggregates. */
+  diagnostics?: import('../src/diagnosticsPublishing.ts').DiagnosticsPayload;
+}
+
+export interface DashboardInteractionCoverage {
+  configuredCount: number;
+  executedCount: number;
+  successfulCount: number;
+  failedCount: number;
+  runCount: number;
+  interactions: Array<{
+    id: string;
+    name: string;
+    action: string;
+    status: 'Passed' | 'Failed' | 'Blocked';
+    eventTimingMs: number | null;
+    sampleCount: number;
+    minMs: number | null;
+    maxMs: number | null;
+  }>;
 }
 
 // ============================================================================
@@ -677,7 +704,7 @@ export const METRIC_DESCRIPTORS: MetricDescriptor[] = [
  * Strictly separates cold-cache runs (warmMode = false) from warm-cache runs (warmMode = true)
  * so warm-cache runs are never mixed into cold-cache statistics or comparisons.
  */
-function loadBrowserRuns(
+export function loadBrowserRuns(
   pageId: string,
   browser: string,
   warmMode: boolean = false,
@@ -692,10 +719,14 @@ function loadBrowserRuns(
     .sort();
 
   const runs: RunResult[] = [];
+  const currentBatch = process.env.PULSE_BATCH_ID;
+  const omitted = (process.env.PULSE_COVERAGE_GAPS || '').split(',').includes(`performance/${browser}`);
+  if (currentBatch && omitted) return [];
   for (const file of files) {
     try {
       const content = fs.readFileSync(path.join(dir, file), 'utf-8');
       const parsed = JSON.parse(content) as RunResult;
+      if (currentBatch && parsed.batchId !== currentBatch) continue;
       const isWarm = parsed.warmCache === true || parsed.cacheMode === 'warm';
       if (warmMode !== isWarm) continue;
       if (parsed && parsed.metrics && parsed.metrics.navigationTiming) {
@@ -757,11 +788,12 @@ function partitionIntoBatches(runs: RunResult[]): {
 /**
  * Loads the most recent a11y-*.json file for a page and browser.
  */
-function loadLatestA11yResult(
+export function loadLatestA11yResult(
   pageId: string,
   browser: string,
   mode?: Mode
 ): AccessibilityRunResult | undefined {
+  if (process.env.PULSE_BATCH_ID && (process.env.PULSE_COVERAGE_GAPS || '').split(',').includes(`accessibility/${browser}`)) return undefined;
   const dir = resultsDir(pageId, browser, mode);
   if (!fs.existsSync(dir)) return undefined;
 
@@ -770,19 +802,19 @@ function loadLatestA11yResult(
     .filter((f) => f.startsWith('a11y-') && f.endsWith('.json'))
     .sort();
 
-  if (files.length === 0) return undefined;
-  try {
-    const raw = fs.readFileSync(path.join(dir, files[files.length - 1]), 'utf-8');
-    return JSON.parse(raw) as AccessibilityRunResult;
-  } catch (_) {
-    return undefined;
+  for (const file of files.reverse()) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf-8')) as AccessibilityRunResult;
+      if (!process.env.PULSE_BATCH_ID || parsed.batchId === process.env.PULSE_BATCH_ID) return parsed;
+    } catch (_) {}
   }
+  return undefined;
 }
 
 /**
  * Loads the most recent elements-*.json file for a page and browser.
  */
-function loadLatestElementCheckResult(
+export function loadLatestElementCheckResult(
   pageId: string,
   browser: string,
   mode?: Mode
@@ -795,11 +827,11 @@ function loadLatestElementCheckResult(
     .filter((f) => f.startsWith('elements-') && f.endsWith('.json'))
     .sort();
 
-  if (files.length === 0) return undefined;
-  const latestFile = files[files.length - 1];
+  for (const latestFile of files.reverse()) {
   try {
     const raw = fs.readFileSync(path.join(dir, latestFile), 'utf-8');
     const parsed = JSON.parse(raw) as ElementCheckRunResult;
+    if (process.env.PULSE_BATCH_ID && parsed.batchId !== process.env.PULSE_BATCH_ID) continue;
     // Recover ISO timestamp from filename elements-YYYY-MM-DDTHH-mm-ss.sssZ.json
     const tsPart = latestFile.replace(/^elements-/, '').replace(/\.json$/, '');
     const isoTs = tsPart.replace(
@@ -808,8 +840,10 @@ function loadLatestElementCheckResult(
     );
     return { result: parsed, fileTimestamp: isoTs };
   } catch (_) {
-    return undefined;
+    continue;
   }
+  }
+  return undefined;
 }
 
 /**
@@ -826,6 +860,8 @@ function aggregateBrowserRuns(
 
   const latestRun = currentBatch[currentBatch.length - 1];
   const firstRun = currentBatch[0];
+
+  const interactionCoverage = aggregateInteractionCoverage(currentBatch);
 
   const metricsMap: Record<string, AggregatedMetric> = {};
 
@@ -858,6 +894,8 @@ function aggregateBrowserRuns(
     const maxVal = max(measuredValues);
     const p95 = percentile(measuredValues, 95);
     const p99 = percentile(measuredValues, 99);
+    const p25 = percentile(measuredValues, 25);
+    const p75 = percentile(measuredValues, 75);
 
     // Previous batch comparison (ONLY using genuinely measured values from that browser's previous batch)
     const prevExtracted = previousBatch.map((r) => desc.extract(r));
@@ -893,6 +931,10 @@ function aggregateBrowserRuns(
       max: maxVal.value,
       p95,
       p99,
+      p25,
+      p75,
+      iqr: p25.value !== null && p75.value !== null ? Number((p75.value - p25.value).toFixed(4)) : null,
+      sampleClassification: sampleClassification(med.n),
       previousBatch: {
         previousMedian: prevMed.value,
         previousN: prevMed.n,
@@ -1029,6 +1071,7 @@ function aggregateBrowserRuns(
       reason: latestRun.throttling.reason,
     },
     currentBatchRunCount: currentBatch.length,
+    ...(interactionCoverage ? { interactionCoverage } : {}),
     previousBatchRunCount: previousBatch.length,
     currentBatchTimestamps: {
       first: firstRun.timestamp,
@@ -1113,6 +1156,62 @@ function aggregateBrowserRuns(
   };
 }
 
+function aggregateInteractionCoverage(runs: RunResult[]): DashboardInteractionCoverage | undefined {
+  if (!runs.some((run) => run.interactionCoverage || run.interactionResults?.length)) return undefined;
+
+  const configuredCount = Math.max(0, ...runs.map((run) => run.interactionCoverage?.configuredCount ?? 0));
+  const groups = new Map<string, NonNullable<RunResult['interactionResults']>>();
+  for (const run of runs) {
+    for (const result of run.interactionResults || []) {
+      const key = result.id || `${result.name}:${result.action}`;
+      const group = groups.get(key) || [];
+      group.push(result);
+      groups.set(key, group);
+    }
+  }
+
+  const interactions = Array.from(groups.entries()).map(([id, results]) => {
+    const outcomes = results.map((result) => result.outcome);
+    const allBlocked = outcomes.every((outcome) => outcome === 'blocked');
+    const allSuccessful = outcomes.every((outcome) => outcome === 'ok');
+    const status: DashboardInteractionCoverage['interactions'][number]['status'] = allBlocked
+      ? 'Blocked'
+      : allSuccessful
+        ? 'Passed'
+        : 'Failed';
+    const timings = results
+      .map((result) => result.observedInp)
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+      .sort((a, b) => a - b);
+    const middle = Math.floor(timings.length / 2);
+    const eventTimingMs = timings.length === 0
+      ? null
+      : timings.length % 2 === 0
+        ? Number(((timings[middle - 1] + timings[middle]) / 2).toFixed(2))
+        : timings[middle];
+
+    return {
+      id,
+      name: results[0].name,
+      action: results[0].action,
+      status,
+      eventTimingMs,
+      sampleCount: timings.length,
+      minMs: timings.length ? timings[0] : null,
+      maxMs: timings.length ? timings[timings.length - 1] : null,
+    };
+  });
+
+  return {
+    configuredCount,
+    executedCount: interactions.filter((item) => item.status !== 'Blocked').length,
+    successfulCount: interactions.filter((item) => item.status === 'Passed').length,
+    failedCount: interactions.filter((item) => item.status !== 'Passed').length,
+    runCount: runs.length,
+    interactions,
+  };
+}
+
 /**
  * Loads all capabilities reports from results/capabilities/<browser>.json.
  */
@@ -1135,6 +1234,7 @@ function loadCapabilities(): {
         const parsed = JSON.parse(
           fs.readFileSync(path.join(capDir, file), 'utf-8')
         ) as CapabilitiesReport;
+        if (process.env.PULSE_BATCH_ID && (parsed.batchId !== process.env.PULSE_BATCH_ID || (process.env.PULSE_COVERAGE_GAPS || '').split(',').includes(`probe/${parsed.browser}`))) continue;
         capabilities[parsed.browser] = parsed;
         byBrowser[parsed.browser] = parsed.supportedEntryTypes || [];
         for (const t of parsed.supportedEntryTypes || []) {
@@ -1339,7 +1439,7 @@ function aggregatePageVariant(pageConfig: PageConfig): PageAggregation {
  * Main aggregation entrypoint.
  */
 export function runAggregation(): FullAggregatedReport {
-  const pages = getAllPages();
+  const pages = process.env.PULSE_BATCH_ID ? getActivePages() : getAllPages();
   const { capabilities, supportedEntryTypesMatrix } = loadCapabilities();
 
   const pageAggregations: PageAggregation[] = pages.map((pageConfig) =>
@@ -1794,6 +1894,7 @@ function buildVariantDashboardBrowsers(
         browserVersion,
         throttling,
         runCount: bAgg ? bAgg.currentBatchRunCount : 0,
+        ...(bAgg?.interactionCoverage ? { interactionCoverage: bAgg.interactionCoverage } : {}),
         lastRunAt,
         warmCache: false,
         vitals,
@@ -1838,11 +1939,13 @@ export function emitDashboardContract(report: FullAggregatedReport): {
   history: Record<string, DashboardHistoryFile>;
 } {
   const settings = getSettings();
-  const pageDefinitions = getAllPageDefinitions();
+  const scopedPages = process.env.PULSE_BATCH_ID ? getActivePages() : getAllPages();
+  const scopedIds = new Set(scopedPages.map((p) => p.id));
+  const pageDefinitions = getAllPageDefinitions().filter((def) => scopedIds.has(def.id));
   const generatedAt = report.generatedAt;
-  const batchId = `batch-${generatedAt.replace(/[:.]/g, '-')}`;
+  const batchId = process.env.PULSE_BATCH_ID || `batch-${generatedAt.replace(/[:.]/g, '-')}`;
 
-  const dashDir = path.resolve(process.cwd(), 'reports/dashboard');
+  const dashDir = path.resolve(process.env.PULSE_DASHBOARD_OUTPUT_DIR ?? path.join(process.cwd(), 'reports/dashboard'));
   const pagesDir = path.join(dashDir, 'pages');
   const historyDir = path.join(dashDir, 'history');
   const lcpPaintDir = path.join(dashDir, 'lcp-paint');
@@ -1852,6 +1955,9 @@ export function emitDashboardContract(report: FullAggregatedReport): {
   fs.mkdirSync(lcpPaintDir, { recursive: true });
 
   const notes: string[] = [];
+  if (process.env.PULSE_COVERAGE_GAPS) {
+    for (const gap of process.env.PULSE_COVERAGE_GAPS.split(',').filter(Boolean)) notes.push(`Current batch coverage gap: ${gap}; older results are excluded from this batch's current measurements.`);
+  }
   const emittedPages: Record<string, DashboardPageFile> = {};
   const emittedHistory: Record<string, DashboardHistoryFile> = {};
   const indexPages: DashboardIndexFile['pages'] = [];
@@ -2008,9 +2114,45 @@ export function emitDashboardContract(report: FullAggregatedReport): {
     batchId,
     pages: indexPages,
     browsers: [...BROWSER_PROJECTS],
-    runsPerPage: settings.runs || 5,
+    runsPerPage: process.env.RUNS ? Number(process.env.RUNS) : settings.runs || 5,
     notes,
   };
+
+  // Preserve existing pages and history for configured pages not part of the active run scope
+  const allKnownDefinitions = getAllPageDefinitions();
+  for (const knownDef of allKnownDefinitions) {
+    if (!emittedPages[knownDef.id]) {
+      const existingPagePath = path.join(pagesDir, `${knownDef.id}.json`);
+      if (fs.existsSync(existingPagePath)) {
+        try {
+          const raw = JSON.parse(fs.readFileSync(existingPagePath, 'utf-8'));
+          if (raw && typeof raw === 'object' && raw.pageId === knownDef.id && raw.browsers) {
+            emittedPages[knownDef.id] = raw;
+            const primaryMode: Mode = raw.variants?.public ? 'public' : 'auth';
+            const primaryVariant = raw.variants?.[primaryMode];
+            indexPages.push({
+              id: knownDef.id,
+              name: raw.pageName || knownDef.name,
+              url: primaryVariant?.url || raw.url || knownDef.variants.public?.url || knownDef.variants.auth?.url || '',
+              requiresAuth: primaryVariant ? primaryVariant.requiresAuth : raw.requiresAuth ?? Boolean(knownDef.variants.auth && !knownDef.variants.public),
+              supportedModes: Object.keys(knownDef.variants) as Mode[],
+            });
+          }
+        } catch {}
+      }
+    }
+    if (!emittedHistory[knownDef.id]) {
+      const existingHistoryPath = path.join(historyDir, `${knownDef.id}.json`);
+      if (fs.existsSync(existingHistoryPath)) {
+        try {
+          const rawH = JSON.parse(fs.readFileSync(existingHistoryPath, 'utf-8'));
+          if (rawH && typeof rawH === 'object' && Array.isArray(rawH.points)) {
+            emittedHistory[knownDef.id] = rawH;
+          }
+        } catch {}
+      }
+    }
+  }
 
   const bundle: DashboardBundle = {
     index: indexFile,

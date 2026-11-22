@@ -1,0 +1,21 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+function makeFixture(): { root: string; results: string; dashboard: string; destination: string } {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'local-pipeline-')); const results = path.join(root, 'results'); const batch = path.join(results, 'batches', 'b1'); const dashboard = path.join(root, 'dashboard'); const destination = path.join(root, 'destination');
+  fs.mkdirSync(path.join(batch, 'analysis'), { recursive: true }); fs.mkdirSync(path.join(dashboard, 'pages'), { recursive: true }); fs.mkdirSync(path.join(dashboard, 'history'), { recursive: true });
+  const step = (category: string) => ({ category, projects: ['chromium'], requiredProjects: ['chromium'], projectResults: { chromium: { expected: 1, passed: 1, failed: 0, skipped: 0, interrupted: 0 } }, expected: 1, discovered: 1, passed: 1, failed: 0, skipped: 0, interrupted: 0, exitCode: 0, state: 'passed' });
+  const manifest = { schemaVersion: 1, batchId: 'b1', startedAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-01T00:01:00Z', gitCommit: null, referenceProfile: { project: 'chromium', cpuRate: 4, network: null, cacheMode: 'cold' }, steps: ['probe', 'elements', 'performance', 'accessibility'].map(step), missingResults: [], invalidResults: [], authenticationSkips: 0, aggregationExitCode: 0, validationErrors: [], coverageGaps: [], state: 'passed' };
+  const ref = { observationId: 'o1', batchId: 'b1', runId: 'r1', pageId: 'p1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', frameId: 'main', collector: 'vitalsAttribution', metric: 'LCP' };
+  fs.writeFileSync(path.join(batch, 'run-manifest.json'), JSON.stringify(manifest)); fs.writeFileSync(path.join(batch, 'analysis', 'fixes.json'), JSON.stringify({ pageId: 'p1', batchId: 'b1', mode: 'public', browser: 'chromium', profileFingerprint: 'fp', topFive: [{ id: 'f1', metric: 'LCP', status: 'actionable', attribution: { confidence: 'high' }, culprit: { label: 'hero.css' }, evidence: { references: [ref] } }, { id: 'f2', metric: 'INP', status: 'needs-investigation', culprit: { label: 'unknown' }, evidenceRef: 'event-timing' }] }));
+  fs.writeFileSync(path.join(dashboard, 'index.json'), JSON.stringify({ schemaVersion: 2, batchId: 'b1', generatedAt: manifest.endedAt, pages: [{ id: 'p1', name: 'Fixture', url: 'https://fixture.test', requiresAuth: false }], browsers: ['chromium'] })); fs.writeFileSync(path.join(dashboard, 'pages', 'p1.json'), JSON.stringify({ schemaVersion: 2, pageId: 'p1', pageName: 'Fixture', url: 'https://fixture.test', requiresAuth: false, browsers: {}, metrics: { LCP: 100, INP: null } })); fs.writeFileSync(path.join(dashboard, 'history', 'p1.json'), JSON.stringify({ schemaVersion: 2, pageId: 'p1', points: [] }));
+  return { root, results, dashboard, destination };
+}
+
+test('local:pipeline prepares and syncs one explicit offline batch', () => {
+  const f = makeFixture(); const backend = path.resolve(process.cwd()); const sourceBytes = fs.readFileSync(path.join(f.dashboard, 'pages', 'p1.json'));
+  const cli = path.join(backend, 'node_modules', 'tsx', 'dist', 'cli.mjs'); const args = ['scripts/runLocalPipeline.ts', '--batch', 'b1', '--results-root', f.results, '--dashboard-root', f.dashboard, '--output', path.join(f.root, 'prepared'), '--destination', f.destination];
+  try { execFileSync(process.execPath, [cli, ...args], { cwd: backend, stdio: 'pipe' }); const page = JSON.parse(fs.readFileSync(path.join(f.destination, 'pages', 'p1.json'), 'utf8')); assert.equal(page.diagnostics.findings[0].id, 'f1'); assert.equal(page.diagnostics.findings[0].evidence[0].observationId, 'o1'); assert.equal(fs.readFileSync(path.join(f.dashboard, 'pages', 'p1.json'), 'utf8'), sourceBytes.toString('utf8')); fs.writeFileSync(path.join(f.dashboard, 'index.json'), JSON.stringify({ batchId: 'wrong', pages: [] })); const wrongArgs = args.map((v, i) => i === args.indexOf('--output') + 1 ? path.join(f.root, 'prepared2') : v); assert.throws(() => execFileSync(process.execPath, [cli, ...wrongArgs], { cwd: backend, stdio: 'pipe' })); } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});

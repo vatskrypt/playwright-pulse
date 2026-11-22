@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { ElementBaseline } from './types.ts';
 import { guardDiscoveryPage, interactionLocator, replayInteractionPath, sameLogicalRequestUrl, type ReplayStepResult } from './interactionReplay.ts';
 
@@ -40,8 +40,8 @@ export async function verifyInteractionElement(source: Page, element: ElementBas
       if (count !== 1 && !element.multiple) throw new Error(`Expected exactly one element, found ${count}`);
       const target = element.multiple ? locator.first() : locator;
       actualState = await target.isVisible() ? 'visible' : 'hidden';
-      if (expected === 'visible') await expect(target).toBeVisible({ timeout });
-      if (element.expectText) await expect(target).toHaveText(/\S/, { timeout });
+      if (expected === 'visible') await target.waitFor({ state: 'visible', timeout });
+      if (element.expectText) await target.filter({ hasText: /\S/ }).waitFor({ state: 'visible', timeout });
       actualState = await target.isVisible() ? 'visible' : 'hidden';
       await guard.assert();
       status = 'passed';

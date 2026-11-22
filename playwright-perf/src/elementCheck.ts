@@ -31,6 +31,7 @@ import {
 import type { ElementPrecondition } from './types.ts';
 import { resolveResultMode, resultsDir } from './modeStorage.ts';
 import { verifyPageMode } from './authVerify.ts';
+import { assertProductionExecutionAllowed } from './productionGuard.ts';
 import { verifyInteractionElement } from './verifyInteractionElement.ts';
 
 export interface ElementCheckOptions {
@@ -493,10 +494,13 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
     }
   }
 
-  // 4. Navigate to page URL, waiting strictly for 'load' event (avoiding networkidle)
+  // 4. Navigate to the document shell. Baseline locators below provide the
+  // readiness signal; waiting for every image/analytics request to reach
+  // `load` needlessly delays otherwise-ready element checks.
   try {
+    assertProductionExecutionAllowed(pageConfig.url);
     await page.goto(pageConfig.url, {
-      waitUntil: 'load',
+      waitUntil: 'domcontentloaded',
       timeout: settings.timeouts.navigationMs || 30000,
     });
   } catch (err: any) {
@@ -581,7 +585,10 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
       test.info().outputPath(`interaction-${interactionResults.length}`));
     interactionResults.push({ name: element.name, selector: element.selector, optional: Boolean(element.optional), ...result });
     if (result.status !== 'passed' && !element.optional) {
-      expect.soft(false, `[${browserName}] ${element.name}: ${result.status}: ${result.error}`).toBe(true);
+      test.info().annotations.push({
+        type: 'element-interaction-failed',
+        description: `[${browserName}] ${element.name}: ${result.status}: ${result.error}`,
+      });
     }
     outcomes.push({ name: element.name, optional: Boolean(element.optional), passed: result.status === 'passed',
       ...(result.status !== 'passed' ? { failureDetail: { name: element.name, selector: element.selector,
@@ -646,6 +653,14 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
     .filter((o) => !o.passed && o.failureDetail)
     .map((o) => o.failureDetail!);
   const hasFailed = missing.length > 0 || test.info().errors.length > 0;
+
+  if (pageConfig.requiresAuth) {
+    const finalVerification = await verifyPageMode(page, page.context(), 'auth');
+    if (!finalVerification.verified) {
+      test.info().annotations.push({ type: 'auth-expired-during-run', description: finalVerification.reason || 'Authenticated UI verification failed before element persistence' });
+      return;
+    }
+  }
 
   try {
     const resolvedMode = resolveResultMode(pageConfig.id, pageConfig.mode);

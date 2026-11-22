@@ -8,17 +8,25 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import type { RunEvidence } from './collectors/evidence/types.ts';
 import type { Mode, SettingsConfig } from './types.ts';
 import { resolveResultMode, resultsDir } from './modeStorage.ts';
 import { maskDeep } from './mask.ts';
+import { getAllPageDefinitions } from './config.ts';
+import type { FrameEvidence, InteractionCoverage, InteractionExecutionResult, LifecycleTiming } from './coverage.ts';
 
-export type MetricStatus = 'measured' | 'unavailable' | 'not_measured';
+export type MetricStatus = 'measured' | 'unavailable' | 'not_measured' | 'unsupported' | 'failed' | 'skipped' | 'invalid';
+export type MetricReason =
+  | 'lcp-not-observed' | 'no-interaction-registered' | 'interaction-timeout'
+  | 'browser-api-unsupported' | 'frame-unavailable' | 'collection-timeout'
+  | 'auth-invalid' | 'collector-error' | 'invalid-metric-value' | 'not-requested'
+  | 'no-observation' | 'observation-window-complete' | 'missing-evidence' | 'unknown';
 
 export interface MetricValue {
   value: number | null;
   unit: string;
   status: MetricStatus;
-  reason?: string;
+  reason?: MetricReason | string;
 }
 
 export interface DocumentRequestRecord {
@@ -79,11 +87,39 @@ export interface LcpAttributionRecord {
   };
   screenshotRelPath?: string;
 }
+export interface LcpObservationDiagnostics {
+  scope: 'main-document';
+  apiSupported: boolean;
+  observerRegistered: boolean;
+  candidateCount: number;
+  latestCandidateTimestamp: number | null;
+  initializedAt: number | null;
+  extractedAt: number | null;
+  completionReason: 'candidate-observed' | 'deadline-expired' | 'observer-registration-failed' | 'document-hidden' | 'navigation-failed';
+  visibilityState: 'visible' | 'hidden' | 'prerender' | 'unknown';
+  documentLifecycle: 'initial-navigation' | 'same-document' | 'reload' | 'unknown';
+  error?: string;
+}
+export interface FrameMetricObservation {
+  observationScope: 'frame';
+  frameId: string;
+  frameSelector: string;
+  frameOrigin: string | null;
+  documentId: string;
+  browserProject: string;
+  metricName: 'LCP' | 'CLS' | 'FCP' | 'INP' | 'TTFB';
+  metric: MetricValue;
+  measuredAt: string;
+  apiSupported: boolean;
+  collectorAvailable: boolean;
+  reason?: string;
+}
 
 export interface WebVitalMetric extends MetricValue {
   rating?: VitalRating;
   crossCheckedValue?: number | null;
   lcpAttribution?: LcpAttributionRecord;
+  observation?: LcpObservationDiagnostics;
 }
 
 export interface WebVitalsMetrics {
@@ -170,6 +206,7 @@ export interface NetworkFootprintMetrics {
     runNumber: number;
     runCount: number;
     timestamp: string;
+  evidence?: RunEvidence;
   };
 }
 
@@ -177,6 +214,7 @@ export interface PageErrorRecord {
   message: string;
   stack?: string;
   timestamp: string;
+  evidence?: RunEvidence;
 }
 
 export interface ConsoleErrorRecord {
@@ -187,6 +225,7 @@ export interface ConsoleErrorRecord {
     columnNumber?: number;
   };
   timestamp: string;
+  evidence?: RunEvidence;
 }
 
 export interface FailedRequestRecord {
@@ -196,6 +235,7 @@ export interface FailedRequestRecord {
   errorText: string;
   status: number | null;
   timestamp: string;
+  evidence?: RunEvidence;
 }
 
 export interface ApiTimingBreakdown {
@@ -224,6 +264,7 @@ export interface ApiCallRecord {
   durationStatus: 'measured' | 'unavailable';
   failed: boolean;
   timestamp: string;
+  evidence?: RunEvidence;
   queryParams?: Record<string, string>;
   timing?: ApiTimingBreakdown;
   sizes?: ApiSizesBreakdown;
@@ -248,6 +289,9 @@ export interface RuntimeHealthMetrics {
 }
 
 export interface RunResult {
+  batchId?: string;
+  runId?: string;
+  schemaVersion?: number;
   /** public | auth. Part of the storage path, so modes never mix. */
   mode?: Mode;
   pageId: string;
@@ -258,6 +302,7 @@ export interface RunResult {
   runNumber: number;
   runCount: number;
   timestamp: string;
+  evidence?: RunEvidence;
   warmCache?: boolean;
   cacheMode?: 'cold' | 'warm';
   throttling: {
@@ -266,6 +311,17 @@ export interface RunResult {
     profile?: any;
   };
   settingsSnapshot: SettingsConfig;
+  environment?: import('./environment.ts').RunEnvironment;
+  profileFingerprint?: string;
+  schedule?: { seed: number; round: number; repetition: number; warmupRuns: number };
+  interactionCoverage?: InteractionCoverage;
+  interactionResults?: InteractionExecutionResult[];
+  frames?: FrameEvidence[];
+  frameMetrics?: FrameMetricObservation[];
+  lifecycle?: LifecycleTiming[];
+  readiness?: import('./lifecycle.ts').BoundedPhaseEvidence;
+  settling?: import('./lifecycle.ts').BoundedPhaseEvidence;
+  deterministicMode?: { enabled: boolean; name?: string; fixtureId?: string };
   metrics: {
     navigationTiming?: NavigationTimingMetrics;
     webVitals?: WebVitalsMetrics;
@@ -273,6 +329,39 @@ export interface RunResult {
     runtimeHealth?: RuntimeHealthMetrics;
     [key: string]: any;
   };
+}
+
+/** Narrow pre-save integrity gate for normal performance runs. */
+export function validateRunResultForPersistence(result: RunResult): string[] {
+  const errors: string[] = [];
+  if (!result.batchId && !process.env.PULSE_BATCH_ID) {
+    // Generate a default fallback batchId so direct CLI / manual runs succeed
+    process.env.PULSE_BATCH_ID = `cli-batch-${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}`;
+  }
+  if (!result.runId) errors.push('missing run identity');
+  if (!result.pageId || !result.url || !result.browser || !result.timestamp) errors.push('missing required run identity metadata');
+  if (!result.profileFingerprint) errors.push('missing profile fingerprint');
+  const metrics = result.metrics?.webVitals;
+  if (!metrics) errors.push('missing web vitals payload');
+  else for (const [name, metric] of Object.entries(metrics)) {
+    if (!metric || !['measured', 'unavailable', 'not_measured', 'unsupported', 'failed', 'skipped', 'invalid'].includes(metric.status)) { errors.push(`invalid ${name} status`); continue; }
+    if (metric.status === 'measured') {
+      if (typeof metric.value !== 'number' || !Number.isFinite(metric.value)) errors.push(`${name}: measured value is not finite`);
+      if (name !== 'cls' && typeof metric.value === 'number' && metric.value < 0) errors.push(`${name}: negative value`);
+      if (name === 'cls' && typeof metric.value === 'number' && metric.value < 0) errors.push('cls: negative value');
+    } else if (metric.value !== null) errors.push(`${name}: non-measured metric must be null`);
+    if (metric.status !== 'measured' && !metric.reason) errors.push(`${name}: missing status reason`);
+  }
+  for (const observation of result.frameMetrics ?? []) {
+    if (observation.observationScope !== 'frame' || !observation.frameId || !observation.documentId || !observation.browserProject || !observation.measuredAt) errors.push('invalid frame observation identity');
+    const frameMetric = observation.metric;
+    if (!frameMetric || frameMetric.status === 'measured' ? (typeof frameMetric?.value !== 'number' || !Number.isFinite(frameMetric.value) || frameMetric.value < 0) : frameMetric?.value !== null) errors.push(`invalid frame metric ${observation.metricName}`);
+    if (frameMetric?.status !== 'measured' && !frameMetric?.reason) errors.push(`frame metric ${observation.metricName}: missing reason`);
+  }
+  for (const phase of result.lifecycle ?? []) {
+    if (!Number.isFinite(phase.durationMs) || phase.durationMs < 0 || new Date(phase.startedAt).getTime() > new Date(phase.endedAt).getTime()) errors.push(`invalid lifecycle timing: ${phase.stage}`);
+  }
+  return errors;
 }
 
 /**
@@ -284,6 +373,7 @@ export function createMetric(
   status: MetricStatus = 'measured',
   reason?: string
 ): MetricValue {
+  if (status !== 'measured') value = null;
   return {
     value: value !== null && !Number.isNaN(value) ? Number(value.toFixed(2)) : null,
     unit,
@@ -351,6 +441,8 @@ export interface AccessibilityMetrics {
 }
 
 export interface AccessibilityRunResult {
+  batchId?: string;
+  runId?: string;
   mode?: Mode;
   pageId: string;
   pageName: string;
@@ -358,6 +450,7 @@ export interface AccessibilityRunResult {
   browser: string;
   browserVersion: string;
   timestamp: string;
+  evidence?: RunEvidence;
   settingsSnapshot: SettingsConfig;
   accessibility: AccessibilityMetrics;
 }
@@ -367,6 +460,8 @@ export interface AccessibilityRunResult {
  */
 export function saveRunResult(result: RunResult): string {
   // Safe filename timestamp: 2026-11-07T08-55-00-000Z.json (or warm-2026-11-07T08-55-00-000Z.json)
+  const validationErrors = validateRunResultForPersistence(result);
+  if (validationErrors.length) throw new Error(`Run result rejected before persistence: ${maskDeep(validationErrors).join('; ')}`);
   const safeTimestamp = result.timestamp.replace(/:/g, '-');
   const isWarm = result.warmCache === true || result.cacheMode === 'warm';
   const prefix = isWarm ? 'warm-' : '';
@@ -378,7 +473,8 @@ export function saveRunResult(result: RunResult): string {
   }
 
   const filePath = path.join(targetDir, `${prefix}${safeTimestamp}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(maskDeep({ ...result, mode }), null, 2), 'utf-8');
+  const runId = result.runId || `${result.browser}-${result.pageId}-${result.runNumber}-${safeTimestamp}`;
+  fs.writeFileSync(filePath, JSON.stringify(maskDeep({ ...result, mode, batchId: process.env.PULSE_BATCH_ID || result.batchId, runId, ...(result.evidence ? { evidence: { ...result.evidence, pageId: result.pageId, runId } } : {}) }), null, 2), 'utf-8');
   console.log(
     `[Results] Saved ${isWarm ? 'WARM-CACHE ' : 'cold-cache '}run ${result.runNumber}/${result.runCount} to ${filePath}`
   );
@@ -407,6 +503,9 @@ export interface DetailedElementFailure {
 }
 
 export interface ElementCheckRunResult {
+  batchId?: string;
+  runId?: string;
+  url?: string;
   interactionResults?: Array<{ name: string; selector: string; optional: boolean } & Awaited<ReturnType<typeof import('./verifyInteractionElement.ts').verifyInteractionElement>>>;
   schemaVersion: number;
   mode?: Mode;
@@ -434,7 +533,7 @@ export function saveAccessibilityResult(result: AccessibilityRunResult): string 
   }
 
   const filePath = path.join(targetDir, `a11y-${safeTimestamp}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(maskDeep({ ...result, mode }), null, 2), 'utf-8');
+  fs.writeFileSync(filePath, JSON.stringify(maskDeep({ ...result, mode, batchId: process.env.PULSE_BATCH_ID || result.batchId, runId: result.runId || `${result.browser}-${result.pageId}-a11y-${safeTimestamp}` }), null, 2), 'utf-8');
   console.log(`[A11y Results] Saved accessibility report to ${filePath}`);
   return filePath;
 }
@@ -455,6 +554,9 @@ export function saveElementCheckResult(
   }
 
   const payload: ElementCheckRunResult = {
+    batchId: process.env.PULSE_BATCH_ID || result.batchId,
+    runId: result.runId || `${result.browser}-${result.page}-elements-${safeTimestamp}`,
+    url: result.url || getAllPageDefinitions().find(d => d.id === result.page)?.variants[mode]?.url,
     schemaVersion: result.schemaVersion,
     mode,
     page: result.page,

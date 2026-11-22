@@ -55,8 +55,21 @@ export async function guardDiscoveryPage(page: Page, policy: UrlPolicy = DEFAULT
   }
   const route = async (r: Route) => {
     const request = r.request();
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) {
-      violations.push(`Blocked potentially mutating request: ${request.method()}`);
+    const method = request.method().toUpperCase();
+    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+      const url = request.url();
+      // Allow analytics/telemetry POST requests to be aborted without failing discovery
+      const isAnalytics = /\/api\/analytics\b|\/collect\b|\/telemetry\b|\/beacon\b|\/events\b/i.test(url);
+      if (isAnalytics) {
+        console.log(`[Replay Guard] Silently blocked telemetry POST request: ${url}`);
+        await r.abort();
+        return;
+      }
+      const postData = request.postData();
+      const payloadPreview = postData ? ` payload: ${postData.slice(0, 200)}${postData.length > 200 ? '…' : ''}` : '';
+      const violationMsg = `Blocked potentially mutating request: ${method} ${url}${payloadPreview}`;
+      console.warn(`[Replay Guard] ${violationMsg}`);
+      violations.push(violationMsg);
       await r.abort(); return;
     }
     if (request.isNavigationRequest()) {

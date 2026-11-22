@@ -9,8 +9,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Page, BrowserContext } from '@playwright/test';
+import { assertProductionExecutionAllowed } from './productionGuard.ts';
 
 export interface CapabilitiesReport {
+  batchId?: string;
   browser: string;
   browserVersion: string;
   userAgent: string;
@@ -74,7 +76,9 @@ export async function probeCapabilities(
   page.on('requestfinished', requestHandler);
 
   // Navigate to an accessible real page (e.g., https://vestmind.in/fire-number or fast endpoint)
-  await page.goto('https://vestmind.in/fire-number', {
+  const targetUrl = process.env.CAPABILITY_PROBE_URL || 'https://vestmind.in/fire-number';
+  assertProductionExecutionAllowed(targetUrl);
+  await page.goto(targetUrl, {
     waitUntil: 'load',
     timeout: 30000,
   });
@@ -154,6 +158,7 @@ export async function probeCapabilities(
   }
 
   const report: CapabilitiesReport = {
+    batchId: process.env.PULSE_BATCH_ID || undefined,
     browser: browserName,
     browserVersion,
     userAgent: browserEval.userAgent,

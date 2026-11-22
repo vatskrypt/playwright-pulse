@@ -61,8 +61,9 @@ async function main() {
         });
 
         let result = await explainPage(payload);
-        if (!result.ok && result.reason === 'rate_limited' && result.retryAfterSeconds) {
-          await new Promise((r) => setTimeout(r, (result.retryAfterSeconds! + 1) * 1000));
+        const retryAfterSeconds = result.ok ? undefined : result.retryAfterSeconds;
+        if (!result.ok && result.reason === 'rate_limited' && retryAfterSeconds) {
+          await new Promise((r) => setTimeout(r, (retryAfterSeconds + 1) * 1000));
           result = await explainPage(payload);
         }
         if (result.ok) {

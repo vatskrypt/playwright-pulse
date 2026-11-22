@@ -141,6 +141,9 @@ export async function verifyPageMode(
     'button[aria-label*="profile" i]',
     '#user-dropdown',
     '.user-avatar',
+    '#sso-widget',
+    'header.primary-menu--authenticated',
+    '[data-vm-nav]',
   ];
 
   try {
@@ -163,7 +166,7 @@ export async function verifyPageMode(
     // Ignore marker scan failure
   }
 
-  // Fallback: Check localStorage in page context for valid tokens
+  // A token proves only that state was supplied; it is not runtime proof of an authenticated app.
   try {
     const hasTokenInStorage = await page.evaluate(() => {
       try {
@@ -187,21 +190,19 @@ export async function verifyPageMode(
         };
       }
 
-      return {
-        verified: true,
-        mode: 'auth',
-        status: 'verified',
-        markerFound: 'localStorage.vestmindSSOToken',
-      };
+      return { verified: false, mode: 'auth', status: 'unverified', reason: 'Session token exists but authenticated application UI was not verified.' };
     }
   } catch {
     // Evaluation error
   }
 
+  if (/login|signin|auth\/error/i.test(page.url())) {
+    return { verified: false, mode: 'auth', status: 'auth_expired', reason: `Page is on a login or auth-error route: ${page.url()}` };
+  }
   return {
     verified: false,
     mode: 'auth',
-    status: 'auth_expired',
-    reason: 'No authenticated user session markers or local storage tokens found. Auth expired.',
+    status: 'unverified',
+    reason: 'No authenticated application UI marker was found; session is not verified.',
   };
 }

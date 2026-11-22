@@ -206,6 +206,23 @@ export interface DashboardBrowserPageEntry {
     reason?: string;
   };
   runCount: number;
+  interactionCoverage?: {
+    configuredCount: number;
+    executedCount: number;
+    successfulCount: number;
+    failedCount: number;
+    runCount: number;
+    interactions: Array<{
+      id: string;
+      name: string;
+      action: string;
+      status: 'Passed' | 'Failed' | 'Blocked';
+      eventTimingMs: number | null;
+      sampleCount: number;
+      minMs: number | null;
+      maxMs: number | null;
+    }>;
+  };
   lastRunAt: string | null;
   warmCache: false;
   vitals: {
@@ -338,7 +355,7 @@ export class DashboardContractValidationError extends Error {
 // VALIDATION HELPERS
 // ============================================================================
 
-const VALID_METRIC_STATUSES: MetricStatus[] = ['measured', 'unavailable', 'not_measured'];
+const VALID_METRIC_STATUSES: MetricStatus[] = ['measured', 'unavailable', 'not_measured', 'unsupported', 'failed', 'skipped', 'invalid'];
 const VALID_ELEMENTS_STATUSES = ['passed', 'failed', 'skipped', 'not_measured', 'auth_expired'];
 const VALID_A11Y_IMPACTS: A11yImpact[] = ['critical', 'serious', 'moderate', 'minor'];
 const VALID_RUNTIME_ERROR_TYPES = ['pageerror', 'console', 'requestfailed'];
@@ -528,47 +545,47 @@ export function validateDashboardMetric(
         metric.fallback.from
       );
     }
-  } else if (status === 'not_measured') {
+  } else if (status === 'not_measured' || status === 'unsupported' || status === 'failed' || status === 'skipped' || status === 'invalid') {
     assert(
       metric.median === null,
       file,
       `${path}.median`,
-      'Median must be null when status is "not_measured"',
+      'Median must be null when metric is not measured',
       metric.median
     );
     assert(
       metric.min === null,
       file,
       `${path}.min`,
-      'Min must be null when status is "not_measured"',
+      'Min must be null when metric is not measured',
       metric.min
     );
     assert(
       metric.max === null,
       file,
       `${path}.max`,
-      'Max must be null when status is "not_measured"',
+      'Max must be null when metric is not measured',
       metric.max
     );
     assert(
       metric.deltaPct === null || metric.deltaPct === undefined,
       file,
       `${path}.deltaPct`,
-      'deltaPct must be null or undefined when status is "not_measured"',
+      'deltaPct must be null or undefined when metric is not measured',
       metric.deltaPct
     );
     assert(
       metric.fallback === undefined,
       file,
       `${path}.fallback`,
-      'Fallback is strictly forbidden when status is "not_measured" (AGENTS.md Rule 3: never faked, never filled by fallback)',
+      'Fallback is strictly forbidden when metric is not measured',
       metric.fallback
     );
     assert(
       typeof metric.reason === 'string' && metric.reason.trim().length > 0,
       file,
       `${path}.reason`,
-      'A non-empty reason is required when status is "not_measured"',
+      'A non-empty reason is required when metric is not measured',
       metric.reason
     );
   }
@@ -957,6 +974,28 @@ export function validateDashboardBrowserPageEntry(
     'runCount must be a non-negative integer',
     entry.runCount
   );
+
+  if (entry.interactionCoverage !== undefined) {
+    const coverage = entry.interactionCoverage;
+    assert(isPlainObject(coverage), file, `${path}.interactionCoverage`, 'Interaction coverage must be an object', coverage);
+    for (const key of ['configuredCount', 'executedCount', 'successfulCount', 'failedCount', 'runCount'] as const) {
+      assert(typeof coverage[key] === 'number' && Number.isInteger(coverage[key]) && coverage[key] >= 0, file, `${path}.interactionCoverage.${key}`, `${key} must be a non-negative integer`, coverage[key]);
+    }
+    assert(Array.isArray(coverage.interactions), file, `${path}.interactionCoverage.interactions`, 'Interactions must be an array', coverage.interactions);
+    coverage.interactions.forEach((item, index) => {
+      const itemPath = `${path}.interactionCoverage.interactions[${index}]`;
+      assert(isPlainObject(item), file, itemPath, 'Interaction summary must be an object', item);
+      assert(typeof item.id === 'string' && item.id.length > 0, file, `${itemPath}.id`, 'id must be a non-empty string', item.id);
+      assert(typeof item.name === 'string' && item.name.length > 0, file, `${itemPath}.name`, 'name must be a non-empty string', item.name);
+      assert(typeof item.action === 'string' && item.action.length > 0, file, `${itemPath}.action`, 'action must be a non-empty string', item.action);
+      assert(['Passed', 'Failed', 'Blocked'].includes(item.status as string), file, `${itemPath}.status`, 'Invalid interaction status', item.status);
+      assert(item.eventTimingMs === null || (typeof item.eventTimingMs === 'number' && Number.isFinite(item.eventTimingMs) && item.eventTimingMs >= 0), file, `${itemPath}.eventTimingMs`, 'Event timing must be null or a non-negative finite number', item.eventTimingMs);
+      assert(typeof item.sampleCount === 'number' && Number.isInteger(item.sampleCount) && item.sampleCount >= 0, file, `${itemPath}.sampleCount`, 'sampleCount must be a non-negative integer', item.sampleCount);
+      for (const key of ['minMs', 'maxMs'] as const) {
+        assert(item[key] === null || (typeof item[key] === 'number' && Number.isFinite(item[key]) && item[key] >= 0), file, `${itemPath}.${key}`, `${key} must be null or a non-negative finite number`, item[key]);
+      }
+    });
+  }
 
   if (entry.lastRunAt !== null) {
     assertIsoDate(entry.lastRunAt, file, `${path}.lastRunAt`);

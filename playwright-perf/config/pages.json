@@ -405,6 +405,469 @@
         ],
         "enabled": true,
         "watchedContainer": "body",
+        "interactions": [
+          {
+            "name": "Click blueprint",
+            "action": "click",
+            "selector": "button[data-insights=\"blueprint\"]",
+            "frame": "frame-master",
+            "expectedState": {
+              "selector": "button[data-insights=\"blueprint\"]",
+              "state": "visible",
+              "text": "blueprint"
+            },
+            "waitMs": 300,
+            "approvalId": "vest-studio-auth-5c5bec7510",
+            "operation": "click configured target",
+            "pageId": "vest-studio",
+            "mode": "auth"
+          },
+          {
+            "name": "Click debt",
+            "action": "click",
+            "selector": "button[data-bbp-class=\"debt\"]",
+            "frame": "frame-master",
+            "waitMs": 300,
+            "approvalId": "vest-studio-auth-ff9f4e6a52",
+            "expectedState": {
+              "selector": "button[data-bbp-class=\"debt\"]",
+              "state": "visible",
+              "text": "Debt, Debt Stability Sleeve, number%, ₹number"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-studio",
+            "mode": "auth"
+          },
+          {
+            "name": "Click MF|120764",
+            "action": "click",
+            "selector": "button[data-bbp-instrument=\"MF\\|120764\"]",
+            "frame": "frame-master",
+            "expectedState": {
+              "selector": "button[data-bbp-instrument=\"MF\\|120764\"]",
+              "state": "visible",
+              "text": "MF|120764"
+            },
+            "waitMs": 300
+          },
+          {
+            "name": "Click investor",
+            "action": "click",
+            "selector": "button[data-bbp-open=\"investor\"]",
+            "frame": "frame-master",
+            "waitMs": 300,
+            "approvalId": "vest-studio-auth-e8d1fe9c28",
+            "expectedState": {
+              "selector": "button[data-bbp-open=\"investor\"]",
+              "state": "visible",
+              "text": "Open Model Investor Match"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-studio",
+            "mode": "auth"
+          }
+        ]
+      },
+      "public": {
+        "url": "https://vestmind.in/portfolio-studio",
+        "elements": [
+          {
+            "name": "Authenticated primary header",
+            "selector": "header.primary-menu--authenticated",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Main product navigation",
+            "selector": "nav#primary-navigation",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Active VestStudio link",
+            "selector": "nav#primary-navigation a[data-vm-nav=\"veststudio\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "SSO user widget",
+            "selector": "div#sso-widget",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "User profile menu badge",
+            "selector": "button#user-badge",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "User display name",
+            "selector": "strong#user-name",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "User email address",
+            "selector": "small#user-email",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Priority notifications button",
+            "selector": "button[aria-label*=\"priority\"]",
+            "check": "visible",
+            "multiple": true,
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar landmark",
+            "selector": "aside#vm-sidebar",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sections navigation",
+            "selector": "nav[aria-label=\"Sections\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar General section",
+            "selector": "section.vm-sidebar__section--general",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar Products section",
+            "selector": "section.vm-sidebar__section--products",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar Profile section",
+            "selector": "section.vm-sidebar__section--profile",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Investor Memory navigation button",
+            "selector": "button[data-vm-nav=\"investor-memory\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Investor Passport navigation button",
+            "selector": "button[data-vm-nav=\"investor-passport\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Portfolio Health Scores button",
+            "selector": "button[data-vm-nav=\"portfolio-health\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Your Plan navigation button",
+            "selector": "button[data-vm-nav=\"your-plan\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Workspace container",
+            "selector": "div#workspace-container",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "VestStudio interactive iframe",
+            "selector": "iframe#frame-master",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Footer resources landmark",
+            "selector": "footer#resources",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "VestStudio (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestMonitor (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestCall (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestCall\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFolio (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestFolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFire (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestFire\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Home",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Home\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "How It Works",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"How It Works\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Research",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Research\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Media",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Media\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Pricing (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Pricing\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestStudio (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestMonitor (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestCall (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestCall\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFolio (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestFolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFire (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestFire\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind Lens",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Vestmind Lens\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Investor Memory",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Investor Memory\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Investor Passport",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Investor Passport\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Portfolio Health Scores",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Portfolio Health Scores\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your Plan",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Your Plan\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "General",
+            "selector": "nav.vm-sidebar__nav >> role=heading[name=\"General\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "heading",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Products",
+            "selector": "nav.vm-sidebar__nav >> role=heading[name=\"Products\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "heading",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your Investment Profile",
+            "selector": "nav.vm-sidebar__nav >> role=heading[name=\"Your Investment Profile\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "heading",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          }
+        ],
+        "enabled": true,
+        "watchedContainer": "body",
         "interactions": []
       }
     }
@@ -417,6 +880,1048 @@
       "auth": {
         "url": "https://vestmind.in/portfolio-monitor",
         "storageState": ".auth/vest.json",
+        "elements": [
+          {
+            "name": "Authenticated primary header",
+            "selector": "header.primary-menu--authenticated",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Products navigation",
+            "selector": "nav#primary-navigation",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Active VestMonitor product link",
+            "selector": "#primary-navigation a[data-vm-nav=\"vestmonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "SSO user widget",
+            "selector": "div#sso-widget",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "User profile menu button",
+            "selector": "button#user-badge",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "User display name",
+            "selector": "strong#user-name",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "User email address",
+            "selector": "small#user-email",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Priority notifications button",
+            "selector": "button[aria-label*=\"priority\"]",
+            "check": "visible",
+            "multiple": true,
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar navigation landmark",
+            "selector": "aside#vm-sidebar",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sections navigation",
+            "selector": "nav[aria-label=\"Sections\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Active VestMonitor sidebar link",
+            "selector": "nav[aria-label=\"Sections\"] a[data-vm-nav=\"vestmonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar General section",
+            "selector": "section.vm-sidebar__section--general",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar Products section",
+            "selector": "section.vm-sidebar__section--products",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Sidebar Profile section",
+            "selector": "section.vm-sidebar__section--profile",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Investor Memory navigation button",
+            "selector": "button[data-vm-nav=\"investor-memory\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Investor Passport navigation button",
+            "selector": "button[data-vm-nav=\"investor-passport\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Portfolio Health Scores button",
+            "selector": "button[data-vm-nav=\"portfolio-health\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Your Plan navigation button",
+            "selector": "button[data-vm-nav=\"your-plan\"]",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Workspace container",
+            "selector": "div#workspace-container",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "VestMonitor pulse iframe",
+            "selector": "iframe#frame-pulse",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Footer resources landmark",
+            "selector": "footer#resources",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Good evening, Sanskar",
+            "selector": "header.vmb-hello >> role=heading[name=\"Good evening, Sanskar\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "top-bar",
+            "componentType": "heading",
+            "containerSelector": "header.vmb-hello",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Here’s your portfolio today.",
+            "selector": "header.vmb-hello >> p:has-text(\"Here’s your portfolio today. Checked 5:44 pm\")",
+            "check": "visible",
+            "optional": true,
+            "region": "top-bar",
+            "componentType": "text-block",
+            "containerSelector": "header.vmb-hello",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Your portfolio",
+            "selector": "header.vmb-panel-head >> role=heading[name=\"Your portfolio\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "top-bar",
+            "componentType": "heading",
+            "containerSelector": "header.vmb-panel-head",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "What to change",
+            "selector": "header.vmb-panel-head >> role=heading[name=\"What to change\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "top-bar",
+            "componentType": "heading",
+            "containerSelector": "header.vmb-panel-head",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Forward plan",
+            "selector": "header.vmb-panel-head >> role=heading[name=\"Forward plan\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "top-bar",
+            "componentType": "heading",
+            "containerSelector": "header.vmb-panel-head",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Update holdings",
+            "selector": "header.vmb-panel-head >> role=heading[name=\"Update holdings\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "top-bar",
+            "componentType": "heading",
+            "containerSelector": "header.vmb-panel-head",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Home",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Home\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "How It Works",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"How It Works\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Research",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Research\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Media",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Media\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Pricing (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Pricing\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestStudio (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestMonitor (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestCall (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestCall\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFolio (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestFolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFire (Sidebar nav)",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"VestFire\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind Lens",
+            "selector": "nav.vm-sidebar__nav >> role=link[name=\"Vestmind Lens\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Investor Memory",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Investor Memory\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Investor Passport",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Investor Passport\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Portfolio Health Scores",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Portfolio Health Scores\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your Plan",
+            "selector": "nav.vm-sidebar__nav >> role=button[name=\"Your Plan\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "General",
+            "selector": "nav.vm-sidebar__nav >> role=heading[name=\"General\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "heading",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Products",
+            "selector": "nav.vm-sidebar__nav >> role=heading[name=\"Products\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "heading",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your Investment Profile",
+            "selector": "nav.vm-sidebar__nav >> role=heading[name=\"Your Investment Profile\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "sidebar-nav",
+            "componentType": "heading",
+            "containerSelector": "nav.vm-sidebar__nav",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What to change in Equity",
+            "selector": "main#basicMonitor >> role=button[name=\"What to change in Equity\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "All",
+            "selector": "main#basicMonitor >> role=button[name=\"All 0\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Buy",
+            "selector": "main#basicMonitor >> role=button[name=\"Buy 0\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Sell",
+            "selector": "main#basicMonitor >> role=button[name=\"Sell 0\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "On hold",
+            "selector": "main#basicMonitor >> role=button[name=\"On hold 3\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "How to get your stock holdings state",
+            "selector": "main#basicMonitor >> role=button[name=\"How to get your stock holdings statement\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "How to get your mutual fund statemen",
+            "selector": "main#basicMonitor >> role=button[name=\"How to get your mutual fund statement\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "How to get your tradebook",
+            "selector": "main#basicMonitor >> role=button[name=\"How to get your tradebook\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#basicMonitor",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Vestmind on LinkedIn",
+            "selector": "footer#resources >> role=link[name=\"Vestmind on LinkedIn\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind on Instagram",
+            "selector": "footer#resources >> role=link[name=\"Vestmind on Instagram\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind on YouTube",
+            "selector": "footer#resources >> role=link[name=\"Vestmind on YouTube\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestFolio",
+            "selector": "footer#resources >> role=link[name=\"What is VestFolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestCall",
+            "selector": "footer#resources >> role=link[name=\"What is VestCall\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestFire",
+            "selector": "footer#resources >> role=link[name=\"What is VestFire\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestStudio",
+            "selector": "footer#resources >> role=link[name=\"What is VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestMonitor",
+            "selector": "footer#resources >> role=link[name=\"What is VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is Vestmind Lens",
+            "selector": "footer#resources >> role=link[name=\"What is Vestmind Lens\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Pricing (Footer)",
+            "selector": "footer#resources >> role=link[name=\"Pricing\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Free and Plus",
+            "selector": "footer#resources >> role=link[name=\"Free and Plus\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Referral programme",
+            "selector": "footer#resources >> role=link[name=\"Referral programme\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Subscriptions",
+            "selector": "footer#resources >> role=link[name=\"Subscriptions\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Refer a friend",
+            "selector": "footer#resources >> role=link[name=\"Refer a friend\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "About Us",
+            "selector": "footer#resources >> role=link[name=\"About Us\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Leadership",
+            "selector": "footer#resources >> role=link[name=\"Leadership\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Why Us",
+            "selector": "footer#resources >> role=link[name=\"Why Us\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Security",
+            "selector": "footer#resources >> role=link[name=\"Security\"] >> nth=0",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Questions answered",
+            "selector": "footer#resources >> role=link[name=\"Questions answered\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Methodology",
+            "selector": "footer#resources >> role=link[name=\"Methodology\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind Research",
+            "selector": "footer#resources >> role=link[name=\"Vestmind Research\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Media & Podcast",
+            "selector": "footer#resources >> role=link[name=\"Media & Podcast\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Email address",
+            "selector": "footer#resources >> #newsletter-email",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "input",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Subscribe",
+            "selector": "footer#resources >> role=button[name=\"Subscribe\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "button",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Privacy Policy",
+            "selector": "footer#resources >> role=link[name=\"Privacy Policy\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Terms of Use",
+            "selector": "footer#resources >> role=link[name=\"Terms of Use\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Subscription terms",
+            "selector": "footer#resources >> role=link[name=\"Subscription terms\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Security (footer#resources >> role=link[name=\"Security\"] >> nth=1)",
+            "selector": "footer#resources >> role=link[name=\"Security\"] >> nth=1",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Sitemap",
+            "selector": "footer#resources >> role=link[name=\"Sitemap\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "The plan, phase by phase",
+            "selector": "footer.vmb-forward-foot >> role=button[name=\"The plan, phase by phase\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "footer",
+            "componentType": "button",
+            "containerSelector": "footer.vmb-forward-foot",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Register a Sell",
+            "selector": "nav.vmb-tools >> role=button[name=\"Register a Sell\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-tools",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Register a Buy",
+            "selector": "nav.vmb-tools >> role=button[name=\"Register a Buy\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-tools",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Record available cash or a cash move",
+            "selector": "nav.vmb-tools >> role=button[name=\"Record available cash or a cash movement\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-tools",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Update Investor Memory",
+            "selector": "nav.vmb-tools >> role=button[name=\"Update Investor Memory\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-tools",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Chat with your portfolio",
+            "selector": "nav.vmb-tools >> role=button[name=\"Chat with your portfolio\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-tools",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Stress test your portfolio",
+            "selector": "nav.vmb-tools >> role=button[name=\"Stress test your portfolio\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-tools",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "The plan",
+            "selector": "nav.vmb-shortcuts >> role=button[name=\"The plan phase by phase\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-shortcuts",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Goals",
+            "selector": "nav.vmb-shortcuts >> role=button[name=\"Goals 1 goal\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-shortcuts",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Watching",
+            "selector": "nav.vmb-shortcuts >> role=button[name=\"Watching 5 things\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-shortcuts",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          },
+          {
+            "name": "Event impact",
+            "selector": "nav.vmb-shortcuts >> role=button[name=\"Event impact 2 events\"]",
+            "check": "visible",
+            "optional": true,
+            "region": "primary-nav",
+            "componentType": "button",
+            "containerSelector": "nav.vmb-shortcuts",
+            "frameContext": "https://vestmind.in/monitor/basic/",
+            "frame": "iframe#frame-pulse",
+            "transient": true
+          }
+        ],
+        "enabled": true,
+        "watchedContainer": "body",
+        "interactions": [
+          {
+            "name": "Click portfolio",
+            "action": "click",
+            "selector": "div[data-step=\"portfolio\"]",
+            "frame": "frame-pulse",
+            "expectedState": {
+              "selector": "div[data-step=\"portfolio\"]",
+              "state": "hidden",
+              "text": "portfolio"
+            },
+            "waitMs": 300
+          },
+          {
+            "name": "Click skip",
+            "action": "click",
+            "selector": "button[data-tour=\"skip\"]",
+            "frame": "frame-pulse",
+            "waitMs": 300
+          },
+          {
+            "name": "Click debt",
+            "action": "click",
+            "selector": "button[data-class=\"debt\"]",
+            "frame": "frame-pulse",
+            "expectedState": {
+              "selector": "button[data-class=\"debt\"]",
+              "state": "visible",
+              "text": "debt"
+            },
+            "waitMs": 300,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "button[data-tour=\"skip\"]",
+                "frame": "frame-pulse",
+                "waitMs": 300
+              }
+            ],
+            "approvalId": "vest-monitor-auth-aa0aa51e4a",
+            "operation": "click configured target",
+            "pageId": "vest-monitor",
+            "mode": "auth"
+          },
+          {
+            "name": "Click Holding item 2",
+            "action": "click",
+            "selector": "li.is-openable >> nth=1",
+            "frame": "frame-pulse",
+            "expectedState": {
+              "selector": "li.is-openable >> nth=1",
+              "state": "visible",
+              "text": "Holding item 2"
+            },
+            "waitMs": 300,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "button[data-class=\"debt\"]",
+                "frame": "frame-pulse",
+                "waitMs": 300
+              }
+            ],
+            "approvalId": "vest-monitor-auth-90d71fc8e6",
+            "operation": "click configured target",
+            "pageId": "vest-monitor",
+            "mode": "auth",
+            "preconditionInteractionId": "vest-monitor-auth-aa0aa51e4a"
+          }
+        ]
+      },
+      "public": {
+        "url": "https://vestmind.in/portfolio-monitor",
         "elements": [
           {
             "name": "Authenticated primary header",
@@ -2536,29 +4041,42 @@
         "watchedContainer": "body",
         "interactions": [
           {
-            "name": "Type stock search into combobox",
-            "action": "type",
-            "selector": "role=combobox[name=\"Search a company or ticker\"]",
-            "value": "Indian oil",
-            "waitMs": 400
+            "name": "Click si-query",
+            "action": "click",
+            "selector": "#si-query",
+            "waitMs": 300,
+            "approvalId": "vest-call-public-ac3fc5d06e",
+            "expectedState": {
+              "selector": "#si-query",
+              "state": "visible"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-call",
+            "mode": "public"
           },
           {
-            "name": "Select Indian Oil from dropdown",
+            "name": "Click TCS",
             "action": "click",
-            "selector": "role=option[name*=\"INDIAN OIL\"]",
-            "waitMs": 1500
-          },
-          {
-            "name": "Expand boundaries explanation",
-            "action": "click",
-            "selector": "button:has-text(\"How every one of these\")",
-            "waitMs": 500
-          },
-          {
-            "name": "Toggle coverage notes",
-            "action": "click",
-            "selector": "button:has-text(\"Coverage notes\")",
-            "waitMs": 500
+            "selector": "button[data-example=\"TCS\"]",
+            "expectedState": {
+              "selector": "button[data-example=\"TCS\"]",
+              "state": "visible",
+              "text": "TCS"
+            },
+            "waitMs": 300,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "#si-query",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-call-public-ac3fc5d06e",
+            "approvalId": "vest-call-public-869a20910d",
+            "operation": "click configured target",
+            "pageId": "vest-call",
+            "mode": "public"
           }
         ]
       },
@@ -3623,7 +5141,71 @@
             "transient": false
           }
         ],
-        "enabled": true
+        "enabled": true,
+        "interactions": [
+          {
+            "name": "Click si-query",
+            "action": "click",
+            "selector": "#si-query",
+            "waitMs": 300,
+            "approvalId": "vest-call-auth-d0937566de",
+            "expectedState": {
+              "selector": "#si-query",
+              "state": "visible"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-call",
+            "mode": "auth"
+          },
+          {
+            "name": "Type into si-query",
+            "action": "type",
+            "selector": "#si-query",
+            "value": "Reliance",
+            "expectedState": {
+              "selector": "#si-query",
+              "state": "visible",
+              "value": "Reliance"
+            },
+            "waitMs": 300,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "#si-query",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-call-auth-d0937566de",
+            "approvalId": "vest-call-auth-e8679a2944",
+            "operation": "type configured target",
+            "pageId": "vest-call",
+            "mode": "auth"
+          },
+          {
+            "name": "Click RELIANCE",
+            "action": "click",
+            "selector": "button[data-symbol=\"RELIANCE\"]",
+            "waitMs": 300,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "#si-query",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-call-auth-e8679a2944",
+            "approvalId": "vest-call-auth-84524807b7",
+            "expectedState": {
+              "selector": "button[data-symbol=\"RELIANCE\"]",
+              "state": "visible"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-call",
+            "mode": "auth"
+          }
+        ]
       }
     }
   },
@@ -4726,7 +6308,88 @@
         ],
         "enabled": true,
         "watchedContainer": "body",
-        "interactions": []
+        "interactions": [
+          {
+            "name": "Click zerodha",
+            "action": "click",
+            "selector": "button[data-source=\"zerodha\"]",
+            "expectedState": {
+              "selector": "button[data-source=\"zerodha\"]",
+              "state": "visible",
+              "text": "Connect Zerodha"
+            },
+            "waitMs": 300,
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            },
+            "approvalId": "vest-folio-public-c717cb699e",
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "public"
+          },
+          {
+            "name": "Click groww",
+            "action": "click",
+            "selector": "button[data-source=\"groww\"]",
+            "waitMs": 300,
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            },
+            "approvalId": "vest-folio-public-e03438615e",
+            "expectedState": {
+              "selector": "button[data-source=\"groww\"]",
+              "state": "visible",
+              "text": "Connect Groww"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "public"
+          },
+          {
+            "name": "Click cas",
+            "action": "click",
+            "selector": "button[data-source=\"cas\"]",
+            "expectedState": {
+              "selector": "button[data-source=\"cas\"]",
+              "state": "visible",
+              "text": "Upload CAS"
+            },
+            "waitMs": 300,
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            },
+            "approvalId": "vest-folio-public-e8011d8896",
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "public"
+          },
+          {
+            "name": "Click statement",
+            "action": "click",
+            "selector": "button[data-source=\"statement\"]",
+            "expectedState": {
+              "selector": "button[data-source=\"statement\"]",
+              "state": "visible",
+              "text": "Upload statement"
+            },
+            "waitMs": 300,
+            "approvalId": "vest-folio-public-5d248bc7dd",
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "public",
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            }
+          }
+        ]
       },
       "auth": {
         "url": "https://vestmind.in/portfolio-analysis#overview",
@@ -5967,7 +7630,89 @@
             "transient": false
           }
         ],
-        "enabled": true
+        "enabled": true,
+        "interactions": [
+          {
+            "name": "Click zerodha",
+            "action": "click",
+            "selector": "button[data-source=\"zerodha\"]",
+            "expectedState": {
+              "selector": "button[data-source=\"zerodha\"]",
+              "state": "visible",
+              "text": "Connect Zerodha"
+            },
+            "waitMs": 300,
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            },
+            "approvalId": "vest-folio-auth-a94bc36b09",
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "auth"
+          },
+          {
+            "name": "Click groww",
+            "action": "click",
+            "selector": "button[data-source=\"groww\"]",
+            "waitMs": 300,
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            },
+            "approvalId": "vest-folio-auth-3f9acd2cc8",
+            "expectedState": {
+              "selector": "button[data-source=\"groww\"]",
+              "state": "visible",
+              "text": "Connect Groww"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "auth"
+          },
+          {
+            "name": "Click cas",
+            "action": "click",
+            "selector": "button[data-source=\"cas\"]",
+            "expectedState": {
+              "selector": "button[data-source=\"cas\"]",
+              "state": "visible",
+              "text": "Upload CAS"
+            },
+            "waitMs": 300,
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            },
+            "approvalId": "vest-folio-auth-f501c4af04",
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "auth"
+          },
+          {
+            "name": "Click statement",
+            "action": "click",
+            "selector": "button[data-source=\"statement\"]",
+            "expectedState": {
+              "selector": "button[data-source=\"statement\"]",
+              "state": "visible",
+              "text": "Upload statement"
+            },
+            "waitMs": 300,
+            "approvalId": "vest-folio-auth-4031aa627a",
+            "operation": "click configured target",
+            "pageId": "vest-folio",
+            "mode": "auth",
+            "closeAction": {
+              "action": "click",
+              "selector": "dialog#vfw button.vfw-close, button.vfw-close, [data-vfw-close]",
+              "waitMs": 300
+            }
+          }
+        ]
       }
     }
   },
@@ -7089,27 +8834,89 @@
             "action": "type",
             "selector": "input#vf-age",
             "value": "30",
-            "waitMs": 200
+            "waitMs": 200,
+            "approvalId": "vest-fire-public-42d2a96159",
+            "expectedState": {
+              "selector": "input#vf-age",
+              "state": "visible",
+              "value": "30"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-fire",
+            "mode": "public"
           },
           {
             "name": "Enter desired FIRE age",
             "action": "type",
             "selector": "input#vf-fire-age",
             "value": "50",
-            "waitMs": 200
+            "waitMs": 200,
+            "approvalId": "vest-fire-public-acac22c948",
+            "expectedState": {
+              "selector": "input#vf-fire-age",
+              "state": "visible",
+              "value": "50"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-fire",
+            "mode": "public",
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "input#vf-age",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-fire-public-42d2a96159"
           },
           {
             "name": "Enter monthly spending",
             "action": "type",
             "selector": "input#vf-spend",
             "value": "50000",
-            "waitMs": 200
+            "waitMs": 200,
+            "approvalId": "vest-fire-public-1002dec4ca",
+            "expectedState": {
+              "selector": "input#vf-spend",
+              "state": "visible",
+              "value": "50,000"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-fire",
+            "mode": "public",
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "input#vf-fire-age",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-fire-public-acac22c948"
           },
           {
             "name": "Click Calculate button",
             "action": "click",
             "selector": "button#vf-quick-submit",
-            "waitMs": 500
+            "waitMs": 500,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "input#vf-spend",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-fire-public-1002dec4ca",
+            "approvalId": "vest-fire-public-3362265a27",
+            "expectedState": {
+              "selector": "button#vf-quick-submit",
+              "state": "visible"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-fire",
+            "mode": "public"
           }
         ]
       },
@@ -8137,7 +9944,98 @@
             "transient": false
           }
         ],
-        "enabled": true
+        "enabled": true,
+        "interactions": [
+          {
+            "name": "Enter current age",
+            "action": "type",
+            "selector": "input#vf-age",
+            "value": "30",
+            "waitMs": 200,
+            "approvalId": "vest-fire-auth-e430741518",
+            "expectedState": {
+              "selector": "input#vf-age",
+              "state": "visible",
+              "value": "30"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-fire",
+            "mode": "auth"
+          },
+          {
+            "name": "Enter desired FIRE age",
+            "action": "type",
+            "selector": "input#vf-fire-age",
+            "value": "50",
+            "waitMs": 200,
+            "approvalId": "vest-fire-auth-f8b3acd504",
+            "expectedState": {
+              "selector": "input#vf-fire-age",
+              "state": "visible",
+              "value": "50"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-fire",
+            "mode": "auth",
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "input#vf-age",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-fire-auth-e430741518"
+          },
+          {
+            "name": "Enter monthly spending",
+            "action": "type",
+            "selector": "input#vf-spend",
+            "value": "50000",
+            "waitMs": 200,
+            "approvalId": "vest-fire-auth-e74deb4809",
+            "expectedState": {
+              "selector": "input#vf-spend",
+              "state": "visible",
+              "value": "50000"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-fire",
+            "mode": "auth",
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "input#vf-fire-age",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-fire-auth-f8b3acd504"
+          },
+          {
+            "name": "Click Calculate button",
+            "action": "click",
+            "selector": "button#vf-quick-submit",
+            "waitMs": 500,
+            "preconditions": [
+              {
+                "action": "click",
+                "selector": "input#vf-spend",
+                "frame": "main",
+                "waitMs": 300
+              }
+            ],
+            "preconditionInteractionId": "vest-fire-auth-e74deb4809",
+            "approvalId": "vest-fire-auth-9a732c1747",
+            "expectedState": {
+              "selector": "button#vf-quick-submit",
+              "state": "visible"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-fire",
+            "mode": "auth"
+          }
+        ]
       }
     }
   },
@@ -8148,6 +10046,1514 @@
     "variants": {
       "public": {
         "url": "https://vestmind.in/",
+        "elements": [
+          {
+            "name": "Public top navigation header",
+            "selector": "header.primary-menu",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Primary navigation bar",
+            "selector": "nav#primary-navigation",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Login get started button",
+            "selector": "button.get-started",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Institutions inquiry button",
+            "selector": "button.for-institutions",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Ask investments chat query input",
+            "selector": "input#advance-chat-input",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Advance chat send button",
+            "selector": "button.advance-chat-send",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "VestMind Lens section",
+            "selector": "section#vestmind-lens",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Lens tab: News story",
+            "selector": "button#lens-source-news",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Lens tab: Results filing",
+            "selector": "button#lens-source-results",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Lens tab: Chart",
+            "selector": "button#lens-source-chart",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Lens tab: Video",
+            "selector": "button#lens-source-video",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "VestMind explained section",
+            "selector": "section#vestmind-explained",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "Newsletter subscription email input",
+            "selector": "input#newsletter-email",
+            "check": "visible",
+            "optional": false,
+            "expectText": false
+          },
+          {
+            "name": "Footer resources landmark",
+            "selector": "footer#resources",
+            "check": "visible",
+            "optional": false,
+            "expectText": true
+          },
+          {
+            "name": "How It Works",
+            "selector": "nav#primary-navigation >> role=link[name=\"How It Works\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "About Us (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"About Us\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestCall",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestCall Research any stock\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
+          },
+          {
+            "name": "VestFolio",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestFolio Understand your portfolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
+          },
+          {
+            "name": "VestFire",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestFire Find your FIRE number\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
+          },
+          {
+            "name": "Vestmind Lens",
+            "selector": "nav#primary-navigation >> role=link[name=\"Vestmind Lens Explain anything you read\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
+          },
+          {
+            "name": "VestStudio",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestStudio Build around your life\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
+          },
+          {
+            "name": "VestMonitor",
+            "selector": "nav#primary-navigation >> role=link[name=\"VestMonitor Stay aligned over time\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Products\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-products"
+          },
+          {
+            "name": "Vestmind Research",
+            "selector": "nav#primary-navigation >> role=link[name=\"Vestmind Research Original market and company analysis\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
+          },
+          {
+            "name": "Media & Podcast",
+            "selector": "nav#primary-navigation >> role=link[name=\"Media & Podcast Videos, podcasts and conversations\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false,
+            "preconditions": [
+              {
+                "selector": "nav#primary-navigation details:has-text(\"Insights\") > summary",
+                "action": "click"
+              }
+            ],
+            "sharedPreconditionGroup": "nav-insights"
+          },
+          {
+            "name": "Pricing (Primary nav)",
+            "selector": "nav#primary-navigation >> role=link[name=\"Pricing\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav#primary-navigation",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Ask about your investments",
+            "selector": "main#landing >> input[placeholder=\"Let's understand your portfolio.\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "input",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Is this actually a good portfolio fo",
+            "selector": "main#landing >> role=button[name=\"Is this actually a good portfolio for me?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Where am I taking too much risk?",
+            "selector": "main#landing >> role=button[name=\"Where am I taking too much risk?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What would VestMind change?",
+            "selector": "main#landing >> role=button[name=\"What would VestMind change?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "A news story",
+            "selector": "main#landing >> role=tab[name=\"A news story RBI raises the repo rate\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "A results filing",
+            "selector": "main#landing >> role=tab[name=\"A results filing Margins up 180 basis points\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "A chart",
+            "selector": "main#landing >> role=tab[name=\"A chart 10-year bond yields climb\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "A video",
+            "selector": "main#landing >> role=tab[name=\"A video Small caps fall 18%\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "01 (main#landing >> role=button[name=\"01 Select\"])",
+            "selector": "main#landing >> role=button[name=\"01 Select\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "02 (main#landing >> role=button[name=\"02 Explain\"])",
+            "selector": "main#landing >> role=button[name=\"02 Explain\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "03 (main#landing >> role=button[name=\"03 Work it out\"])",
+            "selector": "main#landing >> role=button[name=\"03 Work it out\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "04 (main#landing >> role=button[name=\"04 Your portfolio\"])",
+            "selector": "main#landing >> role=button[name=\"04 Your portfolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Play the Lens tour",
+            "selector": "main#landing >> role=button[name=\"Play the Lens tour\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "icon-button",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your portfolio",
+            "selector": "main#landing >> role=tab[name=\"Your portfolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your goals",
+            "selector": "main#landing >> role=tab[name=\"Your goals\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "The market",
+            "selector": "main#landing >> role=tab[name=\"The market\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Portfolio",
+            "selector": "main#landing >> role=tab[name=\"Portfolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Goals",
+            "selector": "main#landing >> role=tab[name=\"Goals\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "tab",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "A complete view",
+            "selector": "main#landing >> role=link[name=\"A complete view of your financial life\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Continuous monitoring",
+            "selector": "main#landing >> role=link[name=\"Continuous monitoring\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Actionable recommendations",
+            "selector": "main#landing >> role=link[name=\"Actionable recommendations\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Goal-based planning",
+            "selector": "main#landing >> role=link[name=\"Goal-based planning\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Deep portfolio intelligence",
+            "selector": "main#landing >> role=link[name=\"Deep portfolio intelligence\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Support for more than just investmen",
+            "selector": "main#landing >> role=link[name=\"Support for more than just investments\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestCall (main#landing >> role=link[name=\"VestCall AI stock analysis and company intelligence\"])",
+            "selector": "main#landing >> role=link[name=\"VestCall AI stock analysis and company intelligence\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Analyse a stock with VestCall",
+            "selector": "main#landing >> role=link[name=\"Analyse a stock with VestCall\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFolio (main#landing >> role=link[name=\"VestFolio AI portfolio analysis\"])",
+            "selector": "main#landing >> role=link[name=\"VestFolio AI portfolio analysis\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Analyse my portfolio with VestFolio",
+            "selector": "main#landing >> role=link[name=\"Analyse my portfolio with VestFolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestStudio (main#landing >> role=link[name=\"VestStudio Portfolio construction and planning\"])",
+            "selector": "main#landing >> role=link[name=\"VestStudio Portfolio construction and planning\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Open VestStudio with VestStudio",
+            "selector": "main#landing >> role=link[name=\"Open VestStudio with VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestMonitor (main#landing >> role=link[name=\"VestMonitor Continuous portfolio monitoring\"])",
+            "selector": "main#landing >> role=link[name=\"VestMonitor Continuous portfolio monitoring\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Open VestMonitor with VestMonitor",
+            "selector": "main#landing >> role=link[name=\"Open VestMonitor with VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestFire (main#landing >> role=link[name=\"VestFire Financial independence planning for India\"])",
+            "selector": "main#landing >> role=link[name=\"VestFire Financial independence planning for India\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Find my FIRE number with VestFire",
+            "selector": "main#landing >> role=link[name=\"Find my FIRE number with VestFire\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Analyse a stock",
+            "selector": "main#landing >> role=link[name=\"Analyse a stock\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestCall?",
+            "selector": "main#landing >> role=link[name=\"What is VestCall?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Analyse my portfolio",
+            "selector": "main#landing >> role=link[name=\"Analyse my portfolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestFolio?",
+            "selector": "main#landing >> role=link[name=\"What is VestFolio?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Open VestStudio",
+            "selector": "main#landing >> role=link[name=\"Open VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestStudio?",
+            "selector": "main#landing >> role=link[name=\"What is VestStudio?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Open VestMonitor",
+            "selector": "main#landing >> role=link[name=\"Open VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestMonitor?",
+            "selector": "main#landing >> role=link[name=\"What is VestMonitor?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Find my FIRE number",
+            "selector": "main#landing >> role=link[name=\"Find my FIRE number\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestFire?",
+            "selector": "main#landing >> role=link[name=\"What is VestFire?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "link",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Contact us",
+            "selector": "header.vxf-head >> role=link[name=\"Contact us\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "top-bar",
+            "componentType": "nav-link",
+            "containerSelector": "header.vxf-head",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "How Vestmind works",
+            "selector": "nav.vx-related >> role=link[name=\"How Vestmind works\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vx-related",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind Lens browser extension",
+            "selector": "nav.vx-related >> role=link[name=\"Vestmind Lens browser extension\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vx-related",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Pricing (Primary nav) (nav.vx-related >> role=link[name=\"Pricing\"])",
+            "selector": "nav.vx-related >> role=link[name=\"Pricing\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vx-related",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Security and your data",
+            "selector": "nav.vx-related >> role=link[name=\"Security and your data\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vx-related",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Methodology library",
+            "selector": "nav.vx-related >> role=link[name=\"Methodology library\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vx-related",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Questions answered (Primary nav)",
+            "selector": "nav.vx-related >> role=link[name=\"Questions answered\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "primary-nav",
+            "componentType": "nav-link",
+            "containerSelector": "nav.vx-related",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind on LinkedIn",
+            "selector": "footer#resources >> role=link[name=\"Vestmind on LinkedIn\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind on Instagram",
+            "selector": "footer#resources >> role=link[name=\"Vestmind on Instagram\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind on YouTube",
+            "selector": "footer#resources >> role=link[name=\"Vestmind on YouTube\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestFolio",
+            "selector": "footer#resources >> role=link[name=\"What is VestFolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestCall",
+            "selector": "footer#resources >> role=link[name=\"What is VestCall\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestFire",
+            "selector": "footer#resources >> role=link[name=\"What is VestFire\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestStudio",
+            "selector": "footer#resources >> role=link[name=\"What is VestStudio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is VestMonitor",
+            "selector": "footer#resources >> role=link[name=\"What is VestMonitor\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is Vestmind Lens",
+            "selector": "footer#resources >> role=link[name=\"What is Vestmind Lens\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Pricing (Footer)",
+            "selector": "footer#resources >> role=link[name=\"Pricing\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Free and Plus",
+            "selector": "footer#resources >> role=link[name=\"Free and Plus\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Referral programme",
+            "selector": "footer#resources >> role=link[name=\"Referral programme\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Subscriptions",
+            "selector": "footer#resources >> role=link[name=\"Subscriptions\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Refer a friend",
+            "selector": "footer#resources >> role=link[name=\"Refer a friend\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "About Us (Footer)",
+            "selector": "footer#resources >> role=link[name=\"About Us\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Leadership",
+            "selector": "footer#resources >> role=link[name=\"Leadership\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Why Us",
+            "selector": "footer#resources >> role=link[name=\"Why Us\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Security",
+            "selector": "footer#resources >> role=link[name=\"Security\"] >> nth=0",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Questions answered (Footer)",
+            "selector": "footer#resources >> role=link[name=\"Questions answered\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Methodology",
+            "selector": "footer#resources >> role=link[name=\"Methodology\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Vestmind Research (footer#resources >> role=link[name=\"Vestmind Research\"])",
+            "selector": "footer#resources >> role=link[name=\"Vestmind Research\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Media & Podcast (footer#resources >> role=link[name=\"Media & Podcast\"])",
+            "selector": "footer#resources >> role=link[name=\"Media & Podcast\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Email address",
+            "selector": "footer#resources >> #newsletter-email",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "input",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Subscribe",
+            "selector": "footer#resources >> role=button[name=\"Subscribe\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "button",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Privacy Policy",
+            "selector": "footer#resources >> role=link[name=\"Privacy Policy\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Terms of Use",
+            "selector": "footer#resources >> role=link[name=\"Terms of Use\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Subscription terms",
+            "selector": "footer#resources >> role=link[name=\"Subscription terms\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Security (footer#resources >> role=link[name=\"Security\"] >> nth=1)",
+            "selector": "footer#resources >> role=link[name=\"Security\"] >> nth=1",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Sitemap",
+            "selector": "footer#resources >> role=link[name=\"Sitemap\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "footer",
+            "componentType": "link",
+            "containerSelector": "footer#resources",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Your Money,",
+            "selector": "main#landing >> role=heading[name=\"Your Money, Finally Understood.\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "VestMind brings your investments tog",
+            "selector": "main#landing >> p:has-text(\"VestMind brings your investments together, understands the investor behi\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Economy · Monetary policy",
+            "selector": "main#landing >> p:has-text(\"Economy · Monetary policy\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Explained in place",
+            "selector": "main#landing >> role=heading[name=\"Explained in place\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Drawn on the page you are reading. N",
+            "selector": "main#landing >> p:has-text(\"Drawn on the page you are reading. No new tab, no copy and paste, no los\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Worked with the page’s numbers",
+            "selector": "main#landing >> role=heading[name=\"Worked with the page’s numbers\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Every calculation uses the figures i",
+            "selector": "main#landing >> p:has-text(\"Every calculation uses the figures in front of you, each labelled by whe\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Connected to your portfolio",
+            "selector": "main#landing >> role=heading[name=\"Connected to your portfolio\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "One click turns a headline into its",
+            "selector": "main#landing >> p:has-text(\"One click turns a headline into its impact on your holdings, in VestMoni\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "The gap",
+            "selector": "main#landing >> role=heading[name=\"The gap\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Indian investors have more data, res",
+            "selector": "section#vestmind-explained >> p:has-text(\"Indian investors have more data, research and financial products than ever, yet most still cannot say what they actually own, whether it is\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What makes Vestmind different",
+            "selector": "main#landing >> role=heading[name=\"What makes Vestmind different\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Five products, one understanding",
+            "selector": "main#landing >> role=heading[name=\"Five products, one understanding\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Five products share one understandin",
+            "selector": "main#landing >> p:has-text(\"Five products share one understanding of you and your portfolio. Each wo\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "AI stock analysis and company intell",
+            "selector": "main#landing >> p:has-text(\"AI stock analysis and company intelligence\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "AI portfolio analysis",
+            "selector": "main#landing >> p:has-text(\"AI portfolio analysis\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Financial independence planning for",
+            "selector": "main#landing >> p:has-text(\"Financial independence planning for India\")",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "text-block",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Questions about",
+            "selector": "header.vxf-head >> role=heading[name=\"Questions about Vestmind\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "top-bar",
+            "componentType": "heading",
+            "containerSelector": "header.vxf-head",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What is Vestmind?",
+            "selector": "main#landing >> role=heading[name=\"What is Vestmind?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What problem does Vestmind solve?",
+            "selector": "main#landing >> role=heading[name=\"What problem does Vestmind solve?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What are Vestmind's products?",
+            "selector": "main#landing >> role=heading[name=\"What are Vestmind's products?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Which brokers and statements does Ve",
+            "selector": "main#landing >> role=heading[name=\"Which brokers and statements does Vestmind support?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Is Vestmind a SEBI-registered invest",
+            "selector": "main#landing >> role=heading[name=\"Is Vestmind a SEBI-registered investment adviser?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Can Vestmind trade on my behalf?",
+            "selector": "main#landing >> role=heading[name=\"Can Vestmind trade on my behalf?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Is my financial data safe with Vestm",
+            "selector": "main#landing >> role=heading[name=\"Is my financial data safe with Vestmind?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "What makes Vestmind different from o",
+            "selector": "main#landing >> role=heading[name=\"What makes Vestmind different from other investment apps?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          },
+          {
+            "name": "Who founded Vestmind?",
+            "selector": "main#landing >> role=heading[name=\"Who founded Vestmind?\"]",
+            "check": "visible",
+            "optional": false,
+            "region": "main-content",
+            "componentType": "heading",
+            "containerSelector": "main#landing",
+            "frameContext": "main",
+            "transient": false
+          }
+        ],
+        "enabled": true,
+        "watchedContainer": "body",
+        "interactions": [
+          {
+            "name": "Click Lens results filing tab",
+            "action": "click",
+            "selector": "button#lens-source-results",
+            "waitMs": 300,
+            "approvalId": "vest-home-public-40931779a5",
+            "expectedState": {
+              "selector": "button#lens-source-results",
+              "state": "selected",
+              "text": "A results filing"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-home",
+            "mode": "public"
+          },
+          {
+            "name": "Click Lens news tab",
+            "action": "click",
+            "selector": "button#lens-source-news",
+            "waitMs": 300,
+            "approvalId": "vest-home-public-3c25944d73",
+            "expectedState": {
+              "selector": "button#lens-source-news",
+              "state": "selected",
+              "text": "A news story"
+            },
+            "operation": "click configured target",
+            "pageId": "vest-home",
+            "mode": "public"
+          },
+          {
+            "name": "Type into advance chat search input",
+            "action": "type",
+            "selector": "input#advance-chat-input",
+            "value": "Nifty 50 overview",
+            "waitMs": 300,
+            "approvalId": "vest-home-public-a589cf4f6b",
+            "expectedState": {
+              "selector": "input#advance-chat-input",
+              "state": "visible",
+              "value": "Nifty 50 overview"
+            },
+            "operation": "type configured target",
+            "pageId": "vest-home",
+            "mode": "public"
+          }
+        ]
+      },
+      "auth": {
+        "url": "https://vestmind.in/",
+        "storageState": ".auth/vest.json",
         "elements": [
           {
             "name": "Public top navigation header",

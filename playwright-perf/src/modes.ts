@@ -18,7 +18,14 @@ export const DEFAULT_AUTH_STATE = '.auth/vest.json';
  * Pages that really have BOTH a public and a logged-in version (decided by the owner).
  * The migration adds an (initially disabled, empty) auth variant for these.
  */
-export const DUAL_MODE_PAGE_IDS = ['vest-call', 'vest-folio', 'vest-fire'];
+export const DUAL_MODE_PAGE_IDS = [
+  'vest-call',
+  'vest-folio',
+  'vest-fire',
+  'vest-studio',
+  'vest-monitor',
+  'vest-home',
+];
 
 export function isMode(value: unknown): value is Mode {
   return value === 'public' || value === 'auth';

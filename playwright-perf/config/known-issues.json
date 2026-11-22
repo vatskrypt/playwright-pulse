@@ -1,0 +1,237 @@
+[
+  {
+    "id": "PP-001",
+    "title": "VestMonitor one-shot outcome is unknown",
+    "category": "production safety",
+    "priority": "P1",
+    "status": "blocked",
+    "page": "vest-monitor",
+    "variant": "auth",
+    "observed": "A prior one-shot attempt produced no durable result; whether the click occurred is unknown.",
+    "expected": "Every attempt has a durable journal and classified terminal state.",
+    "evidence": [
+      "src/oneShotResult.ts",
+      "scripts/oneShotVestMonitor.ts"
+    ],
+    "why": "An unknown outcome cannot be treated as success or failure.",
+    "suggestedFix": "Use the durable one-shot entry point for future validation.",
+    "blocks": "Controlled VestMonitor validation",
+    "resolution": "Attempt artifact proves completion/assertions or explicit unknown state.",
+    "lastVerified": null
+  },
+  {
+    "id": "PP-002",
+    "title": "VestFolio authenticated assertion missing",
+    "category": "coverage gap",
+    "priority": "P1",
+    "status": "blocked",
+    "page": "vest-folio",
+    "variant": "auth",
+    "observed": "Health Scores has no specific active panel or ARIA state in static evidence.",
+    "expected": "A section-specific before/after assertion.",
+    "evidence": [
+      "INTERACTION_APPROVAL.json",
+      "reports/dom-discovery/vest-folio.auth.json"
+    ],
+    "why": "Generic containers would create false positives.",
+    "suggestedFix": "Find a stable application-state signal through non-mutating discovery.",
+    "blocks": "Folio/auth interaction measurement",
+    "resolution": "Unique evidence-backed transition tested offline.",
+    "lastVerified": null
+  },
+  {
+    "id": "PP-003",
+    "title": "VestStudio authenticated views need frame-scoped INP collection",
+    "category": "production safety",
+    "priority": "P1",
+    "status": "resolved",
+    "page": "vest-studio",
+    "variant": "auth",
+    "observed": "A single authenticated Chromium run executed the Portfolio Health and Portfolio Blueprint view switches, allocation category selections, and all five fund valuation open/close flows in frame-master. The latest run measured page-level INP at 176 ms (good); the two chat panel steps remained blocked pending approval.",
+    "expected": "Frame-scoped targets, expected-state assertions, and Event Timing are collected from the target frame; the run has an attributable batch identity.",
+    "evidence": [
+      "INTERACTION_APPROVAL.json",
+      "reports/dom-discovery/vest-studio.auth.json",
+      "src/interactions.ts",
+      "src/collectors/interactionEvents.ts"
+    ],
+    "why": "The original runner resolved targets and performance marks in the main document only. That prevented authenticated Studio iframe interactions from being measured.",
+    "suggestedFix": "Keep frame-aware target and Event Timing coverage in place; add further auth interactions only after their side effects and expected states are reviewed.",
+    "blocks": "None for Portfolio Health and Portfolio Blueprint view switches",
+    "resolution": "Added frame-aware action, assertion, performance-mark, and Event Timing collection, including keyboard dismissal support. The latest run passed 16 of 18 configured interactions and recorded page-level INP at 176 ms; the two chat panel steps remained blocked by pending approval. This is a single-run measurement, not a multi-run baseline.",
+    "lastVerified": "2026-11-21"
+  },
+  {
+    "id": "PP-004",
+    "title": "VestFolio public lacks safe interaction",
+    "category": "coverage gap",
+    "priority": "P2",
+    "status": "blocked",
+    "page": "vest-folio",
+    "variant": "public",
+    "observed": "No verified safe in-page interaction exists in discovery evidence.",
+    "expected": "Approved meaningful interaction or explicit unavailable-INP reason.",
+    "evidence": [
+      "INTERACTION_APPROVAL.json",
+      "reports/dom-discovery/vest-folio.public.json"
+    ],
+    "why": "INP coverage is incomplete.",
+    "suggestedFix": "Discover a safe same-page control; do not substitute navigation.",
+    "blocks": "Folio public INP coverage",
+    "resolution": "Selector and state transition approved and tested.",
+    "lastVerified": null
+  },
+  {
+    "id": "PP-005",
+    "title": "Default run omits authenticated variants",
+    "category": "coverage gap",
+    "priority": "P2",
+    "status": "deferred",
+    "observed": "Six primary variants run by default while nine are configured.",
+    "expected": "All configured variants measured or explicitly justified.",
+    "evidence": [
+      "src/config.ts",
+      "config/pages.json",
+      "tests/performance.spec.ts"
+    ],
+    "why": "Authenticated journeys may be absent from analysis.",
+    "suggestedFix": "Create a deliberate authenticated benchmark plan.",
+    "blocks": "Complete variant coverage",
+    "resolution": "Nine variants have measured or justified coverage.",
+    "lastVerified": null
+  },
+  {
+    "id": "PP-006",
+    "title": "Child-frame runtime evidence incomplete",
+    "category": "measurement limitation",
+    "priority": "P2",
+    "status": "open",
+    "observed": "Frame metrics exist, but runtime evidence remains parent-only.",
+    "expected": "Supported child runtime evidence or explicit unsupported state.",
+    "evidence": [
+      "src/frameEvidence.ts",
+      "src/collectors/runtime.ts"
+    ],
+    "why": "Embedded bottlenecks may be missed.",
+    "suggestedFix": "Add frame-scoped runtime collection where supported.",
+    "blocks": "Full frame attribution",
+    "resolution": "Offline same-origin/cross-origin tests verify behavior.",
+    "lastVerified": null
+  },
+  {
+    "id": "PP-007",
+    "title": "Teardown timing not persisted",
+    "category": "measurement limitation",
+    "priority": "P3",
+    "status": "open",
+    "observed": "Lifecycle timing omits completed fixture teardown.",
+    "expected": "Teardown duration recorded separately.",
+    "evidence": [
+      "src/lifecycle.ts",
+      "tests/performance.spec.ts"
+    ],
+    "why": "Automation overhead remains harder to separate.",
+    "suggestedFix": "Persist teardown from a fixture finally hook.",
+    "blocks": null,
+    "resolution": "Offline fixture proves persisted teardown timing.",
+    "lastVerified": null
+  },
+  {
+    "id": "ST3-001",
+    "title": "Historical result compatibility breaks offline analysis",
+    "category": "infrastructure",
+    "priority": "P1",
+    "status": "in-progress",
+    "observed": "Analysis encountered JSON artifacts without a performance metrics object; these previously reached aggregateRuns and caused an undefined.webVitals error.",
+    "expected": "Only validated performance runs reach aggregation; incompatible artifacts are reported with explicit reasons.",
+    "evidence": [
+      "scripts/analyze.ts",
+      "src/analysis/aggregate.ts",
+      "results/batches"
+    ],
+    "why": "Unvalidated historical files can crash analysis or produce untrustworthy findings.",
+    "suggestedFix": "Classify and persist excluded artifacts, then add representative schema regression fixtures.",
+    "blocks": "End-to-end offline Stage 3 analysis",
+    "resolution": "npm run analyze completes on supported runs, reports exclusions, and regression tests cover legacy/incomplete/malformed files without inventing zeros.",
+    "lastVerified": "2026-11-19"
+  },
+  {
+    "id": "ST4-001",
+    "title": "Legacy savings placeholders are not experiment-backed",
+    "category": "measurement limitation",
+    "priority": "P1",
+    "status": "in-progress",
+    "observed": "buildFixes emits heuristic or zero savings and replay output lacks complete experiment identity, profile, interception, and functional-validation evidence.",
+    "expected": "Numeric savings are labeled by method and only verified when a comparable controlled experiment supports them; otherwise they are Not quantified.",
+    "evidence": [
+      "src/analysis/buildFixes.ts",
+      "tests/replay.spec.ts",
+      "src/experiments.ts",
+      "docs/STAGE4_EXPERIMENT_DESIGN.md"
+    ],
+    "why": "Unsupported savings can mislead prioritization and undermine trust in recommendations.",
+    "suggestedFix": "Implement the local-fixture runner and statistical comparison in Stage 4B/4C.",
+    "blocks": "Verified savings claims",
+    "resolution": "Controlled baseline/intervention results pass identity, workload, profile, interception, functional, and statistical validation.",
+    "lastVerified": "2026-11-19"
+  },
+  {
+    "id": "ST4-002",
+    "title": "Local experiment has no natural attributed Stage 3 finding",
+    "category": "measurement limitation",
+    "priority": "P1",
+    "status": "blocked",
+    "observed": "The local fixture produces valid browser timing and persisted SavingsResult artifacts, but the current analyzer requires collector-specific document/network evidence to naturally emit a matching server finding.",
+    "expected": "A local fixture run should generate a real Stage 3 finding with resolvable observation identity before an experiment can attach savings.",
+    "evidence": [
+      "src/analysis/buildFixes.ts",
+      "src/analysis/observationIndex.ts",
+      "tests/unit/experimentRunner.spec.ts"
+    ],
+    "why": "Attaching savings to a manually invented finding would violate evidence traceability.",
+    "suggestedFix": "Extend the fixture to emit the existing document-request/network evidence shape, then rerun the isolated analyzer test.",
+    "blocks": "Stage 4C.5 end-to-end association",
+    "resolution": "A real local fixture naturally emits an existing finding rule and the analyzer attaches a matching simulated SavingsResult.",
+    "lastVerified": "2026-11-19"
+  },
+  {
+    "id": "ST4-003",
+    "title": "Simulation does not predict local implementation savings",
+    "category": "measurement limitation",
+    "priority": "P1",
+    "status": "open",
+    "observed": "In the three-run local JavaScript calibration, simulated navigation median was 20.7 ms versus 15.5 ms baseline, while the actual optimized median was 14.4 ms; prediction error was -6.3 ms.",
+    "expected": "Simulation accuracy must be evaluated per intervention and must not be generalized from one calibration.",
+    "evidence": [
+      "tests/unit/calibration.spec.ts",
+      "test-results/unit-calibration-calibrate-b8c63-actual-local-implementation-chromium/calibration-js-size.json",
+      "docs/STAGE4_EXPERIMENT_DESIGN.md"
+    ],
+    "why": "A replay estimate can overstate or miss real implementation gains.",
+    "suggestedFix": "Run additional independently designed local/staging calibrations before making predictive claims.",
+    "blocks": "Production-accuracy savings claims",
+    "resolution": "Multiple comparable calibrations establish documented error bounds; no universal correction factor is assumed.",
+    "lastVerified": "2026-11-19"
+  },
+  {
+    "id": "ST6-001",
+    "title": "VestMind Home CSS source unavailable",
+    "category": "infrastructure",
+    "priority": "P1",
+    "status": "blocked",
+    "page": "vest-home",
+    "variant": "public",
+    "observed": "Validated batch evidence identifies render-blocking primary-menu.css and landing.css, but the workspace contains no VestMind application source repository or stylesheet declarations.",
+    "expected": "Authorized source access permits tracing deployed CSS to imports, selectors, and navigation behavior before proposing an optimization.",
+    "evidence": [
+      "docs/STAGE6A_FIRST_IMPROVEMENT_PROPOSAL.md",
+      "docs/STAGE6B_CSS_SOURCE_REVIEW.md",
+      "results/batches/batch-2026-11-18T19-06-20-682Z-557ff882/run-manifest.json"
+    ],
+    "why": "Patching without source could alter unrelated generated or deployed assets and break responsive navigation.",
+    "suggestedFix": "Provide an authorized checkout of the VestMind application repository containing primary-menu.css, landing.css, and navigation source.",
+    "blocks": "Stage 6 CSS optimization",
+    "resolution": "Relevant stylesheet and navigation source is available and reviewed without modifying production.",
+    "lastVerified": null
+  }
+]

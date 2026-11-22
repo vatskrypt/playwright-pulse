@@ -45,7 +45,8 @@ export interface MonitorMetric {
   median: number | null;
   min: number | null;
   max: number | null;
-  n: number;
+  /** Sample count is absent in schema-1 snapshots; absence is not zero. */
+  n?: number;
   previousMedian?: number | null;
   deltaPct?: number | null;
   rating?: VitalRating;
@@ -279,6 +280,23 @@ export interface MonitorBrowserPageReport {
   browserVersion: string;
   throttling: MonitorThrottlingInfo;
   runCount: number;
+  interactionCoverage?: {
+    configuredCount: number;
+    executedCount: number;
+    successfulCount: number;
+    failedCount: number;
+    runCount: number;
+    interactions: Array<{
+      id: string;
+      name: string;
+      action: string;
+      status: 'Passed' | 'Failed' | 'Blocked';
+      eventTimingMs: number | null;
+      sampleCount: number;
+      minMs: number | null;
+      maxMs: number | null;
+    }>;
+  };
   lastRunAt: string | null;
   warmCache: boolean;
   vitals: MonitorVitals;
@@ -288,7 +306,16 @@ export interface MonitorBrowserPageReport {
   runtime: MonitorRuntime;
   accessibility: MonitorAccessibility;
   elements: MonitorElements;
+  /** Optional backend-authoritative analysis payload; absent in legacy snapshots. */
+  diagnostics?: {
+    batchId?: string;
+    profileFingerprint?: string;
+    batchQuality?: string;
+    findings?: unknown[];
+    coverageGaps?: string[];
+  };
 }
+
 
 export interface MonitorConfigElement {
   name: string;
@@ -376,4 +403,27 @@ export interface MonitorDataset {
   index: MonitorIndex;
   pages: Record<string, MonitorPageReport>;
   history: Record<string, MonitorHistoryReport>;
+  /** All independently accepted reports; pages is a legacy selected projection. */
+  acceptedReports?: Record<string, MonitorAcceptedReport[]>;
 }
+
+export interface MonitorAcceptedReport {
+  identity: {
+    pageId: string; mode: Mode; browser: MonitorBrowser; profileFingerprint: string;
+    throttling?: string; cacheMode?: 'cold' | 'warm'; batchId: string; measuredAt: string;
+    reportPath: string; diagnostics: 'available' | 'unavailable' | 'investigation-only';
+    acceptance?: { source: string; validatedAt: string };
+  };
+  report: MonitorPageReport;
+}
+
+export interface UnifiedMonitoringPage {
+  pageId: string;
+  pageName: string;
+  url: string;
+  mode: Mode;
+  availability: 'measured' | 'unavailable' | 'incomplete';
+  latestAccepted?: { batchId: string; mode: Mode; browser: MonitorBrowser; profileFingerprint: string; measuredAt: string; reportPath: string; diagnostics: 'available' | 'unavailable' | 'investigation-only'; throttling?: string; cacheMode?: 'cold' | 'warm'; acceptance?: { source: string; validatedAt: string } };
+  accepted?: Array<NonNullable<UnifiedMonitoringPage['latestAccepted']>>;
+}
+export interface UnifiedMonitoringIndex { schemaVersion: 1 | 2; generatedAt: string; pages: UnifiedMonitoringPage[]; }

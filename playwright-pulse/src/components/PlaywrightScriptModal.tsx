@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Code2, Copy, Check, Terminal, Info } from 'lucide-react';
 import { ProductItem } from '../types/playwright';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface PlaywrightScriptModalProps {
   product: ProductItem;
@@ -13,27 +14,36 @@ export const PlaywrightScriptModal: React.FC<PlaywrightScriptModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const containerRef = useModalFocusTrap({ isOpen, onClose });
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/70 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="script-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/70 backdrop-blur-xs"
+    >
+      <div
+        ref={containerRef}
+        className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <div className="p-2 rounded-lg bg-slate-200 dark:bg-[#2B3950] text-slate-700 dark:text-[#F1F5F9]">
               <Code2 className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h3 id="script-modal-title" className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                   Playwright Spec Definitions
                 </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200 dark:bg-[#2B3950] text-slate-700 dark:text-[#F1F5F9] font-semibold">
                   Monitor Repository
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-mono">
+              <p className="text-xs text-slate-500 dark:text-[#A8B6CC] font-mono">
                 {product.name} ({product.id})
               </p>
             </div>
@@ -42,7 +52,8 @@ export const PlaywrightScriptModal: React.FC<PlaywrightScriptModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Close dialog"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#19253B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-5 h-5" />
           </button>

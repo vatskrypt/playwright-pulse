@@ -1,5 +1,6 @@
 export type TestRunnerActionType =
   | 'all'
+  | 'full-monitor'
   | 'page'
   | 'vitals'
   | 'accessibility'
@@ -20,7 +21,7 @@ export interface TestRunRequest {
   type: TestRunnerActionType;
   pageId?: string;
   browser?: string;
-  mode?: 'public' | 'auth';
+  mode?: 'public' | 'auth' | 'both';
   runs?: number;
   watchMinutes?: number;
   warmCache?: boolean;
@@ -42,6 +43,10 @@ export interface TestRunStatus {
   finishedAt?: string;
   exitCode?: number | null;
   logs: string[];
+  currentStep?: number;
+  totalSteps?: number;
+  currentLabel?: string;
+  progressPercent?: number;
 }
 
 export async function fetchTestRunnerStatus(): Promise<TestRunStatus> {

@@ -168,3 +168,8 @@ package.json, tsconfig.json, playwright.config.ts, .gitignore, README.md (README
 - Percentiles need samples. Always show n.
 - Headless browsers may be treated differently by bot protection or consent banners.
 - axe covers only part of WCAG.
+
+## 10. Issue backlog rule
+- When a non-critical issue cannot be resolved through a focused investigation and a reasonable implementation attempt, record it in `docs/ISSUE_BACKLOG.md` and `config/known-issues.json`, then continue with independent work.
+- Do not repeatedly rewrite the same component without new evidence. Do not silently disable tests, weaken assertions, bypass production approvals, or invent measurements to make an issue disappear.
+- A deferred safety blocker remains enforced for the affected action. Only mark an issue resolved when its documented acceptance criteria have been verified.

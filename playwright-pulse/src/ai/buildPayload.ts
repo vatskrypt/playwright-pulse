@@ -73,6 +73,8 @@ export interface AiPayload {
     severity: string;
     title: string;
     evidence: string;
+    plainTitle?: string;
+    plainWhy?: string;
   }>;
   projectContext?: string;
 }
@@ -276,6 +278,8 @@ export function buildAiPayload(input: BuildPayloadInput): AiPayload {
       severity: i.severity,
       title: i.title,
       evidence: i.evidence,
+      ...(i.plainTitle ? { plainTitle: i.plainTitle } : {}),
+      ...(i.plainWhy ? { plainWhy: i.plainWhy } : {}),
     })),
     ...(projectContext ? { projectContext } : {}),
   };

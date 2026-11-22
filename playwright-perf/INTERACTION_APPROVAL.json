@@ -1,0 +1,1755 @@
+{
+  "status": "pending-production-approval",
+  "generatedFrom": "config/pages.json",
+  "policy": "Portfolio Health, Portfolio Blueprint, allocation category selection, and fund valuation views are approved for explicit view-switch INP measurement in frame-master. Chat panel candidates remain pending; never send prompts, confirm portfolio changes, or place trades.",
+  "candidates": [
+    {
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "Open Investor Memory sidebar section",
+      "selector": "nav.vm-sidebar__nav >> role=button[name=\"Investor Memory\"]",
+      "expectedState": "Investor Memory section becomes active or visible",
+      "risk": "changes-ui-state",
+      "frame": "main (discovery evidence; iframe association requires revalidation)",
+      "approval": "pending",
+      "navigation": false,
+      "reason": "Selector is verified by local discovery. It must be revalidated against iframe#frame-master before approval."
+    },
+    {
+      "id": "vest-monitor-auth-chat",
+      "page": "vest-monitor",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[aria-label=\"Chat with your portfolio\"][aria-controls=\"portfolio-chat\"]",
+      "expectedState": {
+        "selector": "[aria-controls=\"portfolio-chat\"]",
+        "state": "expanded"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-pulse",
+      "approval": "approved",
+      "productionEligible": true,
+      "allowedOperations": [
+        "open panel",
+        "close panel"
+      ],
+      "prohibitedOperations": [
+        "send message",
+        "submit prompt",
+        "portfolio analysis",
+        "settings changes",
+        "portfolio data changes"
+      ],
+      "reason": "Read-only discovery confirmed one vmb-tool button with the approved accessible name, portfolio-chat control, and collapsed initial state."
+    },
+    {
+      "page": "vest-folio",
+      "variant": "public",
+      "action": "Find a safe in-page analysis interaction",
+      "selector": null,
+      "expectedState": null,
+      "risk": "unknown",
+      "frame": "main",
+      "approval": "pending-discovery",
+      "navigation": false,
+      "reason": "Reviewed discovery shows navigation links and portfolio-connect controls, but no verified safe in-page tab/accordion. Do not use an unrelated navigation link for INP."
+    },
+    {
+      "id": "vest-folio-auth-health",
+      "page": "vest-folio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "nav.vm-sidebar__nav >> role=button[name=\"Portfolio Health Scores\"]",
+      "expectedState": {
+        "selector": "[aria-current=page], [aria-selected=true], main",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "productionEligible": true,
+      "allowedOperations": [
+        "open read-only section"
+      ],
+      "prohibitedOperations": [
+        "upload files",
+        "submit financial data",
+        "modify holdings",
+        "create records",
+        "delete records",
+        "start analysis workflow"
+      ],
+      "reason": "Explicitly approved by user; live execution remains guarded."
+    },
+    {
+      "id": "vest-studio-public-faq-02",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(2) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(2) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:01:49.331Z"
+    },
+    {
+      "id": "vest-studio-public-faq-03",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(3) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(3) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:01:54.986Z"
+    },
+    {
+      "id": "vest-studio-public-faq-04",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(4) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(4) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval."
+    },
+    {
+      "id": "vest-studio-public-faq-05",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(5) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(5) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval."
+    },
+    {
+      "id": "vest-studio-public-faq-06",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(6) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(6) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval."
+    },
+    {
+      "id": "vest-studio-public-faq-07",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(7) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(7) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval."
+    },
+    {
+      "id": "vest-studio-public-faq-08",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(8) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(8) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval."
+    },
+    {
+      "id": "vest-studio-public-faq-09",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxf-list > details:nth-child(9) > summary",
+      "expectedState": {
+        "selector": "main .vxf-list > details:nth-child(9) > .vxf-answer",
+        "state": "visible"
+      },
+      "risk": "read-only",
+      "safety": "read-only",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "open FAQ answer"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval."
+    },
+    {
+      "id": "vest-studio-public-open-signin",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "main .vxp-actions > a.kn-button[href=\"/portfolio-studio\"]",
+      "expectedState": {
+        "selector": "#login-modal",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": true,
+      "allowedOperations": [
+        "continue to sign-in gate"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:02:03.341Z"
+    },
+    {
+      "id": "vest-studio-public-close-signin",
+      "page": "vest-studio",
+      "variant": "public",
+      "action": "click",
+      "selector": "#login-modal button[aria-label=\"Close account dialog\"]",
+      "expectedState": {
+        "selector": "#login-modal",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "close sign-in gate"
+      ],
+      "prohibitedOperations": [
+        "submit credentials",
+        "start broker or portfolio connection",
+        "modify personal or portfolio data"
+      ],
+      "reason": "Generated from the public VestStudio page; staged pending production approval.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:02:04.151Z"
+    },
+    {
+      "id": "vest-studio-auth-health-view",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button.insights-tab[data-insights=\"risk\"]",
+      "expectedState": {
+        "selector": "button.insights-tab.active[data-insights=\"risk\"]",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open Portfolio Health view"
+      ],
+      "prohibitedOperations": [
+        "submit prompts",
+        "modify portfolio data",
+        "create or delete records"
+      ],
+      "reason": "User authorized the Portfolio Health view click. Unique iframe target and active-tab change were observed; the click produced no non-GET request during the observation window."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-view",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button.insights-tab[data-insights=\"blueprint\"]",
+      "expectedState": {
+        "selector": "button.insights-tab.active[data-insights=\"blueprint\"]",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open Portfolio Blueprint view"
+      ],
+      "prohibitedOperations": [
+        "submit prompts",
+        "modify portfolio data",
+        "create or delete records"
+      ],
+      "reason": "User authorized the Portfolio Blueprint view click. Unique iframe target and active-tab change were observed; the click produced no non-GET request during the observation window."
+    },
+    {
+      "id": "vest-studio-auth-open-chat",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button.studio-chat-rail[aria-controls=\"studioConversation\"]",
+      "expectedState": {
+        "selector": "#studioConversation",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "open conversation panel"
+      ],
+      "prohibitedOperations": [
+        "send message",
+        "submit prompt",
+        "upload file",
+        "change portfolio data"
+      ],
+      "reason": "User authorized opening the panel for inspection. It was observed to become visible; no message was sent. Pending production approval.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:02:13.669Z"
+    },
+    {
+      "id": "vest-studio-auth-close-chat",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "#studioConversation button[aria-label=\"Collapse the assistant\"]",
+      "expectedState": {
+        "selector": "#studioConversation",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "close conversation panel"
+      ],
+      "prohibitedOperations": [
+        "send message",
+        "submit prompt",
+        "upload file",
+        "change portfolio data"
+      ],
+      "reason": "User authorized closing the panel after inspection. It was observed hidden with aria-expanded false. Pending production approval.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:02:14.619Z"
+    },
+    {
+      "id": "vest-studio-auth-blueprint-asset-debt",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": ".bbp-blocks > button.bbp-block:nth-child(2)",
+      "expectedState": {
+        "selector": ".bbp-blocks > button.bbp-block:nth-child(2).is-selected",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "select allocation category"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-asset-gold",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": ".bbp-blocks > button.bbp-block:nth-child(3)",
+      "expectedState": {
+        "selector": ".bbp-blocks > button.bbp-block:nth-child(3).is-selected",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "select allocation category"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-asset-cash",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": ".bbp-blocks > button.bbp-block:nth-child(4)",
+      "expectedState": {
+        "selector": ".bbp-blocks > button.bbp-block:nth-child(4).is-selected",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "select allocation category"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-01",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "ol.bbp-rows > li:nth-child(1) > button.bbp-row",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-01-close",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "press",
+      "selector": "body",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "close fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-02",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "ol.bbp-rows > li:nth-child(2) > button.bbp-row",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-02-close",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "press",
+      "selector": "body",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "close fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-03",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "ol.bbp-rows > li:nth-child(3) > button.bbp-row",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-03-close",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "press",
+      "selector": "body",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "close fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-04",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "ol.bbp-rows > li:nth-child(4) > button.bbp-row",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-04-close",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "press",
+      "selector": "body",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "close fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-05",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "ol.bbp-rows > li:nth-child(5) > button.bbp-row",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "open fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-fund-05-close",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "press",
+      "selector": "body",
+      "expectedState": {
+        "selector": ".decision-sheet.fund-valuation",
+        "state": "hidden"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "close fund valuation view"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation or fund valuation control; selector and view-state behavior were inspected, with no non-GET requests observed."
+    },
+    {
+      "id": "vest-studio-auth-blueprint-asset-equity-reset",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": ".bbp-blocks > button.bbp-block:nth-child(1)",
+      "expectedState": {
+        "selector": ".bbp-blocks > button.bbp-block:nth-child(1).is-selected",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "productionEligible": true,
+      "navigation": false,
+      "allowedOperations": [
+        "select allocation category"
+      ],
+      "prohibitedOperations": [
+        "confirm portfolio",
+        "modify portfolio data",
+        "send prompts",
+        "place trades"
+      ],
+      "reason": "User authorized INP measurement of the Blueprint allocation controls; this step restores the Equity view required to expose fund rows."
+    },
+    {
+      "id": "vest-call-public-6a3e7c6ac5",
+      "page": "vest-call",
+      "variant": "public",
+      "action": "click",
+      "selector": "button:has-text(\"HDFC Bank\")",
+      "expectedState": {
+        "selector": "#si-query",
+        "state": "visible",
+        "value": "HDFC Bank"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:02:54.342Z"
+    },
+    {
+      "id": "vest-call-public-9019e8424c",
+      "page": "vest-call",
+      "variant": "public",
+      "action": "type",
+      "selector": "#si-query",
+      "expectedState": {
+        "selector": "#si-query",
+        "state": "visible",
+        "value": "TCS"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:02:55.375Z"
+    },
+    {
+      "id": "vest-folio-public-8a9f5578e6",
+      "page": "vest-folio",
+      "variant": "public",
+      "action": "click",
+      "selector": "button.get-started",
+      "expectedState": {
+        "selector": "#login-modal",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:03:34.874Z"
+    },
+    {
+      "id": "vest-fire-public-1a5f711e83",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#vf-age",
+      "expectedState": {
+        "selector": "#vf-age",
+        "state": "visible",
+        "value": "30"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:04:15.312Z"
+    },
+    {
+      "id": "vest-fire-public-420a4b21ec",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#vf-fire-age",
+      "expectedState": {
+        "selector": "#vf-fire-age",
+        "state": "visible",
+        "value": "50"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:03:59.295Z"
+    },
+    {
+      "id": "vest-fire-public-46912a8b2d",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#vf-spend",
+      "expectedState": {
+        "selector": "#vf-spend",
+        "state": "visible",
+        "value": "50,000"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:03:59.922Z"
+    },
+    {
+      "id": "vest-fire-public-f49c847d4b",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "#vf-invested",
+      "expectedState": {
+        "selector": "#vf-invested",
+        "state": "visible",
+        "value": "25,00,000"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:04:00.575Z"
+    },
+    {
+      "id": "vest-fire-public-b23aeb0a15",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "click",
+      "selector": "button#vf-quick-submit",
+      "expectedState": {
+        "selector": "#vf-result",
+        "state": "visible",
+        "text": "Your FIRE number"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:04:01.483Z"
+    },
+    {
+      "id": "vest-home-public-75ee396fb5",
+      "page": "vest-home",
+      "variant": "public",
+      "action": "click",
+      "selector": "button#lens-source-results",
+      "expectedState": {
+        "selector": "#vf-age",
+        "state": "visible",
+        "value": "30"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-21T09:04:24.828Z"
+    },
+    {
+      "id": "vest-call-public-d8e5632290",
+      "page": "vest-call",
+      "variant": "public",
+      "action": "type",
+      "selector": "role=combobox[name=\"Search a company or ticker\"]",
+      "expectedState": {
+        "selector": "role=combobox[name=\"Search a company or ticker\"]",
+        "state": "visible",
+        "value": "Indian oil"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving."
+    },
+    {
+      "id": "vest-home-public-3c25944d73",
+      "page": "vest-home",
+      "variant": "public",
+      "action": "click",
+      "selector": "button#lens-source-news",
+      "expectedState": {
+        "selector": "button#lens-source-news",
+        "state": "selected",
+        "text": "A news story"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:42.537Z"
+    },
+    {
+      "id": "vest-home-public-a589cf4f6b",
+      "page": "vest-home",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#advance-chat-input",
+      "expectedState": {
+        "selector": "input#advance-chat-input",
+        "state": "visible",
+        "value": "Nifty 50 overview"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:43.209Z"
+    },
+    {
+      "id": "vest-monitor-auth-aa0aa51e4a",
+      "page": "vest-monitor",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-class=\"debt\"]",
+      "expectedState": {
+        "selector": "button[data-class=\"debt\"]",
+        "state": "visible",
+        "text": "debt"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-pulse",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T11:53:54.703Z"
+    },
+    {
+      "id": "vest-monitor-auth-90d71fc8e6",
+      "page": "vest-monitor",
+      "variant": "auth",
+      "action": "click",
+      "selector": "li.is-openable >> nth=1",
+      "expectedState": {
+        "selector": "li.is-openable >> nth=1",
+        "state": "visible",
+        "text": "Holding item 2"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-pulse",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T11:53:54.703Z"
+    },
+    {
+      "id": "vest-studio-auth-5c5bec7510",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-insights=\"blueprint\"]",
+      "expectedState": {
+        "selector": "button[data-insights=\"blueprint\"]",
+        "state": "visible",
+        "text": "blueprint"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving."
+    },
+    {
+      "id": "vest-studio-auth-ff9f4e6a52",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-bbp-class=\"debt\"]",
+      "expectedState": {
+        "selector": "button[data-bbp-class=\"debt\"]",
+        "state": "visible",
+        "text": "Debt, Debt Stability Sleeve, number%, ₹number"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "pending",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving."
+    },
+    {
+      "id": "vest-studio-auth-e8d1fe9c28",
+      "page": "vest-studio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-bbp-open=\"investor\"]",
+      "expectedState": {
+        "selector": "button[data-bbp-open=\"investor\"]",
+        "state": "visible",
+        "text": "Open Model Investor Match"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "frame-master",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T12:48:16.352Z"
+    },
+    {
+      "id": "vest-call-public-ac3fc5d06e",
+      "page": "vest-call",
+      "variant": "public",
+      "action": "click",
+      "selector": "#si-query",
+      "expectedState": {
+        "selector": "#si-query",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T12:50:59.725Z"
+    },
+    {
+      "id": "vest-call-public-869a20910d",
+      "page": "vest-call",
+      "variant": "public",
+      "action": "click",
+      "selector": "button[data-example=\"TCS\"]",
+      "expectedState": {
+        "selector": "button[data-example=\"TCS\"]",
+        "state": "visible",
+        "text": "TCS"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T12:51:01.052Z"
+    },
+    {
+      "id": "vest-call-auth-d0937566de",
+      "page": "vest-call",
+      "variant": "auth",
+      "action": "click",
+      "selector": "#si-query",
+      "expectedState": {
+        "selector": "#si-query",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T12:56:53.924Z"
+    },
+    {
+      "id": "vest-call-auth-e8679a2944",
+      "page": "vest-call",
+      "variant": "auth",
+      "action": "type",
+      "selector": "#si-query",
+      "expectedState": {
+        "selector": "#si-query",
+        "state": "visible",
+        "value": "Reliance"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T12:56:54.758Z"
+    },
+    {
+      "id": "vest-call-auth-84524807b7",
+      "page": "vest-call",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-symbol=\"RELIANCE\"]",
+      "expectedState": {
+        "selector": "button[data-symbol=\"RELIANCE\"]",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:21:39.128Z"
+    },
+    {
+      "id": "vest-folio-public-c717cb699e",
+      "page": "vest-folio",
+      "variant": "public",
+      "action": "click",
+      "selector": "button[data-source=\"zerodha\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"zerodha\"]",
+        "state": "visible",
+        "text": "Connect Zerodha"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:45:56.223Z"
+    },
+    {
+      "id": "vest-folio-public-e03438615e",
+      "page": "vest-folio",
+      "variant": "public",
+      "action": "click",
+      "selector": "button[data-source=\"groww\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"groww\"]",
+        "state": "visible",
+        "text": "Connect Groww"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:45:57.165Z"
+    },
+    {
+      "id": "vest-folio-public-e8011d8896",
+      "page": "vest-folio",
+      "variant": "public",
+      "action": "click",
+      "selector": "button[data-source=\"cas\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"cas\"]",
+        "state": "visible",
+        "text": "Upload CAS"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:45:58.098Z"
+    },
+    {
+      "id": "vest-folio-public-5d248bc7dd",
+      "page": "vest-folio",
+      "variant": "public",
+      "action": "click",
+      "selector": "button[data-source=\"statement\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"statement\"]",
+        "state": "visible",
+        "text": "Upload statement"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:45:59.050Z"
+    },
+    {
+      "id": "vest-folio-auth-a94bc36b09",
+      "page": "vest-folio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-source=\"zerodha\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"zerodha\"]",
+        "state": "visible",
+        "text": "Connect Zerodha"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:59:32.447Z"
+    },
+    {
+      "id": "vest-folio-auth-3f9acd2cc8",
+      "page": "vest-folio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-source=\"groww\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"groww\"]",
+        "state": "visible",
+        "text": "Connect Groww"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:59:32.447Z"
+    },
+    {
+      "id": "vest-folio-auth-f501c4af04",
+      "page": "vest-folio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-source=\"cas\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"cas\"]",
+        "state": "visible",
+        "text": "Upload CAS"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:59:32.447Z"
+    },
+    {
+      "id": "vest-folio-auth-4031aa627a",
+      "page": "vest-folio",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button[data-source=\"statement\"]",
+      "expectedState": {
+        "selector": "button[data-source=\"statement\"]",
+        "state": "visible",
+        "text": "Upload statement"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T13:59:32.447Z"
+    },
+    {
+      "id": "vest-fire-public-42d2a96159",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#vf-age",
+      "expectedState": {
+        "selector": "input#vf-age",
+        "state": "visible",
+        "value": "30"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:01:53.740Z"
+    },
+    {
+      "id": "vest-fire-public-acac22c948",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#vf-fire-age",
+      "expectedState": {
+        "selector": "input#vf-fire-age",
+        "state": "visible",
+        "value": "50"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:01:54.518Z"
+    },
+    {
+      "id": "vest-fire-public-1002dec4ca",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "type",
+      "selector": "input#vf-spend",
+      "expectedState": {
+        "selector": "input#vf-spend",
+        "state": "visible",
+        "value": "50,000"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:16:57.848Z"
+    },
+    {
+      "id": "vest-fire-public-3362265a27",
+      "page": "vest-fire",
+      "variant": "public",
+      "action": "click",
+      "selector": "button#vf-quick-submit",
+      "expectedState": {
+        "selector": "button#vf-quick-submit",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:01:56.632Z"
+    },
+    {
+      "id": "vest-fire-auth-e430741518",
+      "page": "vest-fire",
+      "variant": "auth",
+      "action": "type",
+      "selector": "input#vf-age",
+      "expectedState": {
+        "selector": "input#vf-age",
+        "state": "visible",
+        "value": "30"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:03.023Z"
+    },
+    {
+      "id": "vest-fire-auth-f8b3acd504",
+      "page": "vest-fire",
+      "variant": "auth",
+      "action": "type",
+      "selector": "input#vf-fire-age",
+      "expectedState": {
+        "selector": "input#vf-fire-age",
+        "state": "visible",
+        "value": "50"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:03.023Z"
+    },
+    {
+      "id": "vest-fire-auth-e74deb4809",
+      "page": "vest-fire",
+      "variant": "auth",
+      "action": "type",
+      "selector": "input#vf-spend",
+      "expectedState": {
+        "selector": "input#vf-spend",
+        "state": "visible",
+        "value": "50000"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "type configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:03.023Z"
+    },
+    {
+      "id": "vest-fire-auth-9a732c1747",
+      "page": "vest-fire",
+      "variant": "auth",
+      "action": "click",
+      "selector": "button#vf-quick-submit",
+      "expectedState": {
+        "selector": "button#vf-quick-submit",
+        "state": "visible"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:03.023Z"
+    },
+    {
+      "id": "vest-home-public-40931779a5",
+      "page": "vest-home",
+      "variant": "public",
+      "action": "click",
+      "selector": "button#lens-source-results",
+      "expectedState": {
+        "selector": "button#lens-source-results",
+        "state": "selected",
+        "text": "A results filing"
+      },
+      "risk": "changes-ui-state",
+      "safety": "changes-ui-state",
+      "frame": "main",
+      "approval": "approved",
+      "navigation": false,
+      "allowedOperations": [
+        "click configured target"
+      ],
+      "prohibitedOperations": [],
+      "reason": "Prepared from the configured step. Review the selector, expected result, and operation scope before approving.",
+      "productionEligible": true,
+      "approvedAt": "2026-11-22T14:02:41.755Z"
+    }
+  ]
+}

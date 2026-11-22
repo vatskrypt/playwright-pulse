@@ -74,7 +74,7 @@ test.describe('Auth Verification Logic', () => {
     await context.close();
   });
 
-  test('verifies auth mode with active token in localStorage', async ({ browser }) => {
+  test('does not treat token presence alone as authenticated UI verification', async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.addInitScript(() => {
@@ -83,9 +83,9 @@ test.describe('Auth Verification Logic', () => {
     await page.setContent(`<html><body><h1>Studio</h1></body></html>`);
 
     const result = await verifyPageMode(page, context, 'auth');
-    expect(result.verified).toBe(true);
+    expect(result.verified).toBe(false);
     expect(result.mode).toBe('auth');
-    expect(result.status).toBe('verified');
+    expect(result.status).toBe('unverified');
     await context.close();
   });
 
@@ -103,8 +103,8 @@ test.describe('Auth Verification Logic', () => {
 
     const result = await verifyPageMode(page, context, 'auth');
     expect(result.verified).toBe(false);
-    expect(result.status).toBe('auth_expired');
-    expect(result.reason).toContain('Auth expired');
+    expect(result.status).toBe('unverified');
+    expect(result.reason).toContain('not verified');
     await context.close();
   });
 });

@@ -26,6 +26,15 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: [/.*replay\.spec\.ts/],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: settings.viewport,
+      },
+    },
+    {
+      name: 'replay',
+      testMatch: [/.*replay\.spec\.ts/],
       use: {
         ...devices['Desktop Chrome'],
         viewport: settings.viewport,
@@ -33,6 +42,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
+      testIgnore: [/.*replay\.spec\.ts/],
       use: {
         ...devices['Desktop Firefox'],
         viewport: settings.viewport,
@@ -40,6 +50,7 @@ export default defineConfig({
     },
     {
       name: 'webkit',
+      testIgnore: [/.*replay\.spec\.ts/],
       use: {
         ...devices['Desktop Safari'],
         viewport: settings.viewport,

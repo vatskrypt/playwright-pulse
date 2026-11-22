@@ -5,12 +5,67 @@ import {
   MonitorHistoryReport,
   MonitorIndex,
   MonitorPageReport,
+  MonitorAcceptedReport,
+  UnifiedMonitoringIndex,
+  type Mode,
 } from "../types/monitor";
 import {
   getSupabaseClient,
   getSupabaseStorageUrl,
   isSupabaseConfigured,
 } from './supabaseClient';
+
+export async function loadUnifiedMonitoringIndex(baseUrl = '/data'): Promise<UnifiedMonitoringIndex> {
+  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/monitoring-index.json`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Unable to load unified monitoring index (${response.status})`);
+  const contentType = response.headers.get('content-type') || '';
+  // Vite's SPA fallback returns index.html with HTTP 200 when the optional
+  // unified artifact is absent. Treat that as absence so legacy loading can
+  // proceed; JSON with the wrong shape remains a hard contract failure.
+  if (!contentType.toLowerCase().includes('json')) throw new Error('Unable to load unified monitoring index (404)');
+  const value = await response.json() as UnifiedMonitoringIndex;
+  if ((value.schemaVersion !== 1 && value.schemaVersion !== 2) || !Array.isArray(value.pages)) throw new Error('Invalid unified monitoring index');
+  const ids = new Set<string>();
+  for (const page of value.pages) {
+    if (ids.has(page.pageId)) throw new Error(`Duplicate unified page ${page.pageId}`);
+    ids.add(page.pageId);
+    const refs = page.accepted ?? (page.latestAccepted ? [page.latestAccepted] : []);
+    const identities = new Set<string>();
+    for (const ref of refs) {
+      if (!ref.reportPath.startsWith('pages/') || ref.reportPath.includes('..') || ref.reportPath.includes('\\') || /^https?:/i.test(ref.reportPath)) throw new Error(`Unsafe report reference for ${page.pageId}`);
+      if (!ref.batchId || !ref.profileFingerprint || !ref.measuredAt || !ref.browser || !ref.mode) throw new Error(`Incomplete accepted identity for ${page.pageId}`);
+      const key = `${page.pageId}|${ref.mode}|${ref.browser}|${ref.profileFingerprint}|${ref.throttling ?? ''}|${ref.cacheMode ?? ''}`;
+      if (identities.has(key)) throw new Error(`Duplicate accepted report identity for ${page.pageId}`);
+      identities.add(key);
+    }
+  }
+  return value;
+}
+
+export async function loadUnifiedMonitoringData(baseUrl = '/data'): Promise<MonitorDataset> {
+  const index = await loadUnifiedMonitoringIndex(baseUrl);
+  const pages: Record<string, MonitorPageReport> = {};
+  const history: Record<string, MonitorHistoryReport> = {};
+  const acceptedReports: Record<string, MonitorAcceptedReport[]> = {};
+  await Promise.all(index.pages.map(async (entry) => {
+    const unavailable = { schemaVersion: 2, generatedAt: index.generatedAt, pageId: entry.pageId, pageName: entry.pageName, url: entry.url, requiresAuth: entry.mode === 'auth', browsers: {} } as MonitorPageReport;
+    const refs = entry.accepted ?? (entry.latestAccepted ? [entry.latestAccepted] : []);
+    if (!refs.length) { pages[entry.pageId] = unavailable; acceptedReports[entry.pageId] = []; return; }
+    const loaded = await Promise.all(refs.map(async (ref) => {
+      const response = await fetch(`${baseUrl.replace(/\/$/, '')}/${ref.reportPath}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Missing accepted report for ${entry.pageId}`);
+      const report = await response.json() as MonitorPageReport & { batchId?: string; mode?: Mode; browser?: string; profileFingerprint?: string };
+      const browserReport = report.browsers?.[ref.browser];
+      const reportIdentity = browserReport?.diagnostics;
+      if (report.pageId !== entry.pageId || reportIdentity?.batchId !== ref.batchId || (reportIdentity?.profileFingerprint ?? null) !== ref.profileFingerprint) throw new Error(`Accepted report identity mismatch for ${entry.pageId}`);
+      return { identity: { ...ref, mode: ref.mode, browser: ref.browser }, report } as MonitorAcceptedReport;
+    }));
+    acceptedReports[entry.pageId] = loaded;
+    pages[entry.pageId] = loaded[0].report;
+  }));
+  const browsers = Array.from(new Set(index.pages.flatMap((entry) => (entry.accepted ?? (entry.latestAccepted ? [entry.latestAccepted] : [])).map((ref) => ref.browser))));
+  return { index: { schemaVersion: 2, generatedAt: index.generatedAt, batchId: '', pages: index.pages.map((p) => ({ id: p.pageId, name: p.pageName, url: p.url, requiresAuth: p.mode === 'auth' })), browsers: browsers.length ? browsers : ['chromium'], runsPerPage: 0, notes: ['Unified monitoring index; page batches remain independent.'] }, pages, history, acceptedReports };
+}
 
 export type MonitorLoadErrorKind =
   | "missing_file"
@@ -47,6 +102,18 @@ export function isDemoMode(): boolean {
   }
   const params = new URLSearchParams(window.location.search);
   return params.get("demo") === "1";
+}
+
+/** Explicit local mode bypasses Supabase even when Vite env credentials exist. */
+export function isLocalOnlyMode(): boolean {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    // Local development should reflect the freshly generated public/data files
+    // instead of silently showing an older remote Supabase snapshot.
+    if (['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) return true;
+    if (params.get('localOnly') === '1') return true;
+  }
+  return String((import.meta as { env?: Record<string, unknown> }).env?.VITE_LOCAL_ONLY ?? '').toLowerCase() === 'true';
 }
 
 function assertSchemaVersion(data: unknown, file: string): void {
@@ -170,9 +237,9 @@ function normalizeHistoryReport(
   };
 }
 
-function rewriteBrowsersMapScreenshots(
+async function rewriteBrowsersMapScreenshots(
   browsers: MonitorPageReport['browsers']
-): MonitorPageReport['browsers'] {
+): Promise<MonitorPageReport['browsers']> {
   if (!browsers || typeof browsers !== 'object') {
     return browsers;
   }
@@ -198,7 +265,7 @@ function rewriteBrowsersMapScreenshots(
             ...updatedReport.vitals.lcp,
             lcpAttribution: {
               ...updatedReport.vitals.lcp?.lcpAttribution,
-              screenshotRelPath: getSupabaseStorageUrl(lcpRelPath),
+              screenshotRelPath: await getSupabaseStorageUrl(lcpRelPath),
             },
           },
         },
@@ -216,16 +283,16 @@ function rewriteBrowsersMapScreenshots(
         ...updatedReport,
         elements: {
           ...updatedReport.elements,
-          screenshotRelPath: getSupabaseStorageUrl(elRelPath),
+          screenshotRelPath: await getSupabaseStorageUrl(elRelPath),
         },
       };
     }
 
     if (updatedReport.elements?.interactionResults) {
       updatedReport = { ...updatedReport, elements: { ...updatedReport.elements,
-        interactionResults: updatedReport.elements.interactionResults.map(result => ({ ...result,
-          screenshot: result.screenshot?.startsWith('interaction-artifacts/') ? getSupabaseStorageUrl(result.screenshot) : result.screenshot,
-        })),
+        interactionResults: await Promise.all(updatedReport.elements.interactionResults.map(async result => ({ ...result,
+          screenshot: result.screenshot?.startsWith('interaction-artifacts/') ? await getSupabaseStorageUrl(result.screenshot) : result.screenshot,
+        }))),
       } };
     }
     clonedBrowsers[browserKey] = updatedReport;
@@ -233,12 +300,12 @@ function rewriteBrowsersMapScreenshots(
   return clonedBrowsers as MonitorPageReport['browsers'];
 }
 
-function rewritePageReportAssetUrlsForSupabase(
+async function rewritePageReportAssetUrlsForSupabase(
   pageReport: MonitorPageReport
-): MonitorPageReport {
+): Promise<MonitorPageReport> {
   const updated: MonitorPageReport = {
     ...pageReport,
-    browsers: rewriteBrowsersMapScreenshots(pageReport.browsers),
+    browsers: await rewriteBrowsersMapScreenshots(pageReport.browsers),
   };
 
   if (pageReport.variants && typeof pageReport.variants === 'object') {
@@ -247,7 +314,7 @@ function rewritePageReportAssetUrlsForSupabase(
       if (!variantEntry) continue;
       clonedVariants[modeKey] = {
         ...variantEntry,
-        browsers: rewriteBrowsersMapScreenshots(variantEntry.browsers),
+        browsers: await rewriteBrowsersMapScreenshots(variantEntry.browsers),
       };
     }
     updated.variants = clonedVariants as MonitorPageReport['variants'];
@@ -306,7 +373,7 @@ async function loadMonitorDataFromSupabase(): Promise<MonitorDataset | null> {
       rawPage,
       `supabase:monitor_snapshots.pages_payload.${pageEntry.id}`
     );
-    pages[pageEntry.id] = rewritePageReportAssetUrlsForSupabase(
+    pages[pageEntry.id] = await rewritePageReportAssetUrlsForSupabase(
       rawPage as MonitorPageReport
     );
     history[pageEntry.id] = normalizeHistoryReport(
@@ -331,16 +398,36 @@ export function getDefaultDataBaseUrl(): string {
   return "/data";
 }
 
+// Keep one in-flight/completed load per dashboard session. The index and page
+// payloads are immutable for a published snapshot, so re-fetching all JSON on
+// every view transition only adds latency. A full reload still refreshes data.
+let monitorDataCache: { key: string; promise: Promise<MonitorDataset> } | null = null;
+
 export async function loadMonitorData(
   baseUrl = getDefaultDataBaseUrl(),
 ): Promise<MonitorDataset> {
-  // 1. Try Supabase Postgres first when configured
-  if (isSupabaseConfigured()) {
+  const cacheKey = `${baseUrl}|${isLocalOnlyMode() ? 'local' : 'remote'}`;
+  if (monitorDataCache?.key === cacheKey) return monitorDataCache.promise;
+  const loadPromise = loadMonitorDataUncached(baseUrl);
+  monitorDataCache = { key: cacheKey, promise: loadPromise };
+  loadPromise.catch(() => {
+    if (monitorDataCache?.promise === loadPromise) monitorDataCache = null;
+  });
+  return loadPromise;
+}
+
+async function loadMonitorDataUncached(
+  baseUrl: string,
+): Promise<MonitorDataset> {
+  // 1. Try Supabase Postgres first when configured, unless explicitly local-only.
+  if (!isLocalOnlyMode() && isSupabaseConfigured()) {
     const sbDataset = await loadMonitorDataFromSupabase();
     if (sbDataset) {
       return sbDataset;
     }
   }
+
+  if (isLocalOnlyMode() && typeof console !== 'undefined') console.info('[loadMonitorData] local-only mode: using static /data');
 
   // 2. Fallback to static / local /data/*.json files
   const indexUrl = `${baseUrl}/index.json`;
@@ -359,35 +446,46 @@ export async function loadMonitorData(
   const pages: Record<string, MonitorPageReport> = {};
   const history: Record<string, MonitorHistoryReport> = {};
 
+  const configuredPageIds = ['vest-home', 'vest-call', 'vest-folio', 'vest-fire', 'vest-studio', 'vest-monitor'];
+  const allPageIdsToLoad = Array.from(new Set([...index.pages.map((p) => p.id), ...configuredPageIds]));
+
   await Promise.all(
-    index.pages.map(async (pageEntry) => {
-      const pageUrl = `${baseUrl}/pages/${pageEntry.id}.json`;
-      const historyUrl = `${baseUrl}/history/${pageEntry.id}.json`;
+    allPageIdsToLoad.map(async (pageId) => {
+      const pageUrl = `${baseUrl}/pages/${pageId}.json`;
+      const historyUrl = `${baseUrl}/history/${pageId}.json`;
 
-      const [rawPage, rawHistory] = await Promise.all([
-        fetchJsonFile(pageUrl),
-        fetchJsonFile(historyUrl),
-      ]);
+      try {
+        const [rawPage, rawHistory] = await Promise.all([
+          fetchJsonFile(pageUrl),
+          fetchJsonFile(historyUrl),
+        ]);
 
-      assertSchemaVersion(rawPage, pageUrl);
-      const pageReport = rawPage as MonitorPageReport;
-      if (
-        typeof pageReport.browsers !== "object" ||
-        pageReport.browsers === null
-      ) {
-        throw new MonitorLoadError({
-          kind: "invalid_contract",
-          file: pageUrl,
-          message: `Invalid page report in ${pageUrl}: missing "browsers" map.`,
-        });
+        assertSchemaVersion(rawPage, pageUrl);
+        const pageReport = rawPage as MonitorPageReport;
+        if (
+          typeof pageReport.browsers !== "object" ||
+          pageReport.browsers === null
+        ) {
+          throw new MonitorLoadError({
+            kind: "invalid_contract",
+            file: pageUrl,
+            message: `Invalid page report in ${pageUrl}: missing "browsers" map.`,
+          });
+        }
+
+        pages[pageId] = pageReport;
+        history[pageId] = normalizeHistoryReport(
+          rawHistory,
+          pageId,
+          historyUrl,
+        );
+      } catch (err) {
+        // If the page was explicitly listed in index.pages, failing to load is fatal
+        if (index.pages.some((p) => p.id === pageId)) {
+          throw err;
+        }
+        // Otherwise, if it was an unindexed configured page and missing, ignore gracefully
       }
-
-      pages[pageEntry.id] = pageReport;
-      history[pageEntry.id] = normalizeHistoryReport(
-        rawHistory,
-        pageEntry.id,
-        historyUrl,
-      );
     }),
   );
 

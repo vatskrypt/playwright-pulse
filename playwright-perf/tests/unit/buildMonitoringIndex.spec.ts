@@ -1,0 +1,10 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { activateMonitoringIndexV2, validateMonitoringIndexV2, type MonitoringIndexV2 } from '../../src/monitoringIndex.ts';
+
+function makeFixture() { const root = fs.mkdtempSync(path.join(os.tmpdir(), 'monitoring-registry-')); fs.mkdirSync(path.join(root, 'pages')); const ref = { pageId: 'vest-fire', mode: 'public' as const, browser: 'chromium' as const, profileFingerprint: 'fp-1', batchId: 'batch-1', measuredAt: '2026-01-01T00:00:00Z', reportPath: 'pages/vest-fire.json', diagnostics: 'investigation-only' as const }; fs.writeFileSync(path.join(root, ref.reportPath), JSON.stringify({ ...ref })); const index: MonitoringIndexV2 = { schemaVersion: 2, generatedAt: '2026-01-01T00:00:00Z', pages: [{ pageId: 'vest-fire', pageName: 'VestFire', url: 'https://vestmind.in/fire-number', availability: 'measured', accepted: [ref] }] }; return { root, index }; }
+
+test('v2 activation validates the complete candidate before replacing the index', () => { const { root, index } = makeFixture(); try { activateMonitoringIndexV2(index, root, 'monitoring-index.json'); expect(JSON.parse(fs.readFileSync(path.join(root, 'monitoring-index.json'), 'utf8')).schemaVersion).toBe(2); } finally { fs.rmSync(root, { recursive: true, force: true }); } });
+test('failed v2 activation preserves the last-known-good index', () => { const { root, index } = makeFixture(); try { const output = path.join(root, 'monitoring-index.json'); fs.writeFileSync(output, JSON.stringify(index)); const invalid = { ...index, pages: [{ ...index.pages[0], accepted: [{ ...index.pages[0].accepted[0], reportPath: '../missing.json' }] }] }; expect(() => activateMonitoringIndexV2(invalid, root, 'monitoring-index.json')).toThrow(); expect(() => validateMonitoringIndexV2(JSON.parse(fs.readFileSync(output, 'utf8')) as MonitoringIndexV2, root)).not.toThrow(); } finally { fs.rmSync(root, { recursive: true, force: true }); } });

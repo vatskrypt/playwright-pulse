@@ -37,7 +37,7 @@ export function resultsDir(
   pageId: string,
   browser?: string,
   mode?: Mode,
-  baseDir: string = process.cwd()
+  baseDir: string = process.env.PULSE_RESULTS_ROOT ?? process.cwd()
 ): string {
   const m = resolveResultMode(pageId, mode);
   const parts = [baseDir, 'results', m, pageId];

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { stopDiscoverWatch } from '../data/testRunnerClient';
 import { InteractionDetails } from './InteractionDetails';
+import { InteractionApprovalPanel } from './InteractionApprovalPanel';
 import type { ElementInteractionMetadata } from '../../../playwright-perf/src/interactionSchema';
 
 interface CandidateSelector {
@@ -216,6 +217,7 @@ interface PageSummary {
 interface DiscoveryViewerProps {
   initialPageId?: string;
   activeMode?: 'public' | 'auth';
+  onModeChange?: (mode: 'public' | 'auth') => void;
   onSelectProduct?: (pageId: string) => void;
   onRunScan?: (pageId: string, mode?: 'public' | 'auth') => void;
   onRunInteractiveWatch?: (
@@ -232,6 +234,7 @@ interface DiscoveryViewerProps {
 export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   initialPageId = 'vest-call',
   activeMode = 'public',
+  onModeChange,
   onSelectProduct,
   onRunScan,
   onRunInteractiveWatch,
@@ -263,6 +266,8 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   const [filterTransientOnly, setFilterTransientOnly] = useState<boolean>(false);
   const [filterUnapprovedOnly, setFilterUnapprovedOnly] = useState<boolean>(false);
   const [filterUniqueOnly, setFilterUniqueOnly] = useState<boolean>(false);
+  const [filterPathOnly, setFilterPathOnly] = useState<boolean>(false);
+  const [sortByPath, setSortByPath] = useState<boolean>(false);
   const [filterVariantOnly, setFilterVariantOnly] = useState<'all' | 'current_only' | 'both'>('all');
   const [groupByRegion, setGroupByRegion] = useState<boolean>(false);
   const [collapsedRegions, setCollapsedRegions] = useState<Set<string>>(new Set());
@@ -298,12 +303,12 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
   const fetchPages = useCallback(async () => {
     if (isStaticHost) {
       setPages([
-        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
         { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
         { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
         { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
       ]);
       return;
     }
@@ -322,10 +327,10 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
       setPages([
         { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: true, hasDiscoveryReport: false },
         { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
         { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
-        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
+        { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public', 'auth'], elementCount: 0, hasInteractions: false, hasDiscoveryReport: false },
       ]);
     }
   }, [selectedPageId, isStaticHost]);
@@ -624,6 +629,11 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
       if (!cand?.isUnique) return false;
     }
 
+    if (filterPathOnly) {
+      const hasPath = (el.interaction?.interactionPath?.length ?? 0) > 0;
+      if (!hasPath) return false;
+    }
+
     if (compareMode && statusData?.hasOtherModeReport && filterVariantOnly !== 'all') {
       if (filterVariantOnly === 'current_only' && el.existsInOtherMode) return false;
       if (filterVariantOnly === 'both' && !el.existsInOtherMode) return false;
@@ -640,13 +650,25 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     (filterTransientOnly ? 1 : 0) +
     (filterUnapprovedOnly ? 1 : 0) +
     (filterUniqueOnly ? 1 : 0) +
+    (filterPathOnly ? 1 : 0) +
     (compareMode && filterVariantOnly !== 'all' ? 1 : 0);
 
   const hasActiveFiltersOrSelection =
-    activeFilterCount > 0 || selectedSelectors.size > 0;
+    activeFilterCount > 0 || selectedSelectors.size > 0 || sortByPath;
+
+  // Sort elements: when sortByPath is active, elements with an interactive path come first (sorted by descending path length)
+  const sortedElements = sortByPath
+    ? [...filteredElements].sort((a, b) => {
+        const aLen = a.interaction?.interactionPath?.length ?? 0;
+        const bLen = b.interaction?.interactionPath?.length ?? 0;
+        if (aLen > 0 && bLen === 0) return -1;
+        if (aLen === 0 && bLen > 0) return 1;
+        return bLen - aLen;
+      })
+    : filteredElements;
 
   const filteredIndexMap = new Map<string, number>();
-  filteredElements.forEach((el, idx) => {
+  sortedElements.forEach((el, idx) => {
     filteredIndexMap.set(el.id, idx + 1);
   });
 
@@ -658,6 +680,8 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     setFilterTransientOnly(false);
     setFilterUnapprovedOnly(false);
     setFilterUniqueOnly(false);
+    setFilterPathOnly(false);
+    setSortByPath(false);
     setFilterVariantOnly('all');
   };
 
@@ -665,7 +689,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
     .map((regKey) => ({
       region: regKey,
       meta: REGION_META[regKey] || REGION_META.unknown,
-      items: filteredElements.filter((e) => (e.region || 'main-content') === regKey),
+      items: sortedElements.filter((e) => (e.region || 'main-content') === regKey),
     }))
     .filter((g) => g.items.length > 0);
 
@@ -728,172 +752,6 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
 
           {/* Quick Actions (Run Scan Split-Button / Check Elements) */}
           <div className="flex items-center gap-2 flex-wrap">
-            {isWatchRunning ? (
-              <button
-                type="button"
-                disabled={stoppingWatch}
-                onClick={async () => {
-                  setStoppingWatch(true);
-                  try {
-                    await stopDiscoverWatch();
-                  } catch {
-                    setStoppingWatch(false);
-                  }
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-colors shadow-xs animate-pulse"
-                title="Gracefully end watch session and save all captured elements"
-              >
-                {stoppingWatch ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                )}
-                <span>{stoppingWatch ? 'Saving Scan...' : 'Stop & Save Scan'}</span>
-              </button>
-            ) : (
-              (onRunInteractiveWatch || onRunScan) && (
-                <div
-                  ref={scanDropdownRef}
-                  className="relative inline-flex items-center rounded-lg shadow-xs"
-                >
-                  {/* Left: Main Action Button */}
-                  <button
-                    type="button"
-                    data-testid="main-scan-btn"
-                    disabled={isTestRunning}
-                    onClick={() => {
-                      if (scanType === 'watch' && onRunInteractiveWatch) {
-                        onRunInteractiveWatch(selectedPageId, effectiveMode, watchMinutes);
-                      } else if (onRunScan) {
-                        onRunScan(selectedPageId, effectiveMode);
-                      }
-                    }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-l-lg text-white disabled:opacity-50 transition-colors ${
-                      scanType === 'watch'
-                        ? 'bg-teal-600 hover:bg-teal-700'
-                        : 'bg-slate-700 hover:bg-slate-800'
-                    }`}
-                    title={
-                      scanType === 'watch'
-                        ? `Open visible browser & poll every 0.5s up to ${watchMinutes}m (headed)`
-                        : `Automated 15s mutation observer scan (headless)`
-                    }
-                  >
-                    {scanType === 'watch' ? (
-                      <Eye className="w-3.5 h-3.5" />
-                    ) : (
-                      <Zap className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {scanType === 'watch'
-                        ? `Interactive Watch (${watchMinutes}m)`
-                        : `Quick Scan (${effectiveMode === 'auth' ? 'Auth' : 'Public'})`}
-                    </span>
-                  </button>
-
-                  {/* Duration Selector when Interactive Watch is selected */}
-                  {scanType === 'watch' && onRunInteractiveWatch && (
-                    <select
-                      aria-label="Interactive watch max minutes"
-                      disabled={isTestRunning}
-                      value={watchMinutes}
-                      onChange={(e) => setWatchMinutes(Number(e.target.value))}
-                      className="px-1.5 py-1.5 text-xs font-mono font-semibold bg-teal-700 hover:bg-teal-800 text-teal-50 border-l border-teal-500/50 focus:outline-none disabled:opacity-50 cursor-pointer"
-                      title="Max watch duration (1–10 minutes)"
-                    >
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => (
-                        <option key={m} value={m}>
-                          {m}m
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  {/* Right: Dropdown Toggle to switch between Quick Scan & Interactive Watch */}
-                  <button
-                    type="button"
-                    disabled={isTestRunning}
-                    onClick={() => setScanTypeDropdownOpen((prev) => !prev)}
-                    className={`px-2 py-1.5 text-xs font-semibold rounded-r-lg border-l text-white disabled:opacity-50 transition-colors ${
-                      scanType === 'watch'
-                        ? 'bg-teal-700 hover:bg-teal-800 border-teal-500/50'
-                        : 'bg-slate-800 hover:bg-slate-900 border-slate-600'
-                    }`}
-                    title="Choose scan mode: Interactive Watch or Quick Scan"
-                  >
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* Mode Dropdown Menu */}
-                  {scanTypeDropdownOpen && (
-                    <div
-                      data-testid="scan-mode-menu"
-                      className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden text-xs"
-                    >
-                      <div className="p-2 border-b border-slate-100 dark:border-slate-800 font-mono text-[10px] uppercase text-slate-400">
-                        Scan Mode
-                      </div>
-                      <button
-                        type="button"
-                        data-testid="opt-watch-scan"
-                        onClick={() => {
-                          setScanType('watch');
-                          setScanTypeDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors ${
-                          scanType === 'watch'
-                            ? 'bg-teal-50/70 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 font-semibold'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <Eye className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                        <div>
-                          <div className="font-medium">Interactive Watch</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
-                            Headed browser, polls DOM every 0.5s for up to 10m. Stop anytime to save.
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="opt-quick-scan"
-                        onClick={() => {
-                          setScanType('quick');
-                          setScanTypeDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors ${
-                          scanType === 'quick'
-                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <Zap className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                        <div>
-                          <div className="font-medium">Quick Scan</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
-                            Automated 15s mutation observer scan (headless background).
-                          </div>
-                        </div>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )
-            )}
-
-            {onRunElements && (
-              <button
-                type="button"
-                disabled={isTestRunning}
-                onClick={() => onRunElements(selectedPageId, effectiveMode)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50 transition-colors shadow-xs"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Run Baseline Check</span>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => void fetchDiscoveryData(selectedPageId, effectiveMode)}
@@ -957,7 +815,12 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                 disabled={!supportsPublic}
                 aria-disabled={!supportsPublic}
                 aria-checked={effectiveMode === 'public'}
-                onClick={() => supportsPublic && setViewerMode('public')}
+                onClick={() => {
+                  if (supportsPublic) {
+                    setViewerMode('public');
+                    onModeChange?.('public');
+                  }
+                }}
                 title={
                   !supportsPublic
                     ? `${selectedPageSummary?.name || selectedPageId} is authenticated-only (no public mode)`
@@ -979,7 +842,12 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                 disabled={!supportsAuth}
                 aria-disabled={!supportsAuth}
                 aria-checked={effectiveMode === 'auth'}
-                onClick={() => supportsAuth && setViewerMode('auth')}
+                onClick={() => {
+                  if (supportsAuth) {
+                    setViewerMode('auth');
+                    onModeChange?.('auth');
+                  }
+                }}
                 title={
                   !supportsAuth
                     ? `${selectedPageSummary?.name || selectedPageId} is public-only (no auth mode)`
@@ -1066,6 +934,8 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
           </div>
         )}
       </div>
+
+      <InteractionApprovalPanel pageId={selectedPageId} mode={effectiveMode} isStaticHost={isStaticHost} />
 
       {/* Main Elements Table Container */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
@@ -1211,6 +1081,36 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                 />
                 <span>Unique Only</span>
               </label>
+
+              <label
+                className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono"
+                title="Filter elements that have an interactive prerequisite path"
+              >
+                <input
+                  type="checkbox"
+                  checked={filterPathOnly}
+                  onChange={(e) => setFilterPathOnly(e.target.checked)}
+                  className="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-cyan-600"
+                />
+                <span className="flex items-center gap-1">
+                  <Zap className="w-3 h-3 text-cyan-500" />
+                  <span>Has Path</span>
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setSortByPath((prev) => !prev)}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs transition-colors ${
+                  sortByPath
+                    ? 'bg-cyan-50 dark:bg-cyan-950/60 border-cyan-300 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 font-semibold'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+                title="Sort elements with an interactive path to the top (ordered by step count)"
+              >
+                <Zap className={`w-3.5 h-3.5 ${sortByPath ? 'text-cyan-600 fill-cyan-500' : 'text-slate-400'}`} />
+                <span>Sort by Path</span>
+              </button>
 
               <button
                 type="button"
@@ -1438,7 +1338,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
               </button>
             )}
           </div>
-        ) : filteredElements.length === 0 ? (
+        ) : sortedElements.length === 0 ? (
           <div className="p-12 text-center text-slate-500 text-xs font-mono">
             No discovered elements match active search or filters.
           </div>
@@ -1460,7 +1360,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                   <th className="px-1.5 py-3 text-center">
                     <button
                       type="button"
-                      onClick={() => handleSelectAllFiltered(filteredElements)}
+                      onClick={() => handleSelectAllFiltered(sortedElements)}
                       title="Select all unapproved in view"
                       className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                     >
@@ -1485,7 +1385,7 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                       meta: group.meta,
                       items: group.items,
                     }))
-                  : [{ region: '__all__', meta: null, items: filteredElements }]
+                  : [{ region: '__all__', meta: null, items: sortedElements }]
                 ).map((section) => {
                   const isCollapsed =
                     groupByRegion && collapsedRegions.has(section.region);
@@ -1658,6 +1558,15 @@ export const DiscoveryViewer: React.FC<DiscoveryViewerProps> = ({
                                         : effectiveMode === 'auth'
                                         ? 'Auth only'
                                         : 'Public only'}
+                                    </span>
+                                  )}
+                                  {Boolean(el.interaction?.interactionPath?.length) && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 text-[10px] font-mono text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/60 px-1.5 py-0.2 rounded border border-cyan-200 dark:border-cyan-800"
+                                      title={`Prerequisite interactive path: ${el.interaction?.interactionPath?.length} step(s)`}
+                                    >
+                                      <Zap className="w-2.5 h-2.5 text-cyan-500" />
+                                      <span>{el.interaction?.interactionPath?.length} step{el.interaction!.interactionPath!.length === 1 ? '' : 's'}</span>
                                     </span>
                                   )}
                                 </div>

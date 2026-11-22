@@ -150,6 +150,9 @@ export async function createRuntimeCollector(page: Page): Promise<RuntimeCollect
 
       // Request body payload (e.g. POST JSON) — redact any embedded JWTs or secret tokens
       let postData: string | null = null;
+      /* Request bodies are intentionally not persisted: they may contain credentials,
+         holdings, balances, or user-entered values. */
+      /*
       try {
         const rawBody = request.postData();
         if (rawBody) {
@@ -165,6 +168,7 @@ export async function createRuntimeCollector(page: Page): Promise<RuntimeCollect
       } catch (_) {
         postData = null;
       }
+      */
 
       // Query params & sanitized URL
       const queryParams: Record<string, string> = {};

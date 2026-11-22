@@ -18,6 +18,8 @@ import {
   syncCrossBrowserA11yDiscrepancies,
 } from '../src/collectors/accessibility.ts';
 import { saveAccessibilityResult, type AccessibilityRunResult } from '../src/results.ts';
+import { assertProductionExecutionAllowed } from '../src/productionGuard.ts';
+import { verifyPageMode } from '../src/authVerify.ts';
 
 const settings = getSettings();
 const activePages = getActivePages();
@@ -25,6 +27,7 @@ const activePages = getActivePages();
 for (const pageConfig of activePages) {
   test.describe(`[${pageConfig.id}] Accessibility Audit`, () => {
     test(`axe-core WCAG audit on separate load`, async ({ browser, browserName }, testInfo) => {
+      assertProductionExecutionAllowed(pageConfig.url);
       const timestamp = new Date().toISOString();
       const browserVersion = browser.version();
 
@@ -57,12 +60,28 @@ for (const pageConfig of activePages) {
           timeout: settings.timeouts.navigationMs || 30000,
         });
 
+        if (pageConfig.requiresAuth) {
+          const verification = await verifyPageMode(page, context, 'auth');
+          if (!verification.verified) {
+            test.skip(true, verification.reason || 'Authenticated application UI was not verified');
+            return;
+          }
+        }
+
         // Brief settle for client-rendered UI
         await page.waitForTimeout(500);
 
         // 4. Run axe-core collector with tags from settings.json
         const axeTags = settings.axe?.tags || ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
         const accessibility = await collectAccessibility(page, axeTags);
+
+        if (pageConfig.requiresAuth) {
+          const finalVerification = await verifyPageMode(page, context, 'auth');
+          if (!finalVerification.verified) {
+            test.skip(true, `Authenticated session was not valid before accessibility persistence: ${finalVerification.reason || 'unverified'}`);
+            return;
+          }
+        }
 
         // 5. Save per-browser a11y JSON result
         const runResult: AccessibilityRunResult = {

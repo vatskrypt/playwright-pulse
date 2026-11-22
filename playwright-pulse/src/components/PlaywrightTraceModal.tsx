@@ -8,6 +8,7 @@ import {
   Info,
 } from 'lucide-react';
 import { PlaywrightErrorItem } from '../types/playwright';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface PlaywrightTraceModalProps {
   error: PlaywrightErrorItem | null;
@@ -15,6 +16,7 @@ interface PlaywrightTraceModalProps {
 }
 
 export const PlaywrightTraceModal: React.FC<PlaywrightTraceModalProps> = ({ error, onClose }) => {
+  const containerRef = useModalFocusTrap({ isOpen: Boolean(error), onClose });
   if (!error) return null;
 
   const [copied, setCopied] = useState(false);
@@ -40,12 +42,20 @@ ${error.stackTrace}
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/70 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trace-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/70 backdrop-blur-xs"
+    >
+      <div
+        ref={containerRef}
+        className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+      >
         {/* Modal Top Bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50/80 dark:bg-[#19253B]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+            <div className="p-2 rounded-lg bg-slate-900 text-white dark:bg-[#2B3950] dark:text-[#F1F5F9]">
               <Layers className="w-4 h-4" />
             </div>
             <div>
@@ -53,11 +63,11 @@ ${error.stackTrace}
                 <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
                   {error.errorType}
                 </span>
-                <span className="text-xs font-mono text-slate-500">
+                <span className="text-xs font-mono text-slate-500 dark:text-[#A8B6CC]">
                   {error.browser}
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate max-w-lg mt-0.5">
+              <h3 id="trace-modal-title" className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9] truncate max-w-lg mt-0.5">
                 {error.testTitle}
               </h3>
             </div>
@@ -67,15 +77,16 @@ ${error.stackTrace}
             <button
               type="button"
               onClick={handleCopyAll}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-mono"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#F1F5F9] bg-white dark:bg-[#19253B] border border-slate-200 dark:border-[#2B3950] rounded-lg hover:bg-slate-50 dark:hover:bg-[#22324E] transition-colors font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied' : 'Copy Diagnostic'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close dialog"
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#22324E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <X className="w-5 h-5" />
             </button>

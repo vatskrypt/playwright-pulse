@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { ProductPerformance } from '../types/playwright';
 import { getDefaultDataBaseUrl } from '../data/loadMonitorData';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 export type DrilldownVitalType = 'LCP' | 'INP' | 'TTFB';
 
@@ -137,6 +138,7 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
   browserName = 'chromium',
   onJumpToServerWait,
 }) => {
+  const containerRef = useModalFocusTrap({ isOpen: Boolean(isOpen && type), onClose });
   const [showPaintHighlight, setShowPaintHighlight] = useState<boolean>(true);
   const [screenshotLoadError, setScreenshotLoadError] = useState<boolean>(false);
 
@@ -144,16 +146,6 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
   useEffect(() => {
     setScreenshotLoadError(false);
   }, [pageId, browserName, isOpen]);
-
-  // Handle ESC key to close modal
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen || !type) return null;
 
@@ -200,18 +192,26 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
     const rect = lcpAttribution?.rect;
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lcp-modal-title"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150"
+      >
+        <div
+          ref={containerRef}
+          className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+        >
           
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B] shrink-0">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-blue-600 text-white">
                 <Zap className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <h3 id="lcp-modal-title" className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
                     Largest Contentful Paint (LCP) Breakdown
                   </h3>
                   <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded ${
@@ -224,7 +224,7 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
                     {rating === 'good' ? 'Good (≤ 2.5s)' : rating === 'needs-improvement' ? 'Needs Work (2.5s–4s)' : 'Poor (> 4s)'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-mono">
+                <p className="text-xs text-slate-500 dark:text-[#A8B6CC] font-mono">
                   {pageName} ({pageId}) · {browserName} · Cold Cache Median (n = {sampleSize})
                 </p>
               </div>
@@ -233,7 +233,8 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close dialog"
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#22324E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <X className="w-5 h-5" />
             </button>
@@ -554,18 +555,26 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
     const interactions = PAGE_INTERACTIONS_MAP[pageId] || PAGE_INTERACTIONS_MAP['vest-call'] || [];
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inp-modal-title"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150"
+      >
+        <div
+          ref={containerRef}
+          className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+        >
           
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B] shrink-0">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-amber-600 text-white">
                 <MousePointerClick className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <h3 id="inp-modal-title" className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
                     Interaction to Next Paint (INP) Event Log
                   </h3>
                   <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded ${
@@ -578,7 +587,7 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
                     {rating === 'good' ? 'Good (≤ 200ms)' : rating === 'needs-improvement' ? 'Needs Work (200ms–500ms)' : 'Poor (> 500ms)'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-mono">
+                <p className="text-xs text-slate-500 dark:text-[#A8B6CC] font-mono">
                   {pageName} ({pageId}) · {browserName} · Scripted Interactions Tested
                 </p>
               </div>
@@ -587,7 +596,8 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close dialog"
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#22324E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <X className="w-5 h-5" />
             </button>
@@ -834,18 +844,26 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
     const serverWaitPct = Math.max(0, 100 - (dnsPct + tcpPct + tlsPct));
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ttfb-modal-title"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150"
+      >
+        <div
+          ref={containerRef}
+          className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+        >
           
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B] shrink-0">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-emerald-600 text-white">
                 <Network className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <h3 id="ttfb-modal-title" className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
                     Time to First Byte (TTFB) &amp; Connection Waterfall
                   </h3>
                   <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded ${
@@ -858,7 +876,7 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
                     {rating === 'good' ? 'Good (≤ 800ms)' : rating === 'needs-improvement' ? 'Needs Work (800ms–1.8s)' : 'Poor (> 1.8s)'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-mono">
+                <p className="text-xs text-slate-500 dark:text-[#A8B6CC] font-mono">
                   {pageName} ({pageId}) · {browserName} · Cold Cache Median (n = {sampleSize})
                 </p>
               </div>
@@ -867,7 +885,8 @@ export const VitalDrilldownModal: React.FC<VitalDrilldownModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close dialog"
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#22324E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <X className="w-5 h-5" />
             </button>

@@ -3,30 +3,23 @@
 -- Paste and run this entire script in the Supabase SQL Editor.
 -- =============================================================================
 
--- 1. Profiles table (mirrors auth.users; everyone approved by default right now)
+-- 1. Profiles table (mirrors auth.users; access is invite/approval only)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   role text not null default 'member' check (role in ('admin', 'member', 'viewer')),
-  -- Currently true for everyone. Flip default to false (or use allowed_emails)
-  -- when you switch to invite-only later.
-  approved boolean not null default true,
+  approved boolean not null default false,
   created_at timestamptz not null default now()
 );
 
 alter table public.profiles enable row level security;
+alter table public.profiles alter column approved set default false;
 
 drop policy if exists "Authenticated users can read profiles" on public.profiles;
-create policy "Authenticated users can read profiles"
-  on public.profiles
-  for select
-  to authenticated
-  using (true);
-
 drop policy if exists "Users can read own profile" on public.profiles;
 create policy "Users can read own profile"
   on public.profiles
-  for update
+  for select
   to authenticated
   using (auth.uid() = id);
 
@@ -42,7 +35,7 @@ begin
     new.id,
     coalesce(new.email, ''),
     'member',
-    true
+    false
   )
   on conflict (id) do nothing;
   return new;
@@ -53,6 +46,14 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Backfill profiles for accounts that existed before this trigger was installed.
+insert into public.profiles (id, email, role, approved)
+select id, coalesce(email, ''), 'member', false from auth.users
+on conflict (id) do nothing;
+
+-- After your owner account exists, approve it once in the SQL Editor:
+-- update public.profiles set approved = true, role = 'admin' where email = 'you@example.com';
 
 -- =============================================================================
 -- 2. Latest Dashboard Snapshot (read by Playwright Pulse UI on load)
@@ -76,10 +77,10 @@ create policy "Authenticated users can read monitor snapshots"
   for select
   to authenticated
   using (
-    -- Everyone authenticated has access right now.
-    -- When switching to invite-only later, replace `true` with:
-    -- exists (select 1 from public.profiles p where p.id = auth.uid() and p.approved = true)
-    true
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.approved = true
+    )
   );
 
 -- =============================================================================
@@ -102,7 +103,12 @@ create policy "Authenticated users can read monitor batches"
   on public.monitor_batches
   for select
   to authenticated
-  using (true);
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.approved = true
+    )
+  );
 
 -- =============================================================================
 -- 4. Shared Audit Jobs Queue (tracks runs triggered across all users)
@@ -127,24 +133,42 @@ create policy "Authenticated users can read audit jobs"
   on public.audit_jobs
   for select
   to authenticated
-  using (true);
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.approved = true
+    )
+  );
 
 drop policy if exists "Authenticated users can insert audit jobs" on public.audit_jobs;
 create policy "Authenticated users can insert audit jobs"
   on public.audit_jobs
   for insert
   to authenticated
-  with check (true);
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.approved = true
+    )
+  );
 
 -- =============================================================================
 -- 5. Storage Bucket for LCP Viewport Screenshots (monitor-assets)
 -- =============================================================================
 insert into storage.buckets (id, name, public)
-values ('monitor-assets', 'monitor-assets', true)
-on conflict (id) do update set public = true;
+values ('monitor-assets', 'monitor-assets', false)
+on conflict (id) do update set public = false;
 
 drop policy if exists "Public or authenticated read access for monitor-assets" on storage.objects;
-create policy "Public or authenticated read access for monitor-assets"
+drop policy if exists "Approved users can read monitor-assets" on storage.objects;
+create policy "Approved users can read monitor-assets"
   on storage.objects
   for select
-  using (bucket_id = 'monitor-assets');
+  to authenticated
+  using (
+    bucket_id = 'monitor-assets'
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.approved = true
+    )
+  );

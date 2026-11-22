@@ -78,6 +78,8 @@ export interface ElementBaseline extends Partial<ElementInteractionMetadata> {
 
   /** Optional iframe selector to scope element search within (via frameLocator) */
   frame?: string;
+  pageId?: string;
+  mode?: Mode;
 
   /** Detected page region where the element resides (e.g. "top-bar", "primary-nav", "footer", "modal") */
   region?: string;
@@ -127,14 +129,25 @@ export interface ElementPrecondition {
 
   /** Optional iframe selector if the trigger resides inside an iframe */
   frame?: string;
+  pageId?: string;
+  mode?: Mode;
 }
 
 export interface InteractionConfig {
   name: string;
-  action: 'click' | 'type' | 'hover' | 'scroll';
+  action: 'click' | 'type' | 'hover' | 'scroll' | 'press';
   selector: string;
   value?: string;
   waitMs?: number;
+  expectedState?: { selector?: string; state?: 'visible' | 'hidden' | 'checked' | 'selected' | 'expanded'; text?: string; value?: string };
+  preconditions?: Array<{ action: 'click' | 'hover' | 'press'; selector: string; value?: string; frame?: string; waitMs?: number }>;
+  preconditionInteractionId?: string;
+  closeAction?: { action?: 'click' | 'press'; selector?: string; value?: string; frame?: string; waitMs?: number };
+  approvalId?: string;
+  operation?: string;
+  frame?: string;
+  pageId?: string;
+  mode?: Mode;
 }
 
 /** The two ways a page can be visited: anonymous or logged in. */

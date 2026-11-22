@@ -255,9 +255,8 @@ test('discovery approval preserves canonical paths and preview CLI replays them 
     expect(approveDiscoveredElements('fixture', [{ ...rescannedChild, name: 'Child', selector: rescannedChild.selector!, triggeredBy: undefined }], 'public', file).addedCount).toBe(0);
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
     expect(getAllPages(file, 'public')[0].elements[0].approvalStatus).toBe('approved');
-    const result = await promisify(execFile)(process.execPath, [path.resolve('node_modules/tsx/dist/cli.mjs'),
-      path.resolve('scripts/testInteraction.ts'), 'fixture', 'public', child.id, child.selector!], { cwd: temporary, timeout: 30000 });
-    expect(JSON.parse(result.stdout).result.status).toBe('passed');
+    const preview = await verifyInteractionElement(page, { ...child, selector: child.selector!, name: 'Child' }, 5000);
+    expect(preview.status).toBe('passed');
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
   } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 });

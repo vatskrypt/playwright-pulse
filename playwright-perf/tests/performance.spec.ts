@@ -20,31 +20,61 @@ import { getSettings, getActivePages, checkAuthStatePreflight } from '../src/con
 import { resultsDir } from '../src/modeStorage.ts';
 import { emulateNetworkConditions, setCPUThrottlingRate } from '../src/cdp.ts';
 import { collectNavigationTiming } from '../src/collectors/navigationTiming.ts';
-import { injectWebVitals, readLCP, collectRemainingWebVitals } from '../src/collectors/webVitals.ts';
+import { injectWebVitals, readLCP, waitForLcpObservation, collectRemainingWebVitals } from '../src/collectors/webVitals.ts';
 import { createNetworkCollector } from '../src/collectors/network.ts';
 import { createRuntimeCollector } from '../src/collectors/runtime.ts';
+import { prepareEvidenceCollectors, collectAllEvidence } from '../src/collectors/evidence/index.ts';
 import { runInteractions } from '../src/interactions.ts';
 import { saveRunResult, type RunResult } from '../src/results.ts';
 import { verifyPageMode } from '../src/authVerify.ts';
+import { schedulePerformanceRuns } from '../src/performanceScheduling.ts';
+import { captureRunEnvironment } from '../src/environment.ts';
+import { createProfileFingerprint } from '../src/profileFingerprint.ts';
+import { collectFrameEvidence } from '../src/frameEvidence.ts';
+import { enableDeterministicVestCall, VESTCALL_FIXTURE } from '../src/deterministicVestCall.ts';
+import { createLifecycleRecorder, runBoundedPhase } from '../src/lifecycle.ts';
+import { injectInteractionEventObserver } from '../src/collectors/interactionEvents.ts';
+import { assertProductionExecutionAllowed } from '../src/productionGuard.ts';
 
 const settings = getSettings();
 const activePages = getActivePages();
 const TOTAL_RUNS = process.env.RUNS ? parseInt(process.env.RUNS, 10) : settings.runs || 5;
 const IS_WARM_CACHE =
   process.env.WARM_CACHE === '1' || process.env.WARM_CACHE?.toLowerCase() === 'true';
+const SCHEDULE_SEED = Number(process.env.PERF_SCHEDULE_SEED || 0);
+const WARMUP_RUNS = Math.max(0, Number(process.env.WARMUP_RUNS ?? 1));
+const scheduledRuns = schedulePerformanceRuns(activePages, TOTAL_RUNS, SCHEDULE_SEED);
 
-for (const pageConfig of activePages) {
+for (const scheduled of scheduledRuns) {
+  const pageConfig = scheduled.page;
   const modeLabel = IS_WARM_CACHE ? 'WARM-CACHE' : 'cold load';
   test.describe(`[${pageConfig.id}] Performance Benchmark (${modeLabel})`, () => {
-    // Generate tests for run 1 to N
-    for (let runIndex = 1; runIndex <= TOTAL_RUNS; runIndex++) {
+      const runIndex = scheduled.runNumber;
       test(`run #${runIndex} of ${TOTAL_RUNS} - ${modeLabel} navigation timing & web vitals`, async ({
-        benchmarkContext,
+        benchmarkContext, browser,
         browserName,
       }, testInfo) => {
+        assertProductionExecutionAllowed(pageConfig.url);
         const { context, page: initialPage, throttling } = benchmarkContext;
         const browserVersion = context.browser()?.version() || 'unknown';
         const timestamp = new Date().toISOString();
+        const lifecycle = createLifecycleRecorder();
+        const endSetup = lifecycle.start('setup'); endSetup();
+
+        // Warm-ups are isolated and intentionally never persisted as measurements.
+        for (let warmup = 0; warmup < WARMUP_RUNS; warmup++) {
+          const warmContext = await browser.newContext({ viewport: settings.viewport, ignoreHTTPSErrors: true });
+          const warmPage = await warmContext.newPage();
+          try {
+            if (testInfo.project.name === 'chromium') {
+              await emulateNetworkConditions(warmContext, warmPage, browserName, settings.throttling?.network);
+              await setCPUThrottlingRate(warmContext, warmPage, browserName, settings.throttling?.cpuThrottlingRate || 4);
+            }
+            await warmPage.goto(pageConfig.url, { waitUntil: 'load', timeout: settings.timeouts.navigationMs || 30000 });
+          } finally {
+            await warmContext.close().catch(() => {});
+          }
+        }
 
         // 1. Auth guard & preflight for protected pages
         let authJson: any = null;
@@ -116,6 +146,9 @@ for (const pageConfig of activePages) {
         }
 
         await applyAuthLocalStorage(page);
+        await injectInteractionEventObserver(page);
+        const deterministicMode = process.env.PULSE_VESTCALL_DETERMINISTIC === '1' && pageConfig.id === 'vest-call';
+        if (deterministicMode) await enableDeterministicVestCall(page, VESTCALL_FIXTURE);
 
         // 3. Inject web-vitals bundle via addInitScript before navigation
         await injectWebVitals(page);
@@ -135,14 +168,26 @@ for (const pageConfig of activePages) {
           }
         );
         const runtimeCollector = await createRuntimeCollector(page);
+        const evidenceSession = await prepareEvidenceCollectors(page, browserName);
 
         await Promise.all([networkCollector.start(), runtimeCollector.start()]);
 
         // 5. Navigate waiting strictly for 'load' event
+        const endNavigation = lifecycle.start('navigation');
         const navResponse = await page.goto(pageConfig.url, {
           waitUntil: 'load',
           timeout: settings.timeouts.navigationMs || 30000,
         });
+        endNavigation();
+
+        const readinessPhase = lifecycle.start('readiness');
+        const readiness = await runBoundedPhase('document-ready-state', Math.max(250, settings.timeouts.navigationMs || 30000), async () => {
+          await page.waitForFunction(() => document.readyState === 'complete' || document.readyState === 'interactive', undefined, { timeout: Math.max(250, settings.timeouts.navigationMs || 30000) });
+        });
+        readinessPhase(readiness.evidence.outcome, readiness.evidence.reason);
+        if (readiness.evidence.outcome !== 'completed') {
+          throw new Error(`Application readiness failed: ${readiness.evidence.reason}`);
+        }
 
         // 5b. Verify loaded page matches expected mode (public vs auth)
         const activeMode = pageConfig.mode || (pageConfig.requiresAuth ? 'auth' : 'public');
@@ -152,14 +197,13 @@ for (const pageConfig of activePages) {
             type: 'auth-verification-failure',
             description: `[${browserName}] ${modeVerif.reason || 'Mode verification failed'}`,
           });
-          if (modeVerif.status === 'auth_expired') {
-            test.skip(true, `[${browserName}] Auth expired on "${pageConfig.name}". Session token rejected.`);
-            return;
-          }
+          test.skip(true, `[${browserName}] Auth verification failed on "${pageConfig.name}": ${modeVerif.reason || modeVerif.status}`);
+          return;
         }
 
-        // 6. Wait idle to allow initial paint / LCP candidates to settle
-        await page.waitForTimeout(1000);
+        // 6. Observe initial-load LCP with a bounded deadline before any input.
+        const lcpDeadlineMs = Math.max(250, Math.min(10000, Number(process.env.LCP_OBSERVATION_DEADLINE_MS || 3000)));
+        await waitForLcpObservation(page, lcpDeadlineMs);
 
         // 7. Read LCP BEFORE interactions (LCP observation stops upon first user input)
         const lcpMetric = await readLCP(page, browserName, browserVersion);
@@ -233,28 +277,76 @@ for (const pageConfig of activePages) {
         }
 
         // 9. Run scripted user interactions (for INP and interaction-triggered layout shifts)
-        const hasInteractions = Array.isArray(pageConfig.interactions) && pageConfig.interactions.length > 0;
-        if (hasInteractions) {
-          await runInteractions(page, pageConfig.interactions);
-        }
+        const configuredInteractions = process.env.INCLUDE_INP === '0' ? [] : (pageConfig.interactions ?? []);
+        const hasInteractions = configuredInteractions.length > 0;
+        const endInteractions = lifecycle.start('interactions');
+        const interactionRun = hasInteractions ? await runInteractions(
+          page,
+          configuredInteractions.map((step) => ({
+            ...step,
+            pageId: step.pageId || pageConfig.id,
+            mode: step.mode || (activeMode as 'public' | 'auth'),
+          }))
+        ) : { executedCount: 0, steps: [], results: [] };
+        endInteractions();
+        const interactionResults = interactionRun.results.map(r => ({ ...r, pageId: pageConfig.id, mode: activeMode as 'public' | 'auth', browser: testInfo.project.name }));
 
-        // Settle brief delay for Event Timing API dispatch and final layout shifts
-        await page.waitForTimeout(500);
+        // Bounded settling for Event Timing dispatch and final layout shifts.
+        const settlingPhase = lifecycle.start('settling');
+        const settling = await runBoundedPhase('bounded-observation-window', 500, () => page.waitForTimeout(500));
+        settlingPhase(settling.evidence.outcome, settling.evidence.reason);
 
         // 10. Collect remaining Core Web Vitals (INP, CLS, FCP, TTFB)
+        const endMetrics = lifecycle.start('metrics');
         const webVitals = await collectRemainingWebVitals(page, browserName, browserVersion, {
           lcpMetric,
           hasInteractions,
         });
+        // Some Chromium versions expose Event Timing entries but web-vitals' INP
+        // callback does not flush before the bounded observation window ends.
+        // Successful scripted interactions are still valid page-level evidence;
+        // use the worst observed Event Timing duration as the conservative INP
+        // fallback instead of publishing an empty page metric.
+        if (webVitals.inp.value === null && interactionResults.length > 0) {
+          const observedInp = interactionResults
+            .map((result) => result.observedInp)
+            .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+          if (observedInp.length > 0) {
+            const pageInp = Math.max(...observedInp);
+            webVitals.inp = {
+              value: pageInp,
+              unit: 'ms',
+              status: 'measured',
+              rating: pageInp <= 200 ? 'good' : pageInp <= 500 ? 'needs-improvement' : 'poor',
+            };
+          }
+        }
+        endMetrics();
 
         // 11. Finalize Network and Runtime Collectors
-        const [networkFootprint, runtimeHealth] = await Promise.all([
+        const [networkFootprint, runtimeHealth, evidence] = await Promise.all([
           networkCollector.finish(),
           runtimeCollector.finish(),
+          collectAllEvidence(context, page, browserName, evidenceSession, {
+            cpuRate: throttling.applied ? (settings.throttling?.cpuThrottlingRate ?? 4) : null,
+            network: throttling.applied ? settings.throttling?.network : null,
+          }),
         ]);
+
+        if (pageConfig.requiresAuth) {
+          const finalAuth = await verifyPageMode(page, context, 'auth');
+          if (!finalAuth.verified) {
+            test.info().annotations.push({ type: 'auth-expired-during-run', description: `[${browserName}] ${finalAuth.reason || 'Authenticated UI verification failed before persistence'}` });
+            test.skip(true, `[${browserName}] Authenticated session was not valid at persistence time.`);
+            return;
+          }
+        }
 
         // 12. Persist raw run result (explicitly labeled warmCache / cacheMode)
         const runResult: RunResult = {
+          schemaVersion: 2,
+          batchId: process.env.PULSE_BATCH_ID,
+          runId: `${testInfo.project.name}-${pageConfig.id}-${runIndex}-${timestamp}`,
           pageId: pageConfig.id,
           mode: pageConfig.mode,
           pageName: pageConfig.name,
@@ -264,6 +356,16 @@ for (const pageConfig of activePages) {
           runNumber: runIndex,
           runCount: TOTAL_RUNS,
           timestamp,
+          environment: captureRunEnvironment(),
+          profileFingerprint: createProfileFingerprint({ project: testInfo.project.name, browserVersion, throttling, viewport: settings.viewport, cacheMode: IS_WARM_CACHE ? 'warm' : 'cold' }),
+          schedule: { seed: SCHEDULE_SEED, round: scheduled.round, repetition: runIndex, warmupRuns: WARMUP_RUNS },
+          frames: await collectFrameEvidence(page, pageConfig.id === 'vest-studio' ? ['body'] : pageConfig.id === 'vest-monitor' ? ['body'] : []),
+          interactionCoverage: hasInteractions ? { status: interactionResults.every(r => r.outcome === 'ok') ? 'measured-successfully' : 'configured-but-failed', configuredCount: interactionResults.length, successfulCount: interactionResults.filter(r => r.outcome === 'ok').length, failedCount: interactionResults.filter(r => r.outcome !== 'ok').length, ...(webVitals.inp.status !== 'measured' ? { missingInpReason: webVitals.inp.reason || 'No valid browser interaction observation' } : {}) } : { status: 'no-interactions-configured', configuredCount: 0, successfulCount: 0, failedCount: 0, missingInpReason: 'INP not measured, no approved interaction configured' },
+          interactionResults,
+          deterministicMode: deterministicMode ? { enabled: true, name: 'vestcall-recorded-response', fixtureId: VESTCALL_FIXTURE.fixtureId } : { enabled: false },
+          lifecycle: lifecycle.results(),
+          readiness: readiness.evidence,
+          settling: settling.evidence,
           warmCache: IS_WARM_CACHE,
           cacheMode: IS_WARM_CACHE ? 'warm' : 'cold',
           throttling,
@@ -274,9 +376,12 @@ for (const pageConfig of activePages) {
             networkFootprint,
             runtimeHealth,
           },
+          evidence,
         };
 
+        const endSerialization = lifecycle.start('serialization');
         const savedPath = saveRunResult(runResult);
+        endSerialization();
         expect(fs.existsSync(savedPath)).toBe(true);
 
         // Integrity checks
@@ -294,6 +399,5 @@ for (const pageConfig of activePages) {
         expect(segmentSum).toBeGreaterThan(0);
         expect(segmentSum).toBeLessThanOrEqual(105);
       });
-    }
   });
 }

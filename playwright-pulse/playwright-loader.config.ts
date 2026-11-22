@@ -1,0 +1,2 @@
+import { defineConfig, devices } from '@playwright/test';
+export default defineConfig({ testDir: './tests', testMatch: /(?:loader-fixture|artifact-handoff|vestfire-acceptance)\.spec\.ts/, outputDir: './test-results/loader-fixture', use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:3101' }, webServer: { command: 'npm run dev -- --host 127.0.0.1 --port 3101', url: 'http://127.0.0.1:3101', reuseExistingServer: true } });

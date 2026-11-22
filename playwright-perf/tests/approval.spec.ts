@@ -60,7 +60,8 @@ test.describe('DOM Element Approval & Baseline Promotion Engine', () => {
     // Verify it exists in config/pages.json
     const updatedPages = JSON.parse(fs.readFileSync(PAGES_PATH, 'utf-8'));
     const vestCall = updatedPages.find((p: any) => p.id === 'vest-call');
-    const addedElement = vestCall.elements.find((e: any) => e.selector === testSelector);
+    const elementsList = vestCall.variants ? (vestCall.variants.public?.elements || vestCall.variants.auth?.elements) : vestCall.elements;
+    const addedElement = elementsList.find((e: any) => e.selector === testSelector);
     expect(addedElement).toBeDefined();
     expect(addedElement.name).toBe(testName);
 

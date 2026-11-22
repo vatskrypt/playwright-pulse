@@ -7,6 +7,19 @@ on:
         description: "Target page ID (leave empty for all pages, e.g. vest-call, vest-home)"
         required: false
         default: ""
+      check:
+        description: "Run mode"
+        required: false
+        type: choice
+        default: "full"
+        options:
+          - full
+          - quick-performance
+      include_inp:
+        description: "Run configured interactions for page-level INP"
+        required: false
+        type: boolean
+        default: false
       mode:
         description: "Page Mode (public, auth, or all)"
         required: false
@@ -75,13 +88,18 @@ jobs:
       # 2. Install playwright-perf & Playwright browsers
       - name: Install playwright-perf dependencies
         working-directory: playwright-perf
-        # --force allows npm to handle win32-only optional bindings on ubuntu-latest
-        run: npm install --force --no-audit --no-fund
+        # --force allows npm to handle win32-only optional bindings on ubuntu-latest.
+        # npm ci keeps the audit tied to the committed lockfile.
+        run: npm ci --force --no-audit --no-fund
+
+      - name: Typecheck playwright-perf
+        working-directory: playwright-perf
+        run: npm run lint
 
       - name: Install Playwright browsers & system deps
         working-directory: playwright-perf
         run: |
-          PROJECT="${{ inputs.project }}"
+          PROJECT="${{ inputs.project || 'chromium' }}"
           if [ "$PROJECT" = "chromium" ] || [ "$PROJECT" = "chromium-unthrottled" ]; then
             TARGET="chromium"
           elif [ "$PROJECT" = "firefox" ]; then
@@ -114,19 +132,35 @@ jobs:
             echo "VEST_TOKEN secret not set; skipping auth state generation (auth pages will skip)."
           fi
 
-      # 4. Execute Playwright Monitoring Stages (failures are recorded in results rather than aborting reporting)
+      # 4. Execute the validated batch runner as the single collection boundary.
+      # It performs discovery, all required categories, aggregation, integrity checks,
+      # and writes current-batch-id.txt only after a passed batch.
+      - name: Run validated monitoring batch
+        working-directory: playwright-perf
+        env:
+          PAGE: ${{ inputs.page }}
+          MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
+          RUNS: ${{ inputs.check == 'quick-performance' && '1' || inputs.runs || '5' }}
+          QUICK_PERF: ${{ inputs.check == 'quick-performance' && '1' || '0' }}
+          INCLUDE_INP: ${{ inputs.include_inp == true && '1' || '0' }}
+          PROJECTS: ${{ inputs.project == 'all' && 'chromium,chromium-unthrottled,firefox,webkit' || inputs.project == 'chromium-unthrottled' && 'chromium,chromium-unthrottled' || inputs.project || 'chromium' }}
+          ALLOW_PRODUCTION_TESTS: 'true'
+        run: npm run all
+
+      # Legacy category-by-category commands are retained for historical reference
+      # but disabled so they cannot create an untracked second batch.
       - name: Probe browser capabilities
-        if: ${{ inputs.project != 'chromium-unthrottled' }}
+        if: ${{ false }}
         working-directory: playwright-perf
         run: |
           PROJECT_ARG=""
           if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
             PROJECT_ARG="--project=${{ inputs.project }}"
           fi
-          npx playwright test tests/capabilities.spec.ts $PROJECT_ARG || true
+          npx playwright test tests/capabilities.spec.ts $PROJECT_ARG
 
       - name: Run Element Baseline checks
-        if: ${{ inputs.project != 'chromium-unthrottled' }}
+        if: ${{ false }}
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
@@ -136,9 +170,10 @@ jobs:
           if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
             PROJECT_ARG="--project=${{ inputs.project }}"
           fi
-          npx playwright test tests/elements $PROJECT_ARG || true
+          npx playwright test tests/elements $PROJECT_ARG
 
       - name: Run Web Performance & CWV Benchmarks
+        if: ${{ false }}
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
@@ -149,10 +184,10 @@ jobs:
           if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
             PROJECT_ARG="--project=${{ inputs.project }}"
           fi
-          npx playwright test tests/performance.spec.ts $PROJECT_ARG || true
+          npx playwright test tests/performance.spec.ts $PROJECT_ARG
 
       - name: Run Accessibility Audits
-        if: ${{ inputs.project != 'chromium-unthrottled' }}
+        if: ${{ false }}
         working-directory: playwright-perf
         env:
           PAGE: ${{ inputs.page }}
@@ -162,15 +197,26 @@ jobs:
           if [ "${{ inputs.project }}" != "" ] && [ "${{ inputs.project }}" != "all" ]; then
             PROJECT_ARG="--project=${{ inputs.project }}"
           fi
-          npx playwright test tests/accessibility.spec.ts $PROJECT_ARG || true
+          npx playwright test tests/accessibility.spec.ts $PROJECT_ARG
 
       # 5. Aggregate JSON & Render Reports
       - name: Aggregate results and emit dashboard contract
-        if: always()
+        if: success()
         working-directory: playwright-perf
         run: |
           npm run emit-dashboard
           npm run report
+
+      # Publication requires an explicit batch identity and a publishable preparation.
+      # A missing identity (for example from an ad-hoc test invocation) fails closed.
+      - name: Validate current batch and prepare export
+        if: success()
+        working-directory: playwright-perf
+        run: |
+          test -s results/current-batch-id.txt
+          BATCH_ID=$(tr -d '\r\n' < results/current-batch-id.txt)
+          test -n "$BATCH_ID"
+          npm run prepare:dashboard -- --batch "$BATCH_ID" --output "prepared-dashboard"
 
       - name: Upload summary reports & dashboard JSON
         if: always()
@@ -186,10 +232,9 @@ jobs:
 
       # 6. Sync /data/, upload to Supabase (primary DB), and build playwright-pulse static bundle
       - name: Install, Sync, Upload to Supabase & Build playwright-pulse static bundle
-        if: always()
+        if: success()
         working-directory: playwright-pulse
         env:
-          VITE_DASHBOARD_PASSCODE: ${{ secrets.VITE_DASHBOARD_PASSCODE || 'vestmind2026' }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
@@ -197,15 +242,15 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: |
-          rm -rf package-lock.json node_modules
-          npm install --force --no-audit --no-fund
-          npm run sync-data
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          npm ci --force --no-audit --no-fund
+          npm run lint
+          PULSE_DASHBOARD_SOURCE="../playwright-perf/prepared-dashboard" npm run sync-data
           npm run generate-ai-insights
-          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            npm run upload-supabase
-          else
-            echo "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set; skipping Supabase DB upload."
-          fi
+          npm run upload-supabase -- --source-dir public/data
+          rm -rf public/data
           npm run build
 
       - name: Upload playwright-pulse dist artifact
@@ -216,6 +261,7 @@ jobs:
 
       # 7. Publish built static site to "render-deploy" branch for Render Static Site
       - name: Publish built dashboard to render-deploy branch
+        if: success()
         run: |
           TMP_RENDER=$(mktemp -d)
           REMOTE_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
@@ -242,6 +288,7 @@ jobs:
 
       # 8. Optional: Trigger Render Deploy Hook explicitly (if Auto-Deploy is disabled in Render)
       - name: Trigger Render Deploy Hook (optional)
+        if: success()
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
@@ -253,7 +300,7 @@ jobs:
 
       # 9. Persist raw JSON results to "dashboard-data" branch for future trend deltas
       - name: Persist raw history to dashboard-data branch
-        continue-on-error: true
+        if: success()
         run: |
           TMP_REPO=$(mktemp -d)
           REMOTE_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"

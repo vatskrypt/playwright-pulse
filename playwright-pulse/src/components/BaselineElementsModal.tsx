@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ProductItem } from '../types/playwright';
 import { InteractionDetails } from './InteractionDetails';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface BaselineElementsModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
   onOpenDiscovery,
   onElementsUpdated,
 }) => {
+  const containerRef = useModalFocusTrap({ isOpen, onClose });
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSelector, setCopiedSelector] = useState<string | null>(null);
   const [filterOptional, setFilterOptional] = useState<
@@ -207,25 +209,29 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
   return (
     <div
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="baseline-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150"
     >
       <div
+        ref={containerRef}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+        className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B] shrink-0">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
               <CheckSquare className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h3 id="baseline-modal-title" className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
                   {product.name} Baseline Elements
                 </h3>
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-200 dark:bg-[#2B3950] text-slate-700 dark:text-[#F1F5F9] font-semibold">
                   config/pages.json
                 </span>
                 <span
@@ -247,7 +253,8 @@ export const BaselineElementsModal: React.FC<BaselineElementsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Close dialog"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#22324E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-5 h-5" />
           </button>

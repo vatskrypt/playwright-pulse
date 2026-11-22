@@ -74,6 +74,12 @@ export async function injectWebVitals(page: Page): Promise<void> {
       nativeLcpEntry: null,
       ttfb: null,
     };
+    window.__lcpDiagnostics = {
+      scope: 'main-document', apiSupported: false, observerRegistered: false,
+      candidateCount: 0, latestCandidateTimestamp: null, initializedAt: performance.now(),
+      extractedAt: null, completionReason: 'deadline-expired', visibilityState: document.visibilityState || 'unknown',
+      documentLifecycle: 'initial-navigation'
+    };
     window.__mainThreadDiagnostics = { longTasks: [], loafFrames: [] };
 
     try {
@@ -110,15 +116,19 @@ export async function injectWebVitals(page: Page): Promise<void> {
         Array.isArray(PerformanceObserver.supportedEntryTypes) &&
         PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')
       ) {
+        window.__lcpDiagnostics.apiSupported = true;
         const lcpPo = new PerformanceObserver((list) => {
           const entries = list.getEntries();
           if (entries.length > 0) {
             window.__vitals.nativeLcpEntry = entries[entries.length - 1];
+            window.__lcpDiagnostics.candidateCount += entries.length;
+            window.__lcpDiagnostics.latestCandidateTimestamp = entries[entries.length - 1].startTime;
           }
         });
         lcpPo.observe({ type: 'largest-contentful-paint', buffered: true });
+        window.__lcpDiagnostics.observerRegistered = true;
       }
-    } catch (_) {}
+    } catch (error) { window.__lcpDiagnostics.completionReason = 'observer-registration-failed'; window.__lcpDiagnostics.error = String(error).slice(0, 160); }
 
     if (window.webVitals) {
       const opts = { reportAllChanges: true };
@@ -128,6 +138,8 @@ export async function injectWebVitals(page: Page): Promise<void> {
       try {
         window.webVitals.onLCP((m) => {
           window.__vitals.lcp = m.value;
+          window.__lcpDiagnostics.candidateCount += 1;
+          if (typeof m.value === 'number') window.__lcpDiagnostics.latestCandidateTimestamp = m.value;
           if (m && m.attribution) {
             const a = m.attribution;
             if (a.lcpEntry) {
@@ -147,6 +159,33 @@ export async function injectWebVitals(page: Page): Promise<void> {
       try { window.webVitals.onTTFB((m) => { window.__vitals.ttfb = m.value; }, opts); } catch (_) {}
     }
   `);
+}
+
+export async function waitForLcpObservation(page: Page, deadlineMs = 3000): Promise<void> {
+  const numericDeadline = Number(deadlineMs);
+  const bounded = Number.isFinite(numericDeadline)
+    ? Math.max(250, Math.min(10000, Math.floor(numericDeadline)))
+    : 3000;
+  await page.evaluate(async (timeout) => {
+    const start = performance.now();
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const d = (window as any).__lcpDiagnostics;
+        if (!d) return resolve();
+        // A first candidate is not a finalization signal. Keep observing until
+        // the bounded local deadline or a lifecycle condition ends observation.
+        if (document.visibilityState === 'hidden' || performance.now() - start >= timeout) {
+          d.extractedAt = performance.now();
+          d.visibilityState = document.visibilityState || 'unknown';
+          if (d.visibilityState === 'hidden') d.completionReason = 'document-hidden';
+          else if (d.completionReason !== 'observer-registration-failed') d.completionReason = 'deadline-expired';
+          return resolve();
+        }
+        setTimeout(tick, 50);
+      };
+      tick();
+    });
+  }, bounded);
 }
 
 /**
@@ -197,9 +236,9 @@ export async function readLCP(
     let attribution: LcpAttributionRecord | undefined = undefined;
 
     if (supported.includes('largest-contentful-paint')) {
-      const entries = performance.getEntriesByType('largest-contentful-paint') as any[];
-      const lastEntry =
-        vitals.nativeLcpEntry || (entries.length > 0 ? entries[entries.length - 1] : null);
+      // The injected observer/Web Vitals attribution is authoritative. The
+      // generic performance-entry lookup is not a guaranteed LCP delivery path.
+      const lastEntry = vitals.nativeLcpEntry || null;
       if (lastEntry) {
         nativeLcp = lastEntry.startTime;
       }
@@ -317,6 +356,7 @@ export async function readLCP(
       supported,
       lcp: vitals.lcp ?? nativeLcp,
       attribution,
+      diagnostics: (window as any).__lcpDiagnostics || null,
     };
   });
 
@@ -325,8 +365,9 @@ export async function readLCP(
     return {
       value: null,
       unit: 'ms',
-      status: 'unavailable',
-      reason: `Entry type 'largest-contentful-paint' not supported by ${browserName} ${browserVersion}`,
+      status: 'unsupported',
+      reason: 'browser-api-unsupported',
+      ...(probe.diagnostics ? { observation: probe.diagnostics } : {}),
     };
   }
 
@@ -338,6 +379,7 @@ export async function readLCP(
       status: 'measured',
       rating: getVitalRating('lcp', val),
       ...(probe.attribution ? { lcpAttribution: probe.attribution } : {}),
+      ...(probe.diagnostics ? { observation: probe.diagnostics } : {}),
     };
   }
 
@@ -345,7 +387,8 @@ export async function readLCP(
     value: null,
     unit: 'ms',
     status: 'not_measured',
-    reason: 'No LCP candidate observed by engine before interactions',
+    reason: 'lcp-not-observed',
+    ...(probe.diagnostics ? { observation: probe.diagnostics } : {}),
   };
 }
 
@@ -391,6 +434,17 @@ export async function collectRemainingWebVitals(
       },
     };
   });
+  // Web Vitals observers run in each document. Same-origin product iframes can own
+  // the user's interaction, so include their INP samples in the page-level result.
+  const mainOrigin = new URL(page.url()).origin;
+  const frameInpValues = await Promise.all(page.frames()
+    .filter((frame) => {
+      try { return new URL(frame.url()).origin === mainOrigin; } catch { return false; }
+    })
+    .map((frame) => frame.evaluate(() => (window as any).__vitals?.inp ?? null).catch(() => null)));
+  const observedInpValues = [data.inp, ...frameInpValues]
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  const pageInp = observedInpValues.length ? Math.max(...observedInpValues) : null;
 
   // 1. CLS (Cumulative Layout Shift)
   let clsMetric: WebVitalMetric;
@@ -399,17 +453,14 @@ export async function collectRemainingWebVitals(
     clsMetric = {
       value: null,
       unit: '',
-      status: 'unavailable',
-      reason: `Entry type 'layout-shift' not supported by ${browserName} ${browserVersion}`,
+      status: 'unsupported',
+      reason: 'browser-api-unsupported',
     };
+  } else if (data.cls !== null && data.cls !== undefined) {
+    const clsVal = Number(Number(data.cls).toFixed(4));
+    clsMetric = { value: clsVal, unit: '', status: 'measured', rating: getVitalRating('cls', clsVal) };
   } else {
-    const clsVal = data.cls !== null && data.cls !== undefined ? Number(Number(data.cls).toFixed(4)) : 0;
-    clsMetric = {
-      value: clsVal,
-      unit: '',
-      status: 'measured',
-      rating: getVitalRating('cls', clsVal),
-    };
+    clsMetric = { value: null, unit: '', status: 'unavailable', reason: 'no-observation' };
   }
 
   // 2. INP (Interaction to Next Paint)
@@ -419,8 +470,8 @@ export async function collectRemainingWebVitals(
     inpMetric = {
       value: null,
       unit: 'ms',
-      status: 'unavailable',
-      reason: `Entry type 'event' not supported by ${browserName} ${browserVersion}`,
+      status: 'unsupported',
+      reason: 'browser-api-unsupported',
     };
   } else if (!hasInteractions) {
     inpMetric = {
@@ -429,8 +480,8 @@ export async function collectRemainingWebVitals(
       status: 'not_measured',
       reason: 'No scripted interactions configured in pages.json for this page',
     };
-  } else if (data.inp !== null && data.inp !== undefined) {
-    const inpVal = Number(Number(data.inp).toFixed(2));
+  } else if (pageInp !== null) {
+    const inpVal = Number(Number(pageInp).toFixed(2));
     inpMetric = {
       value: inpVal,
       unit: 'ms',
@@ -442,7 +493,7 @@ export async function collectRemainingWebVitals(
       value: null,
       unit: 'ms',
       status: 'not_measured',
-      reason: 'No interaction events recorded by Event Timing observer during scripted interactions',
+      reason: 'no-observation',
     };
   }
 
@@ -453,8 +504,8 @@ export async function collectRemainingWebVitals(
     fcpMetric = {
       value: null,
       unit: 'ms',
-      status: 'unavailable',
-      reason: `Entry type 'paint' not supported by ${browserName} ${browserVersion}`,
+      status: 'unsupported',
+      reason: 'browser-api-unsupported',
     };
   } else {
     const fcpVal = data.fcp !== null ? data.fcp : data.crossCheck.fcp;

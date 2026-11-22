@@ -1,14 +1,36 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronDown, Info, AlertTriangle } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Info,
+  Lock,
+  Play,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { ProductItem } from '../types/playwright';
 import { MonitorBrowser, MonitorPageReport } from '../types/monitor';
+import {
+  formatMsValue,
+  formatRelativeTime,
+  formatWeightValue,
+  PROFILE_LABELS,
+  rankPagesForOverview,
+} from '../utils/overviewRanking';
+import { normalizeDiagnostics } from '../diagnostics/normalize';
+import { MetricSparkline } from './MetricSparkline';
 
 interface EcosystemComparisonProps {
   products: ProductItem[];
   onSelectProduct: (id: string) => void;
   allPageReports?: Record<string, MonitorPageReport>;
   selectedBrowser?: MonitorBrowser | 'all';
-  onSelectBrowser?: (browser: MonitorBrowser | 'all') => void;
+  onRunAllTests?: () => void;
+  onRunPageTest?: (pageId: string) => void;
 }
 
 export const EcosystemComparison: React.FC<EcosystemComparisonProps> = ({
@@ -16,293 +38,425 @@ export const EcosystemComparison: React.FC<EcosystemComparisonProps> = ({
   onSelectProduct,
   allPageReports,
   selectedBrowser = 'chromium',
-  onSelectBrowser,
+  onRunAllTests,
+  onRunPageTest,
 }) => {
   const [methodologyOpen, setMethodologyOpen] = useState(false);
-  const [hideUnmeasured, setHideUnmeasured] = useState(false);
-  const [sortKey, setSortKey] = useState<'page' | 'lcp' | 'inp' | 'ttfb'>('page');
-  const comparisonBrowser: MonitorBrowser = selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [healthyOpen, setHealthyOpen] = useState(false);
 
-  // Helper to extract a genuinely measured value for a given page and browser
-  const getMeasuredVitals = (product: ProductItem, browser: MonitorBrowser) => {
-    const pageReport = allPageReports ? allPageReports[product.id] : product.monitorPage;
-    const browserReport = pageReport?.browsers[browser];
+  const comparisonBrowser: MonitorBrowser =
+    selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
+  const profileLabel = PROFILE_LABELS[comparisonBrowser] ?? comparisonBrowser;
 
-    const lcp = browserReport?.vitals.lcp;
-    const inp = browserReport?.vitals.inp;
-    const cls = browserReport?.vitals.cls;
-    const ttfb = browserReport?.vitals.ttfb;
-    const navTotal = browserReport?.navigation.total;
-    const elements = browserReport?.elements;
-    const weight = browserReport?.footprint.weight;
+  const rankedPages = useMemo(
+    () => rankPagesForOverview(products, allPageReports, comparisonBrowser),
+    [products, allPageReports, comparisonBrowser]
+  );
 
+  const actionPages = useMemo(
+    () => rankedPages.filter((p) => p.status === 'needs_work' || p.status === 'minor_issues'),
+    [rankedPages]
+  );
+  const healthyPages = useMemo(
+    () => rankedPages.filter((p) => p.status === 'healthy'),
+    [rankedPages]
+  );
+  const unmeasuredPages = useMemo(
+    () => rankedPages.filter((p) => p.status === 'not_measured' || p.status === 'incomplete'),
+    [rankedPages]
+  );
+
+  const diagnosticSummaries = useMemo(() => rankedPages.map((item) => {
+    const report = allPageReports?.[item.product.id];
+    const browserReport = report?.browsers?.[comparisonBrowser];
+    if (!browserReport?.diagnostics) return null;
+    const normalized = normalizeDiagnostics({ pageId: item.product.id, pageName: item.product.name, browser: comparisonBrowser, ...browserReport.diagnostics });
     return {
-      browserReport,
-      lcp: lcp?.status === 'measured' ? lcp.median : null,
-      inp: inp?.status === 'measured' ? inp.median : null,
-      cls: cls?.status === 'measured' ? cls.median : null,
-      ttfb: ttfb?.status === 'measured' ? ttfb.median : null,
-      totalMs: navTotal?.status === 'measured' ? navTotal.median : null,
-      elementsStatus: elements?.status || 'not_measured',
-      missingCount: elements?.missing.length || 0,
-      weightBytes: weight?.status === 'measured' ? weight.median : null,
+      actionable: normalized.findings.filter((finding) => finding.status === 'actionable'),
+      investigations: normalized.findings.filter((finding) => finding.status !== 'actionable'),
     };
-  };
+  }), [allPageReports, comparisonBrowser, rankedPages]);
+  const hasBackendDiagnostics = diagnosticSummaries.some((summary) => summary !== null);
+  const validatedActionableCount = diagnosticSummaries.reduce((sum, summary) => sum + (summary?.actionable.length ?? 0), 0);
+  const investigationCount = diagnosticSummaries.reduce((sum, summary) => sum + (summary?.investigations.length ?? 0), 0);
+  const measuredPageCount = rankedPages.filter((page) => page.runCount > 0).length;
 
-  const rows = products.map((p) => {
-    const measured = getMeasuredVitals(p, comparisonBrowser);
-    return {
-      product: p,
-      measured,
-    };
-  });
-  const visibleRows = useMemo(() => rows
-    .filter((row) => !hideUnmeasured || [row.measured.lcp, row.measured.inp, row.measured.ttfb].some((value) => value !== null))
-    .sort((a, b) => sortKey === 'page'
-      ? a.product.name.localeCompare(b.product.name)
-      : (a.measured[sortKey] ?? Number.POSITIVE_INFINITY) - (b.measured[sortKey] ?? Number.POSITIVE_INFINITY)), [rows, hideUnmeasured, sortKey]);
+  const totalFixes = actionPages.reduce((sum, p) => sum + p.fixCount, 0);
+  const topPage = actionPages[0];
+
+  const maxRunCount = rankedPages.reduce((max, p) => Math.max(max, p.runCount), 0);
+  const latestUpdate = rankedPages
+    .map((p) => p.updatedAt)
+    .filter((d): d is string => Boolean(d))
+    .sort()
+    .at(-1) ?? null;
+
+  const headline = hasBackendDiagnostics
+    ? `${measuredPageCount} of ${rankedPages.length} configured pages measured, ${validatedActionableCount} validated actionable fixes, ${investigationCount} investigation findings.`
+    : totalFixes > 0 && topPage
+      ? `Vestmind has ${totalFixes} ${totalFixes === 1 ? 'fix' : 'fixes'} to make. Start with ${topPage.product.name}.`
+      : unmeasuredPages.length === rankedPages.length
+        ? 'No pages measured yet. Run all tests to begin.'
+        : 'All measured pages are healthy.';
 
   const metricTone = (value: number | null, good: number, poor: number) => {
-    if (value === null) return { className: 'text-slate-400', label: 'Not measured' };
-    if (value <= good) return { className: 'text-emerald-300', label: 'Good' };
-    if (value <= poor) return { className: 'text-amber-300', label: 'Needs Work' };
-    return { className: 'text-rose-300', label: 'Poor' };
+    if (value === null) {
+      return {
+        className: 'text-slate-500 dark:text-slate-400',
+        label: 'Not measured',
+      };
+    }
+    if (value <= good) {
+      return {
+        className: 'text-emerald-700 dark:text-emerald-300',
+        label: 'Good',
+      };
+    }
+    if (value <= poor) {
+      return {
+        className: 'text-amber-700 dark:text-amber-300',
+        label: 'Needs work',
+      };
+    }
+    return {
+      className: 'text-rose-700 dark:text-rose-300',
+      label: 'Poor',
+    };
   };
-  const formatMs = (value: number | null) => value === null ? null : value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${Math.round(value)} ms`;
-
-  // Calculate real measured averages (ignoring nulls, never counting unmeasured as 0)
-  const measuredLcps = rows.map((r) => r.measured.lcp).filter((v): v is number => v !== null);
-  const avgLcp =
-    measuredLcps.length > 0
-      ? (measuredLcps.reduce((a, b) => a + b, 0) / measuredLcps.length / 1000).toFixed(2)
-      : null;
-
-  const measuredTtfbs = rows.map((r) => r.measured.ttfb).filter((v): v is number => v !== null);
-  const avgTtfb =
-    measuredTtfbs.length > 0
-      ? Math.round(measuredTtfbs.reduce((a, b) => a + b, 0) / measuredTtfbs.length)
-      : null;
-
-  const totalPassedElements = rows.reduce(
-    (acc, r) => acc + (r.measured.elementsStatus === 'passed' ? 1 : 0),
-    0
-  );
-  const totalFailedElements = rows.reduce(
-    (acc, r) => acc + (r.measured.elementsStatus === 'failed' ? 1 : 0),
-    0
-  );
-  const totalSkippedElements = rows.reduce(
-    (acc, r) => acc + (r.measured.elementsStatus === 'skipped' ? 1 : 0),
-    0
-  );
 
   return (
-    <div className="space-y-6">
-      {/* Ecosystem Comparison Notice per INTEGRATION.md:
-          "Rule 6: Chromium throttled is the reference. firefox/webkit are not throttled.
-           Compare them with chromium-unthrottled, and say so on the comparison screen." */}
-      <div className="rounded-xl border border-sky-900/70 bg-sky-950/30 p-4 text-xs text-slate-200">
-        <div className="flex items-center gap-3"><span className="rounded-lg border border-sky-800 bg-sky-950 p-2 text-sky-300"><Info className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="font-semibold">Chromium (throttled) is the reference. Compare Firefox and WebKit against chromium-unthrottled.</p>{methodologyOpen && <p className="mt-2 leading-relaxed text-slate-300">Chromium uses a fixed CDP network and CPU profile. Firefox and WebKit run unthrottled because they do not support CDP, so chromium-unthrottled is the fair control.</p>}</div><button type="button" aria-expanded={methodologyOpen} onClick={() => setMethodologyOpen(value => !value)} className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 font-semibold hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-emerald-400">Read methodology <ChevronDown className={`h-4 w-4 ${methodologyOpen ? 'rotate-180' : ''}`} /></button></div>
-      </div>
+    <div className="space-y-8">
+      {/* 1. Headline verdict + supporting profile/freshness line */}
+      <section className="border-b border-slate-200/80 pb-6 dark:border-slate-800">
+        <div className="space-y-2">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-2xl">
+            {headline}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+              {profileLabel}
+              <button
+                type="button"
+                onClick={() => setMethodologyOpen((prev) => !prev)}
+                aria-expanded={methodologyOpen}
+                aria-label="About this measurement profile"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 motion-reduce:transition-none"
+              >
+                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </span>
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+            <span>{maxRunCount > 0 ? `${maxRunCount}-run medians` : 'No runs yet'}</span>
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+            <span>
+              {latestUpdate ? `updated ${formatRelativeTime(latestUpdate)}` : 'not run yet'}
+            </span>
+          </div>
 
-      {/* Browser Filter Strip & High-Level Measured Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Ecosystem Benchmark Matrix
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Genuine measured values only. No invented health scores or synthetic fallbacks.
-          </p>
+          {methodologyOpen && (
+            <div className="mt-3 max-w-2xl rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300">
+              <strong>{profileLabel}</strong> runs each page in a fresh browser context.
+              Pages are ranked by metrics over budget, then estimated user-visible time saved,
+              then lowest effort. Missing metrics are always shown as &ldquo;Not measured&rdquo;.
+            </div>
+          )}
         </div>
+      </section>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-300">Browser</span>
-          <div role="radiogroup" aria-label="Overview browser filter" className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-700 bg-slate-900 p-1">
-            {(['chromium', 'chromium-unthrottled', 'firefox', 'webkit'] as MonitorBrowser[]).map((browser) => {
-              const active = comparisonBrowser === browser;
-              const label = browser === 'chromium-unthrottled' ? 'chromium (fast)' : browser;
-              return <button key={browser} type="button" role="radio" aria-checked={active} title={browser} onClick={() => onSelectBrowser?.(browser)} className={`h-9 whitespace-nowrap rounded-md px-3 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{label}</button>;
-            })}
-          </div>
-        </div>
-      </div>
+      {/* 2. Page cards, ranked worst first */}
+      {!hasBackendDiagnostics && actionPages.length > 0 && (
+        <section aria-label="Pages to fix" className="space-y-4">
+          {actionPages.map((item, index) => {
+            const isTop = index === 0;
+            const isUrgent = item.status === 'needs_work';
+            const savingText =
+              !hasBackendDiagnostics && item.estimatedSavingMs > 0
+                ? ` · up to ~${Math.round(item.estimatedSavingMs)} ms faster`
+                : '';
 
-      {/* Real Measured KPI Strip */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Element Assertions
-          </div>
-          <div className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            <span className="whitespace-nowrap">{totalPassedElements} / {rows.length} <span className="text-sm text-slate-400">passed</span></span>
-          </div>
-          <div className="text-xs text-slate-500 mt-1 font-mono">
-            {totalSkippedElements > 0 ? `${totalSkippedElements} skipped · ` : ''}on {comparisonBrowser}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Measured Average LCP
-          </div>
-          <div className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            {avgLcp !== null ? `${avgLcp}s` : '—'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 font-mono">
-            {measuredLcps.length} / {rows.length} pages measured
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Measured Average TTFB
-          </div>
-          <div className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            {avgTtfb !== null ? `${avgTtfb}ms` : '—'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 font-mono">
-            {measuredTtfbs.length} / {rows.length} pages measured
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Target Browser Project
-          </div>
-          <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1 truncate">
-            {comparisonBrowser}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 font-mono">
-            {comparisonBrowser === 'chromium'
-              ? 'CDP Throttled (1280x720)'
-              : 'Unthrottled (1280x720)'}
-          </div>
-        </div>
-      </div>
-
-      {/* Comparison Matrix Table: Measured Values Only */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {products.length}-Page Performance &amp; Element Matrix ({comparisonBrowser})
-            </h3>
-            <p className="text-xs text-slate-500">
-              Genuinely measured values only. Non-measured metrics are shown as &quot;—&quot; or &quot;Not measured&quot; rather than 0.
-            </p>
-          </div>
-          <div className="flex items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200"><input type="checkbox" checked={hideUnmeasured} onChange={event => setHideUnmeasured(event.target.checked)} /> Hide unmeasured</label><select value={sortKey} onChange={event => setSortKey(event.target.value as typeof sortKey)} className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200"><option value="page">Sort: Page</option><option value="lcp">Sort: LCP</option><option value="inp">Sort: INP</option><option value="ttfb">Sort: TTFB</option></select></div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="py-3 px-4">Page</th>
-                <th className="py-3 px-4 text-center">Auth</th>
-                <th className="py-3 px-4 text-center">Elements</th>
-                <th className="py-3 px-4 text-right">LCP (ms)</th>
-                <th className="py-3 px-4 text-right">INP (ms)</th>
-                <th className="py-3 px-4 text-right">CLS</th>
-                <th className="py-3 px-4 text-right">TTFB (ms)</th>
-                <th className="py-3 px-4 text-right">Nav Total (ms)</th>
-                <th className="py-3 px-4 text-right">Weight (KB)</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono tabular-nums">
-              {visibleRows.map(({ product, measured }) => {
-                const elementBadge =
-                  measured.elementsStatus === 'passed' ? (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                      Passed
+            return (
+              <button
+                key={item.product.id}
+                type="button"
+                onClick={() => onSelectProduct(item.product.id)}
+                className={`group flex w-full flex-col gap-4 rounded-xl border bg-white p-5 text-left transition-all hover:border-slate-300 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-slate-900 dark:hover:border-slate-700 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between ${
+                  isTop
+                    ? 'border-slate-300 border-l-4 border-l-rose-500 shadow-sm dark:border-slate-700 dark:border-l-rose-500'
+                    : 'border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <div className="min-w-0 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      {item.product.name}
                     </span>
-                  ) : measured.elementsStatus === 'failed' ? (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
-                      {measured.missingCount} missing
+                    <span className="font-mono text-xs text-slate-400 dark:text-slate-500">
+                      {item.path}
                     </span>
-                  ) : measured.elementsStatus === 'skipped' ? (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                      Skipped
-                    </span>
-                  ) : (
-                    <span className="text-slate-400 text-[11px]">
-                      Not measured
-                    </span>
-                  );
-
-                return (
-                  <tr
-                    key={product.id}
-                    onClick={() => onSelectProduct(product.id)} className="h-14 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
-                  >
-                    <td className="sticky left-0 bg-white py-3.5 px-4 font-sans dark:bg-slate-900">
-                      <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">
-                        {product.name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono truncate max-w-xs">
-                        {product.url}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-4 text-center font-mono">
-                      {product.requiresAuth ? (
-                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
-                          Auth
-                        </span>
+                    {item.requiresAuth && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        Auth
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        isUrgent
+                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                      }`}
+                    >
+                      {isUrgent ? (
+                        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                          Public
-                        </span>
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                    </td>
+                      {item.statusLabel}
+                    </span>
+                  </div>
 
-                    <td className="py-3.5 px-4 text-center font-sans">
-                      {elementBadge}
-                    </td>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {item.mainProblem}
+                  </p>
 
-                    <td title={measured.lcp === null ? 'Not measured in this browser/profile' : 'LCP budget: Good ≤ 2.5s; Poor > 4s'} className={`py-3.5 px-4 text-right ${metricTone(measured.lcp, 2500, 4000).className}`}>
-                      {measured.lcp !== null ? formatMs(measured.lcp) : <span>—</span>}
-                    </td>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {item.fixCount} {item.fixCount === 1 ? 'fix' : 'fixes'}
+                    {savingText}
+                  </p>
+                </div>
 
-                    <td title={measured.inp === null ? 'Not measured in this browser/profile' : 'INP budget: Good ≤ 200ms; Poor > 500ms'} className={`py-3.5 px-4 text-right ${metricTone(measured.inp, 200, 500).className}`}>
-                      {measured.inp !== null ? formatMs(measured.inp) : <span>—</span>}
-                    </td>
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-emerald-600 group-hover:text-emerald-500 dark:text-emerald-400 dark:group-hover:text-emerald-300">
+                  See what to fix
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
 
-                    <td title={measured.cls === null ? 'Not measured in this browser/profile' : 'CLS budget: Good ≤ 0.10; Poor > 0.25'} className={`py-3.5 px-4 text-right ${metricTone(measured.cls, .1, .25).className}`}>
-                      {measured.cls !== null ? `${measured.cls.toFixed(3)}` : <span>—</span>}
-                    </td>
+      {/* 3. Healthy pages group (collapsed quiet list) */}
+      {healthyPages.length > 0 && (
+        <section
+          aria-label="Healthy pages"
+          className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/50"
+        >
+          <button type="button" aria-expanded={healthyOpen} onClick={() => setHealthyOpen((open) => !open)} className="flex w-full items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Healthy pages ({healthyPages.length})</span>
+            {healthyOpen ? <ChevronDown className="h-4 w-4 text-slate-400" aria-hidden="true" /> : <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />}
+          </button>
+          {healthyOpen && <ul className="mt-3 space-y-2 border-t border-slate-200/60 pt-3 dark:border-slate-800/60">
+            {healthyPages.map((item) => (
+              <li
+                key={item.product.id}
+                className="flex flex-wrap items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300"
+              >
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  {item.product.name}
+                </span>
+                <span className="font-mono text-xs text-slate-400 dark:text-slate-500">
+                  {item.path}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  — All measured metrics within target
+                </span>
+              </li>
+            ))}
+          </ul>}
+        </section>
+      )}
 
-                    <td title={measured.ttfb === null ? 'Not measured in this browser/profile' : 'TTFB budget: Good ≤ 800ms; Poor > 1.8s'} className={`py-3.5 px-4 text-right ${metricTone(measured.ttfb, 800, 1800).className}`}>
-                      {measured.ttfb !== null ? formatMs(measured.ttfb) : <span>—</span>}
-                    </td>
+      {/* 4. Not measured yet group */}
+      {unmeasuredPages.length > 0 && (
+        <section aria-label="Not measured yet" className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Not measured yet
+          </h2>
+          <div className="space-y-3">
+            {unmeasuredPages.map((item) => (
+              <div
+                key={item.product.id}
+                className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Clock
+                      className="h-4 w-4 shrink-0 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      {item.product.name}
+                    </span>
+                    <span className="font-mono text-xs text-slate-400 dark:text-slate-500">
+                      {item.path}
+                    </span>
+                  </div>
+                  <p className="pl-6.5 text-xs text-slate-500 dark:text-slate-400">
+                    {item.missingMetrics.join(', ')} not measured
+                  </p>
+                </div>
 
-                    <td className="py-3.5 px-4 text-right text-slate-800 dark:text-slate-200">
-                      {measured.totalMs !== null ? `${Math.round(measured.totalMs)}` : <span className="text-slate-400">—</span>}
-                    </td>
+                {onRunPageTest && (
+                  <button
+                    type="button"
+                    onClick={() => onRunPageTest(item.product.id)}
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:self-center motion-reduce:transition-none"
+                  >
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    Run test
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-                    <td className="py-3.5 px-4 text-right text-slate-800 dark:text-slate-200">
-                      {measured.weightBytes !== null ? `${(measured.weightBytes / 1024).toFixed(1)}` : <span className="text-slate-400">—</span>}
-                    </td>
+      {/* 5. Compare table (secondary, collapsed by default) */}
+      <section className="border-t border-slate-200/80 pt-5 dark:border-slate-800">
+        <button
+          type="button"
+          onClick={() => setCompareOpen((prev) => !prev)}
+          aria-expanded={compareOpen}
+          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-300 dark:hover:bg-slate-800 motion-reduce:transition-none"
+        >
+          {compareOpen ? (
+            <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          )}
+          Compare all pages
+        </button>
 
-                    <td className="py-3.5 px-4 text-center font-sans">
-                      <button
-                        type="button"
-                        onClick={(event) => { event.stopPropagation(); onSelectProduct(product.id); }}
-                        className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap"
-                      >
-                        <span>View Page</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        {compareOpen && (
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
+                <tr>
+                  <th scope="col" className="px-5 py-3.5">Page</th>
+                  <th scope="col" className="px-5 py-3.5">LCP</th>
+                  <th scope="col" className="px-5 py-3.5">INP</th>
+                  <th scope="col" className="px-5 py-3.5">CLS</th>
+                  <th scope="col" className="px-5 py-3.5">TTFB</th>
+                  <th scope="col" className="px-5 py-3.5">Nav total</th>
+                  <th scope="col" className="px-5 py-3.5">Weight</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {rankedPages.map((item) => {
+                  const lcpTone = metricTone(item.metrics.lcp, 2500, 4000);
+                  const inpTone = metricTone(item.metrics.inp, 200, 500);
+                  const clsTone = metricTone(item.metrics.cls, 0.1, 0.25);
+                  const ttfbTone = metricTone(item.metrics.ttfb, 800, 1800);
+
+                  const runs = item.product.historicalRuns || [];
+                  const last5 = runs.slice(-5);
+                  const extract5 = (key: 'lcp' | 'inp' | 'cls' | 'ttfb') =>
+                    last5
+                      .map((r) => r[key])
+                      .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v) && v !== null);
+
+                  const lcpHist = extract5('lcp');
+                  const inpHist = extract5('inp');
+                  const clsHist = extract5('cls');
+                  const ttfbHist = extract5('ttfb');
+
+                  const avgOf = (arr: number[]) =>
+                    arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+
+                  const lcpAvg = avgOf(lcpHist);
+                  const inpAvg = avgOf(inpHist);
+                  const clsAvg = avgOf(clsHist);
+                  const ttfbAvg = avgOf(ttfbHist);
+
+                  return (
+                    <tr
+                      key={item.product.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                    >
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900 dark:text-slate-100">
+                        {item.product.name}
+                      </td>
+                      <td className={`whitespace-nowrap px-5 py-4 ${lcpTone.className}`}>
+                        <div className="flex items-center gap-2">
+                          <div>
+                            <div>{formatMsValue(item.metrics.lcp)}</div>
+                            {lcpAvg !== null && (
+                              <div className="text-[10px] text-slate-400">
+                                5-run avg: {formatMsValue(lcpAvg)}
+                              </div>
+                            )}
+                          </div>
+                          {lcpHist.length > 0 && (
+                            <MetricSparkline values={lcpHist} threshold={2500} width={40} height={14} />
+                          )}
+                        </div>
+                      </td>
+                      <td className={`whitespace-nowrap px-5 py-4 ${inpTone.className}`}>
+                        <div className="flex items-center gap-2">
+                          <div>
+                            <div>{formatMsValue(item.metrics.inp)}</div>
+                            {inpAvg !== null && (
+                              <div className="text-[10px] text-slate-400">
+                                5-run avg: {formatMsValue(inpAvg)}
+                              </div>
+                            )}
+                          </div>
+                          {inpHist.length > 0 && (
+                            <MetricSparkline values={inpHist} threshold={200} width={40} height={14} />
+                          )}
+                        </div>
+                      </td>
+                      <td className={`whitespace-nowrap px-5 py-4 ${clsTone.className}`}>
+                        <div className="flex items-center gap-2">
+                          <div>
+                            <div>{item.metrics.cls !== null ? item.metrics.cls.toFixed(3) : 'Not measured'}</div>
+                            {clsAvg !== null && (
+                              <div className="text-[10px] text-slate-400">
+                                5-run avg: {clsAvg.toFixed(3)}
+                              </div>
+                            )}
+                          </div>
+                          {clsHist.length > 0 && (
+                            <MetricSparkline values={clsHist} threshold={0.1} width={40} height={14} />
+                          )}
+                        </div>
+                      </td>
+                      <td className={`whitespace-nowrap px-5 py-4 ${ttfbTone.className}`}>
+                        <div className="flex items-center gap-2">
+                          <div>
+                            <div>{formatMsValue(item.metrics.ttfb)}</div>
+                            {ttfbAvg !== null && (
+                              <div className="text-[10px] text-slate-400">
+                                5-run avg: {formatMsValue(ttfbAvg)}
+                              </div>
+                            )}
+                          </div>
+                          {ttfbHist.length > 0 && (
+                            <MetricSparkline values={ttfbHist} threshold={800} width={40} height={14} />
+                          )}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 font-mono text-slate-700 dark:text-slate-300">
+                        {formatMsValue(item.metrics.totalMs)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 font-mono text-slate-700 dark:text-slate-300">
+                        {formatWeightValue(item.metrics.weightBytes)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 };

@@ -1,0 +1,7 @@
+export type AttributionConfidence = 'high' | 'medium' | 'low';
+export interface EvidenceIdentity { batchId: string | null; runId: string | null; pageId: string; mode: string | null; browser: string; profileFingerprint: string | null; frameId: string; collector: string; metric: string; }
+export interface AttributionEvidence { references: EvidenceIdentity[]; observedValues: Record<string, number | string | null>; sampleCount: number; occurrenceCount: number; }
+export function evidenceKey(identity: EvidenceIdentity): string { return [identity.batchId, identity.runId, identity.pageId, identity.mode, identity.browser, identity.profileFingerprint, identity.frameId, identity.collector, identity.metric].map(v => v ?? 'unknown').join('|'); }
+export function confidenceForEvidence(input: { sampleCount: number; occurrenceCount: number; directlyObserved: boolean; frameSupported: boolean }): AttributionConfidence { if (!input.directlyObserved || !input.frameSupported || input.sampleCount <= 0) return 'low'; if (input.sampleCount >= 5 && input.occurrenceCount >= 3) return 'high'; return 'medium'; }
+export function unavailableAttribution(reason: string): { status: 'unavailable'; reason: string; evidence: null } { return { status: 'unavailable', reason, evidence: null }; }
+export function dedupeEvidence<T extends EvidenceIdentity>(items: T[]): T[] { const seen = new Set<string>(); return items.filter(item => { const key = evidenceKey(item); if (seen.has(key)) return false; seen.add(key); return true; }); }

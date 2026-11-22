@@ -36,6 +36,22 @@ function isJsonResponse(res: Response): boolean {
   return ct.includes("application/json");
 }
 
+function isLocalOnlyMode(): boolean {
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('localOnly') === '1') return true;
+  return String((import.meta as { env?: Record<string, unknown> }).env?.VITE_LOCAL_ONLY ?? '').toLowerCase() === 'true';
+}
+
+async function isApprovedSupabaseUser(userId: string): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (!sb) return false;
+  const { data, error } = await sb
+    .from('profiles')
+    .select('approved')
+    .eq('id', userId)
+    .maybeSingle();
+  return !error && data?.approved === true;
+}
+
 async function detectLocalRunnerServer(): Promise<{
   available: boolean;
   authEnabled: boolean;
@@ -62,14 +78,17 @@ async function detectLocalRunnerServer(): Promise<{
 
 export async function fetchAuthStatus(): Promise<AuthStatusResponse> {
   const localServer = await detectLocalRunnerServer();
-  const sb = getSupabaseClient();
+  // Local-only fixtures and static dashboard runs must not consult Supabase,
+  // including for the access gate. The local runner status is authoritative.
+  const sb = isLocalOnlyMode() ? null : getSupabaseClient();
 
   if (sb && isSupabaseConfigured()) {
     const { data, error } = await sb.auth.getSession();
     const session = !error ? data.session : null;
+    const approved = session?.user ? await isApprovedSupabaseUser(session.user.id) : false;
     return {
       authEnabled: true,
-      authenticated: Boolean(session?.user),
+      authenticated: approved,
       mode: 'supabase',
       hasLocalRunner: localServer.available,
       userEmail: session?.user?.email ?? undefined,
@@ -139,9 +158,10 @@ export async function submitEmailPasswordAuth(
     }
 
     if (data.session) {
+      await sb.auth.signOut();
       return {
-        success: true,
-        userEmail: data.user?.email ?? trimmedEmail,
+        success: false,
+        infoMessage: 'Account created. Ask the dashboard administrator to approve it before signing in.',
       };
     }
 
@@ -161,6 +181,14 @@ export async function submitEmailPasswordAuth(
     return {
       success: false,
       error: error?.message || 'Invalid email or password.',
+    };
+  }
+
+  if (!(await isApprovedSupabaseUser(data.session.user.id))) {
+    await sb.auth.signOut();
+    return {
+      success: false,
+      error: 'This account is awaiting dashboard access approval.',
     };
   }
 

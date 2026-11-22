@@ -23,6 +23,15 @@ const GITIGNORE_PATH = path.resolve(process.cwd(), '.gitignore');
 
 let cachedSettings: SettingsConfig | null = null;
 let warnedPlaceholders = false;
+// Authentication preflight runs once per protected page/test. Keep a warning
+// visible without flooding batch logs with the same stale-session message.
+const emittedAuthWarnings = new Set<string>();
+
+function warnAuthOnce(key: string, message: string): void {
+  if (emittedAuthWarnings.has(key)) return;
+  emittedAuthWarnings.add(key);
+  console.warn(message);
+}
 let checkedGitignore = false;
 
 /**
@@ -312,7 +321,7 @@ function validatePageConfig(page: any, index: number, filePath: string): PageCon
         `Provide an array of interaction steps ({ name, action, selector, value?, waitMs? }).`
       );
     }
-    const validActions = ['click', 'type', 'hover', 'scroll'];
+    const validActions = ['click', 'type', 'hover', 'scroll', 'press'];
     for (let j = 0; j < page.interactions.length; j++) {
       const step = page.interactions[j];
       if (!step || typeof step !== 'object') {
@@ -569,6 +578,8 @@ export interface AuthPreflightResult {
   skipReason?: string;
   resolvedPath?: string;
   authStateJson?: any;
+  browserProject?: string;
+  sessionSource?: 'browser-specific' | 'shared';
   warnings: string[];
 }
 
@@ -589,13 +600,24 @@ export function checkAuthStatePreflight(
   }
 
   const warnings: string[] = [];
-  const storageFile = pageConfig.storageState
-    ? path.resolve(process.cwd(), pageConfig.storageState)
+  const baseDir = fs.existsSync(path.resolve(process.cwd(), 'playwright-perf'))
+    ? path.resolve(process.cwd(), 'playwright-perf')
+    : process.cwd();
+  const configured = pageConfig.storageState
+    ? (path.isAbsolute(pageConfig.storageState)
+        ? pageConfig.storageState
+        : (fs.existsSync(path.resolve(process.cwd(), pageConfig.storageState))
+            ? path.resolve(process.cwd(), pageConfig.storageState)
+            : path.resolve(baseDir, pageConfig.storageState)))
     : null;
+  const browserSpecific = configured && browserLabel ? path.join(path.dirname(configured), `${path.basename(configured, path.extname(configured))}-${browserLabel}${path.extname(configured)}`) : null;
+  const storageFile = browserSpecific && fs.existsSync(browserSpecific) ? browserSpecific : configured;
+  const sessionSource = browserSpecific && storageFile === browserSpecific ? 'browser-specific' : 'shared';
 
   if (!storageFile || !fs.existsSync(storageFile)) {
     return {
       shouldSkip: true,
+      browserProject: browserLabel,
       skipReason: `[${browserLabel}] Skipped "${pageConfig.name}": requiresAuth is true, but storageState file is missing: "${pageConfig.storageState || 'none'}"`,
       warnings,
     };
@@ -608,7 +630,7 @@ export function checkAuthStatePreflight(
     if (ageHours > 24) {
       const msg = `[${browserLabel}] [AUTH WARNING] Auth state file "${pageConfig.storageState}" is ${ageHours.toFixed(1)}h old (> 24h). Consider refreshing via saveAuth.ts or buildAuthState.ts.`;
       warnings.push(msg);
-      console.warn(msg);
+      warnAuthOnce(`stale-file:${storageFile}:${browserLabel}`, msg);
     }
   } catch {
     // Ignore stat error
@@ -621,6 +643,8 @@ export function checkAuthStatePreflight(
   } catch (err: any) {
     return {
       shouldSkip: true,
+      browserProject: browserLabel,
+      sessionSource,
       skipReason: `[${browserLabel}] Skipped "${pageConfig.name}": could not parse storageState file "${pageConfig.storageState}": ${err?.message || err}`,
       warnings,
     };
@@ -661,6 +685,8 @@ export function checkAuthStatePreflight(
             console.warn(`[AUTH WARNING] ${expiredMsg}`);
             return {
               shouldSkip: true,
+              browserProject: browserLabel,
+              sessionSource,
               skipReason: expiredMsg,
               warnings,
             };
@@ -668,7 +694,7 @@ export function checkAuthStatePreflight(
             const hoursLeft = (remainingSeconds / 3600).toFixed(1);
             const warnMsg = `[${browserLabel}] [AUTH WARNING] Token in "${pageConfig.storageState}" is expiring within 24h (~${hoursLeft}h remaining, expires at ${expIso}).`;
             warnings.push(warnMsg);
-            console.warn(warnMsg);
+            warnAuthOnce(`expiring-token:${storageFile}:${browserLabel}`, warnMsg);
           }
         }
       } catch {
@@ -679,6 +705,8 @@ export function checkAuthStatePreflight(
 
   return {
     shouldSkip: false,
+    browserProject: browserLabel,
+    sessionSource,
     resolvedPath: storageFile,
     authStateJson: authJson,
     warnings,

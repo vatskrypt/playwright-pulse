@@ -39,16 +39,16 @@ export function getSupabaseClient(): SupabaseClient | null {
   return clientInstance;
 }
 
-/**
- * Converts a relative asset path like "assets/lcp-vest-call-chromium.png"
- * into a public URL from the Supabase Storage "monitor-assets" bucket.
- */
-export function getSupabaseStorageUrl(relPath: string): string {
+/** Creates a short-lived URL for an asset in the private monitor bucket. */
+export async function getSupabaseStorageUrl(relPath: string): Promise<string> {
   const cleanPath = relPath.replace(/^\/+/, '');
   const sb = getSupabaseClient();
   if (!sb) {
     return cleanPath;
   }
-  const { data } = sb.storage.from(MONITOR_ASSETS_BUCKET).getPublicUrl(cleanPath);
-  return data.publicUrl;
+  const { data, error } = await sb.storage
+    .from(MONITOR_ASSETS_BUCKET)
+    .createSignedUrl(cleanPath, 60 * 60);
+  if (error || !data?.signedUrl) return cleanPath;
+  return data.signedUrl;
 }

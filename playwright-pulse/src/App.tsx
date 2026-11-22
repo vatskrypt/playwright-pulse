@@ -14,6 +14,8 @@ import { PerformanceMetricsCard } from './components/PerformanceMetricsCard';
 import { PerformanceWaterfall } from './components/PerformanceWaterfall';
 import { ErrorsList } from './components/ErrorsList';
 import { EcosystemComparison } from './components/EcosystemComparison';
+import { BrowserProfileBar } from './components/BrowserProfileBar';
+import { PageView } from './components/PageView';
 import { PlaywrightTraceModal } from './components/PlaywrightTraceModal';
 import { PlaywrightScriptModal } from './components/PlaywrightScriptModal';
 import { LiveTestRunnerModal } from './components/LiveTestRunnerModal';
@@ -23,6 +25,8 @@ import { CommandPalette, PaletteCommand } from './components/CommandPalette';
 import { ShortcutsCheatSheet } from './components/ShortcutsCheatSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { TopBottlenecksCard, SectionInsightsStrip } from './components/InsightsPanel';
+import { DiagnosticsOverview } from './components/DiagnosticsOverview';
+import { ProfileComparison } from './components/ProfileComparison';
 import type { ExplainResult } from './ai/types';
 import { getInsightsForPage } from './insights';
 import { formatAllPagesInsightsMarkdown, formatPageInsightsMarkdown } from './insights/exportMarkdown';
@@ -34,9 +38,11 @@ import {
 import {
   isDemoMode,
   loadMonitorData,
+  loadUnifiedMonitoringData,
   MonitorLoadError,
 } from './data/loadMonitorData';
 import { adaptMonitorData } from './data/adaptMonitorData';
+import { resolveSelectedReport } from './data/selectedReport';
 import {
   fetchTestRunnerStatus,
   triggerTestRun,
@@ -45,8 +51,12 @@ import {
   TestRunStatus,
   TestRunnerActionType,
 } from './data/testRunnerClient';
-import { MonitorBrowser, MonitorDataset } from './types/monitor';
+import { MonitorBrowser } from './types/monitor';
+import type { MonitorDataset } from './types/monitor';
+import { getBrowserReport } from './types/monitorGuards';
 import { ProductItem, PlaywrightErrorItem } from './types/playwright';
+
+const parseTimeRange = (value: string | null | undefined): '24h' | '7d' | '30d' | 'all' | undefined => value === '24h' || value === '7d' || value === '30d' || value === 'all' ? value : undefined;
 
 export default function App() {
   const demoMode = useMemo(() => isDemoMode(), []);
@@ -88,33 +98,56 @@ export default function App() {
     page: string;
     browser: GlobalBrowser;
     auth: 'public' | 'auth';
+    profile?: string;
+    cache?: 'cold' | 'warm';
+    throttling?: string;
+    batch?: string;
+    range?: string;
   }>(() => {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const browserParam = params?.get('browser');
     const authParam = params?.get('auth') || params?.get('mode');
+    const cacheParam = params?.get('cache');
     return {
       page: params?.get('page') || (demoMode ? INITIAL_PRODUCTS[0].id : 'vest-call'),
       browser: browserParam === 'all' || browserParam === 'chromium' || browserParam === 'chromium-unthrottled' || browserParam === 'firefox' || browserParam === 'webkit' ? browserParam : 'chromium',
       auth: authParam === 'auth' ? 'auth' : 'public',
+      profile: params?.get('profile') || undefined,
+      cache: cacheParam === 'cold' || cacheParam === 'warm' ? cacheParam : undefined,
+      throttling: params?.get('throttling') || undefined,
+      batch: params?.get('batch') || undefined,
+      range: parseTimeRange(params?.get('range')),
     };
   });
   const selectedBrowser = selection.browser;
+  const selectedBrowserRef = useRef(selectedBrowser);
+  selectedBrowserRef.current = selectedBrowser;
   const activeMode = selection.auth;
   const selectedProductId = selection.page;
+  const selectedProfile = selection.profile;
+  const selectedCache = selection.cache;
+  const selectedThrottling = selection.throttling;
+  const selectedBatch = selection.batch;
+  const selectedRange = selection.range;
+  const diagnosticBrowser: MonitorBrowser = selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
   const setSelectedBrowser = useCallback<React.Dispatch<React.SetStateAction<GlobalBrowser>>>((value) => {
     setSelection((current) => ({ ...current, browser: typeof value === 'function' ? value(current.browser) : value }));
   }, []);
   const setSelectedProductId = useCallback<React.Dispatch<React.SetStateAction<string>>>((value) => {
     setSelection((current) => ({ ...current, page: typeof value === 'function' ? value(current.page) : value }));
   }, []);
+  const setSelectedProfile = useCallback((profile: string | undefined) => setSelection((current) => ({ ...current, profile })), []);
+  const setSelectedCache = useCallback((cache: 'cold' | 'warm' | undefined) => setSelection((current) => ({ ...current, cache })), []);
+  const setSelectedThrottling = useCallback((throttling: string | undefined) => setSelection((current) => ({ ...current, throttling })), []);
+  const setSelectedRange = useCallback((range: string | undefined) => setSelection((current) => ({ ...current, range })), []);
 
   const handleToggleActiveMode = useCallback((newMode: 'public' | 'auth') => {
     setSelection((current) => ({ ...current, auth: newMode }));
   }, []);
   const [demoProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
   const [activeView, setActiveView] = useState<
-    'dashboard' | 'comparison' | 'discovery'
-  >('dashboard');
+    'dashboard' | 'comparison' | 'discovery' | 'profile-comparison'
+  >(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'detail' ? 'dashboard' : 'comparison');
   const [isLoading, setIsLoading] = useState<boolean>(!demoMode);
   const [loadError, setLoadError] = useState<MonitorLoadError | Error | null>(
     null
@@ -123,6 +156,7 @@ export default function App() {
   // Benchmark execution parameters (RUNS=1..10, WARM_CACHE=0|1, HEADED=0|1)
   const [runsCount, setRunsCount] = useState<number>(5);
   const [warmCache, setWarmCache] = useState<boolean>(false);
+  const [runnerTargetPage, setRunnerTargetPage] = useState<string>('all');
   const [headedMode, setHeadedMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('vestmind_headed_mode') === 'true';
@@ -156,7 +190,13 @@ export default function App() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const loaded = await loadMonitorData();
+      let loaded: MonitorDataset;
+      try {
+        loaded = await loadUnifiedMonitoringData();
+      } catch (unifiedError) {
+        if (!(unifiedError instanceof Error && /\(404\)/.test(unifiedError.message))) throw unifiedError;
+        loaded = await loadMonitorData();
+      }
       setDataset(loaded);
       if (loaded.index.pages.length > 0) {
         setSelectedProductId((prev) =>
@@ -167,8 +207,8 @@ export default function App() {
       }
       if (
         loaded.index.browsers.length > 0 &&
-        selectedBrowser !== 'all' &&
-        !loaded.index.browsers.includes(selectedBrowser)
+        selectedBrowserRef.current !== 'all' &&
+        !loaded.index.browsers.includes(selectedBrowserRef.current)
       ) {
         setSelectedBrowser(loaded.index.browsers[0]);
       }
@@ -179,7 +219,7 @@ export default function App() {
     } finally {
       setIsLoading(false);
     }
-  }, [demoMode, selectedBrowser, isAuthenticated]);
+  }, [demoMode, isAuthenticated]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -188,9 +228,36 @@ export default function App() {
     url.searchParams.set('page', selectedProductId);
     url.searchParams.set('browser', selectedBrowser);
     url.searchParams.set('auth', activeMode);
+    if (selectedProfile) url.searchParams.set('profile', selectedProfile); else url.searchParams.delete('profile');
+    if (selectedCache) url.searchParams.set('cache', selectedCache); else url.searchParams.delete('cache');
+    if (selectedThrottling) url.searchParams.set('throttling', selectedThrottling); else url.searchParams.delete('throttling');
+    if (selectedBatch) url.searchParams.set('batch', selectedBatch); else url.searchParams.delete('batch');
+    if (selectedRange) url.searchParams.set('range', selectedRange); else url.searchParams.delete('range');
+    if (activeView === 'dashboard') url.searchParams.set('view', 'detail'); else if (activeView === 'profile-comparison') url.searchParams.set('view', 'profiles'); else url.searchParams.delete('view');
     url.searchParams.delete('mode');
     window.history.replaceState({}, '', url.toString());
-  }, [selectedProductId, selectedBrowser, activeMode]);
+  }, [selectedProductId, selectedBrowser, activeMode, selectedProfile, selectedCache, selectedThrottling, selectedBatch, selectedRange, activeView]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const browser = params.get('browser');
+      setSelection((current) => ({
+        ...current,
+        page: params.get('page') || current.page,
+        browser: browser === 'all' || browser === 'chromium' || browser === 'chromium-unthrottled' || browser === 'firefox' || browser === 'webkit' ? browser : current.browser,
+        auth: params.get('auth') === 'auth' ? 'auth' : params.get('auth') === 'public' ? 'public' : current.auth,
+        profile: params.get('profile') || undefined,
+        cache: params.get('cache') === 'cold' || params.get('cache') === 'warm' ? params.get('cache') as 'cold' | 'warm' : undefined,
+        throttling: params.get('throttling') || undefined,
+        batch: params.get('batch') || undefined,
+        range: parseTimeRange(params.get('range')),
+      }));
+      setActiveView(params.get('view') === 'detail' ? 'dashboard' : params.get('view') === 'profiles' ? 'profile-comparison' : 'comparison');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -226,9 +293,13 @@ export default function App() {
     };
   }, [fetchMonitorDataset, isAuthenticated, isStaticHost]);
 
-  // Dark mode state synced with DOM
+  // Dark mode state synced with DOM and persisted in localStorage
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('pulse_dark_mode');
+      if (saved !== null) {
+        return saved === 'true';
+      }
       return (
         window.matchMedia &&
         window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -244,6 +315,9 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    try {
+      localStorage.setItem('pulse_dark_mode', String(darkMode));
+    } catch {}
   }, [darkMode]);
 
   // Modals state
@@ -292,22 +366,51 @@ export default function App() {
     return baseProducts.map((product) => ({ ...product, errors: errorsByPage.get(product.id) || [] }));
   }, [demoMode, demoProducts, dataset, selectedBrowser, activeMode]);
 
-  // Auto-fallback: on Dashboard/Comparison, if current page is not available in activeMode, pick the first one that is
-  useEffect(() => {
-    if (activeView === 'discovery') return;
-    if (products.length > 0) {
-      const current = products.find((p) => p.id === selectedProductId);
-      if (current && current.isAvailableInActiveMode === false) {
-        const availablePage = products.find((p) => p.isAvailableInActiveMode !== false);
-        if (availablePage) {
-          setSelectedProductId(availablePage.id);
-        }
-      }
-    }
-  }, [activeMode, activeView, products, selectedProductId]);
+  // Preserve an explicitly selected page. Unavailable variants are rendered as unavailable
+  // instead of silently replacing the selection with another page's measurements.
 
   const currentProduct =
     products.find((p) => p.id === selectedProductId) || products[0];
+
+  const acceptedForCurrentPage = (dataset?.acceptedReports?.[selectedProductId] ?? []).filter((item) =>
+    item.identity.mode === activeMode && (selectedBrowser === 'all' || item.identity.browser === selectedBrowser)
+  );
+  const profileOptions = Array.from(new Set(acceptedForCurrentPage.map((item) => item.identity.profileFingerprint)));
+  const activeAccepted = acceptedForCurrentPage.find((item) => item.identity.profileFingerprint === selectedProfile) ?? acceptedForCurrentPage[0];
+  const selectedResolution = dataset ? resolveSelectedReport(dataset, {
+    pageId: selectedProductId,
+    mode: activeMode,
+    browser: diagnosticBrowser,
+    profileFingerprint: selectedProfile,
+    cacheMode: selectedCache,
+    throttling: selectedThrottling,
+    batchId: selectedBatch,
+    timeRange: (selectedRange as '24h' | '7d' | '30d' | 'all' | undefined),
+  }) : { kind: 'unavailable' as const, reason: 'Dashboard data is not loaded' };
+  const selectedPageProjection = selectedResolution.kind === 'unavailable' ? undefined : selectedResolution.report;
+
+  const selectedReportsByPage = useMemo(() => {
+    if (!dataset) return undefined;
+    const reports: Record<string, MonitorDataset['pages'][string]> = {};
+    for (const product of products) {
+      const resolution = resolveSelectedReport(dataset, {
+        pageId: product.id,
+        mode: activeMode,
+        browser: diagnosticBrowser,
+        profileFingerprint: product.id === selectedProductId ? selectedProfile : undefined,
+        cacheMode: selectedCache,
+        throttling: selectedThrottling,
+        batchId: selectedBatch,
+        timeRange: selectedRange as '24h' | '7d' | '30d' | 'all' | undefined,
+      });
+      if (resolution.kind !== 'unavailable') reports[product.id] = resolution.report;
+    }
+    return reports;
+  }, [dataset, products, activeMode, diagnosticBrowser, selectedProductId, selectedProfile, selectedCache, selectedThrottling, selectedBatch, selectedRange]);
+
+  const scenarioOptions = acceptedForCurrentPage.filter((item) => !selectedProfile || item.identity.profileFingerprint === selectedProfile);
+  const cacheOptions = Array.from(new Set(scenarioOptions.map((item) => item.identity.cacheMode).filter((value): value is 'cold' | 'warm' => Boolean(value))));
+  const throttlingOptions = Array.from(new Set(scenarioOptions.map((item) => item.identity.throttling).filter((value): value is string => Boolean(value))));
 
   const isSample = Boolean(!demoMode && dataset?.index.sample === true);
 
@@ -362,6 +465,7 @@ export default function App() {
   ) => {
     const isGlobalAction =
       type === 'all' ||
+      (type === 'full-monitor' && runnerTargetPage === 'all') ||
       type === 'probe' ||
       type === 'emit-dashboard' ||
       type === 'emit-sample' ||
@@ -371,10 +475,15 @@ export default function App() {
       type === 'auth-build' ||
       type === 'auth-save';
 
+    const resolvedPageId =
+      type === 'full-monitor'
+        ? (runnerTargetPage === 'all' ? 'all' : runnerTargetPage)
+        : (isGlobalAction ? undefined : selectedProductId);
+
     void handleTriggerRequest({
       type,
-      pageId: isGlobalAction ? undefined : selectedProductId,
-      browser: selectedBrowser,
+      pageId: resolvedPageId,
+      browser: type === 'full-monitor' ? 'all' : selectedBrowser,
       mode: activeMode,
       runs: customRuns ?? runsCount,
       warmCache: customWarmCache ?? warmCache,
@@ -383,20 +492,19 @@ export default function App() {
   };
 
   const availablePageOptions = useMemo(() => {
-    if (dataset?.index.pages && dataset.index.pages.length > 0) {
-      return dataset.index.pages.map((p) => ({ id: p.id, name: p.name }));
-    }
     return products.map((p) => ({ id: p.id, name: p.name }));
-  }, [dataset, products]);
+  }, [products]);
+
+  const handleCloseTestRunner = useCallback(() => {
+    setIsTestRunnerOpen(false);
+  }, []);
 
   const globalBrowserOptions = useMemo<Array<GlobalBrowser>>(
     () => ['all', ...(dataset?.index.browsers?.length ? dataset.index.browsers : ['chromium', 'chromium-unthrottled', 'firefox', 'webkit'] as MonitorBrowser[])],
     [dataset]
   );
-  const diagnosticBrowser: MonitorBrowser = selectedBrowser === 'all' ? 'chromium' : selectedBrowser;
-
   const currentPageInsights = useMemo(() => {
-    const pageReport = dataset?.pages?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorReport;
+    const pageReport = selectedPageProjection ?? currentProduct?.monitorPage;
     const historyReport = dataset?.history?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorHistory;
     return getInsightsForPage({
       pageReport,
@@ -405,7 +513,7 @@ export default function App() {
       mode: activeMode,
       activeBrowserFilter: selectedBrowser === 'all' ? undefined : selectedBrowser,
     }).insights;
-  }, [dataset, currentProduct, activeMode, diagnosticBrowser, selectedBrowser]);
+  }, [dataset, currentProduct, selectedPageProjection, activeMode, diagnosticBrowser, selectedBrowser]);
 
   const downloadMarkdown = (filename: string, content: string) => {
     const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
@@ -515,7 +623,7 @@ export default function App() {
 
   const handleExportAllInsights = () => {
     const entries = products.map((p) => {
-      const pageReport = dataset?.pages?.[p.id] ?? p.monitorReport;
+      const pageReport = selectedReportsByPage?.[p.id] ?? p.monitorPage;
       const historyReport = dataset?.history?.[p.id] ?? p.monitorHistory;
       return {
         pageName: p.name,
@@ -541,7 +649,7 @@ export default function App() {
     { id: 'run-performance', label: 'Run Performance Benchmark', group: 'Actions' as const, run: () => handleTriggerAction('vitals') },
     { id: 'run-a11y', label: 'Run A11y Audit', group: 'Actions' as const, run: () => handleTriggerAction('accessibility') },
     { id: 'run-elements', label: 'Run Element Check', group: 'Actions' as const, run: () => handleTriggerAction('elements') },
-    { id: 'run-all', label: 'Run All', group: 'Actions' as const, hint: 'Shift R', run: () => handleTriggerAction('all') },
+    { id: 'run-all', label: 'Full Monitoring Run', group: 'Actions' as const, hint: 'Shift R', run: () => handleTriggerAction('full-monitor') },
     { id: 'toggle-auth', label: 'Toggle Public / Authenticated', group: 'Actions' as const, hint: 'A', run: () => handleToggleActiveMode(activeMode === 'public' ? 'auth' : 'public') },
     { id: 'view-monitors', label: 'Monitors', group: 'Views' as const, run: () => setActiveView('dashboard') },
     { id: 'view-overview', label: 'Overview', group: 'Views' as const, run: () => setActiveView('comparison') },
@@ -621,11 +729,10 @@ export default function App() {
         onToggleDarkMode={handleToggleDarkMode}
         onLockDashboard={authEnabled ? handleLockDashboard : undefined}
         userEmail={userEmail}
-        activeMode={activeMode}
-        onToggleActiveMode={handleToggleActiveMode}
-        onRunAllTests={() => handleTriggerAction('all')}
-        onAbortTest={handleAbortTest}
-        onOpenSuiteControls={() => setIsTestRunnerOpen(true)}
+        onRunActivities={() => {
+          setRunnerTargetPage(selectedProductId || 'all');
+          setIsTestRunnerOpen(true);
+        }}
         onRefreshDashboardData={() =>
           isStaticHost
             ? void fetchMonitorDataset()
@@ -798,142 +905,102 @@ export default function App() {
       {/* Normal Dashboard Content */}
       {!isLoading && !loadError && currentProduct && (
         <>
-          {/* 2. Five Product Tabs Navigation */}
-          {activeView === 'dashboard' && (
-            <ProductTabs
-              products={products}
-              selectedProductId={currentProduct.id}
-              onSelectProduct={(id) => setSelectedProductId(id)}
-              activeMode={activeMode}
-              availableBrowsers={globalBrowserOptions}
-              selectedBrowser={selectedBrowser}
-              onSelectBrowser={(browser) => setSelectedBrowser(browser)}
-            />
-          )}
-
           {/* 3. Main Content Container */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+            {(activeView === 'comparison' || activeView === 'dashboard') && (
+              <BrowserProfileBar products={products} reports={selectedReportsByPage} activeMode={activeMode} onModeChange={handleToggleActiveMode} selectedBrowser={selectedBrowser} browserOptions={globalBrowserOptions} onBrowserChange={setSelectedBrowser} />
+            )}
+            {profileOptions.length > 1 && (
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Performance profile
+                <select aria-label="Performance profile" value={activeAccepted?.identity.profileFingerprint ?? ''} onChange={(event) => setSelectedProfile(event.target.value || undefined)} className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs dark:border-slate-700 dark:bg-slate-900">
+                  {profileOptions.map((profile) => <option key={profile} value={profile}>{profile}</option>)}
+                </select>
+              </label>
+            )}
+            {(cacheOptions.length > 1 || throttlingOptions.length > 1 || acceptedForCurrentPage.length > 0) && (
+              <div aria-label="Report filters" className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-900/50">
+                {cacheOptions.length > 1 && <label className="grid gap-1 font-semibold">Cache<select aria-label="Cache mode" value={selectedCache ?? ''} onChange={(event) => setSelectedCache((event.target.value || undefined) as 'cold' | 'warm' | undefined)} className="rounded border px-2 py-1 font-normal"><option value="">Any accepted</option>{cacheOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
+                {throttlingOptions.length > 1 && <label className="grid gap-1 font-semibold">Throttling<select aria-label="Throttling profile" value={selectedThrottling ?? ''} onChange={(event) => setSelectedThrottling(event.target.value || undefined)} className="max-w-[18rem] rounded border px-2 py-1 font-normal"><option value="">Any accepted</option>{throttlingOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
+                <label className="grid gap-1 font-semibold">Measured within<select aria-label="Time range" value={selectedRange ?? 'all'} onChange={(event) => setSelectedRange(event.target.value === 'all' ? undefined : event.target.value)} className="rounded border px-2 py-1 font-normal"><option value="all">All accepted timestamps</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="30d">30 days</option></select></label>
+              </div>
+            )}
             {activeView === 'dashboard' ? (
-              <>
-                {/* Product Hero & Execution Summary */}
-                <ProductHeroSummary
-                  product={currentProduct}
-                  onOpenRunnerForProduct={() => setIsTestRunnerOpen(true)}
-                  onOpenSpecsModal={() => setIsSpecsModalOpen(true)}
-                  availableBrowsers={dataset?.index.browsers}
-                  selectedBrowser={diagnosticBrowser}
-                  onRunPageTests={() => handleTriggerAction('page')}
-                  onRunElements={() => handleTriggerAction('elements')}
-                  onDiscoverDom={() => handleTriggerAction('discover')}
-                  onViewDiscoveredDom={() => setActiveView('discovery')}
-                  onProbeCapabilities={() => handleTriggerAction('probe')}
-                  onAbortTest={handleAbortTest}
-                  isTestRunning={Boolean(runnerStatus?.isRunning)}
-                  onElementsUpdated={fetchMonitorDataset}
-                />
-
-                {/* Top 3 Bottlenecks Insights Card */}
-                <TopBottlenecksCard
-                  insights={currentPageInsights}
-                  onExportPage={handleExportPageInsights}
-                  onExportAll={handleExportAllInsights}
-                  aiResult={aiResult}
-                  aiLoading={aiLoading}
-                  onExplainAi={(force) => void handleExplainAi(Boolean(force), false)}
-                  hasRequiredAiData={Boolean(
-                    (() => {
-                      const pageRep = dataset?.pages?.[currentProduct?.id ?? ''] ?? currentProduct?.monitorReport;
-                      const br =
-                        pageRep?.variants?.[activeMode]?.browsers?.[diagnosticBrowser] ??
-                        pageRep?.browsers?.[diagnosticBrowser];
-                      if (!br) return false;
-                      const hasVital = Object.values(br.vitals ?? {}).some((v) => v?.status === 'measured');
-                      const hasNav = br.navigation?.total?.status === 'measured';
-                      return hasVital || hasNav;
-                    })()
-                  )}
-                  isStaticHost={isStaticHost}
-                  onRunRequiredTests={() => handleTriggerAction('page')}
-                />
-
-                {/* Core Web Vitals & Real-Time Performance Section */}
-                <PerformanceMetricsCard
-                  performance={currentProduct.performance}
-                  browserName={diagnosticBrowser}
-                  pageId={currentProduct.id}
-                  pageName={currentProduct.name}
-                  pageUrl={currentProduct.url}
-                  historicalRuns={currentProduct.historicalRuns}
-                  runsCount={runsCount}
-                  onChangeRunsCount={setRunsCount}
-                  warmCache={warmCache}
-                  onToggleWarmCache={() => setWarmCache((prev) => !prev)}
-                  onRunVitals={(runs, warm) =>
-                    handleTriggerAction('vitals', runs, warm)
-                  }
-                  onAbortTest={handleAbortTest}
-                  onJumpToServerWait={handleJumpToServerWait}
-                  isTestRunning={Boolean(runnerStatus?.isRunning)}
-                />
-                <SectionInsightsStrip
-                  insights={currentPageInsights}
-                  sections={['vitals', 'meta']}
-                  label="Core Web Vitals & Data Quality Insights"
-                />
-
-                {/* Diagnostics Waterfall, Payload Distribution & Historical Trends */}
-                <div ref={waterfallSectionRef}>
-                  <PerformanceWaterfall
-                    performance={currentProduct.performance}
-                    historicalRuns={currentProduct.historicalRuns}
-                    pageReport={currentProduct.monitorReport}
-                    historyReport={currentProduct.monitorHistory}
-                    browserName={diagnosticBrowser}
-                    highlightSegment={highlightWaterfallSegment}
-                  />
-                </div>
-                <SectionInsightsStrip
-                  insights={currentPageInsights}
-                  sections={['navigation', 'waterfall', 'loaf']}
-                  label="Navigation, Waterfall & LoAF Insights"
-                />
-
-                {/* Playwright Test Failures, Locators & Trace Inspector */}
-                <ErrorsList
-                  errors={currentProduct.errors}
-                  productName={currentProduct.name}
-                  onOpenTraceModal={(err) => setInspectTraceError(err)}
-                  onTriggerRun={() => handleTriggerAction('elements')}
-                  onRunA11y={() => handleTriggerAction('accessibility')}
-                  onRunElements={() => handleTriggerAction('elements')}
-                  onAbortTest={handleAbortTest}
-                  isTestRunning={Boolean(runnerStatus?.isRunning)}
-                  globalBrowser={selectedBrowser}
-                  onSelectBrowser={setSelectedBrowser}
-                />
-                <SectionInsightsStrip
-                  insights={currentPageInsights}
-                  sections={['issues']}
-                  label="Contract & Runtime Insights"
-                />
-              </>
-            ) : activeView === 'comparison' ? (
-              /* Multi-Product Ecosystem Comparison Matrix View */
-              <EcosystemComparison
+              <PageView
+                product={currentProduct}
                 products={products}
-                allPageReports={dataset?.pages}
+                allPageReports={selectedReportsByPage}
+                browserName={diagnosticBrowser}
+                activeMode={activeMode}
+                isStaticHost={isStaticHost}
+                browserReport={(() => {
+                  if (selectedPageProjection) return selectedPageProjection.browsers?.[diagnosticBrowser];
+                  return selectedPageProjection ? getBrowserReport(selectedPageProjection, activeMode, diagnosticBrowser) : undefined;
+                })()}
+                insights={currentPageInsights}
+                isTestRunning={Boolean(runnerStatus?.isRunning)}
+                onSelectProduct={(id) => setSelectedProductId(id)}
+                onBackToOverview={() => setActiveView('comparison')}
+                onCompareProfiles={() => setActiveView('profile-comparison')}
+                onOpenTraceModal={(err) => setInspectTraceError(err)}
+                onRunA11y={() => handleTriggerAction('accessibility')}
+                onRunElements={() => handleTriggerAction('elements')}
+                onAbortTest={handleAbortTest}
                 selectedBrowser={selectedBrowser}
                 onSelectBrowser={setSelectedBrowser}
+                onJumpToServerWait={handleJumpToServerWait}
+                highlightWaterfallSegment={highlightWaterfallSegment}
+              />
+            ) : activeView === 'profile-comparison' ? (
+              <ProfileComparison pageId={selectedProductId} reports={dataset?.acceptedReports?.[selectedProductId] ?? []} onBack={() => setActiveView('dashboard')} />
+            ) : activeView === 'comparison' ? (
+              /* Multi-Product Ecosystem Comparison Matrix View */
+              <>
+              <EcosystemComparison
+                products={products}
+                allPageReports={selectedReportsByPage}
+                selectedBrowser={selectedBrowser}
                 onSelectProduct={(id) => {
                   setSelectedProductId(id);
                   setActiveView('dashboard');
                 }}
+                onRunAllTests={() => {
+                  void handleTriggerRequest({
+                    type: 'vitals',
+                    pageId: 'all',
+                    browser: selectedBrowser,
+                    runs: runsCount,
+                    warmCache,
+                    headed: headedMode,
+                  });
+                }}
+                onRunPageTest={(pageId) => {
+                  void handleTriggerRequest({
+                    type: 'vitals',
+                    pageId,
+                    browser: selectedBrowser,
+                    runs: runsCount,
+                    warmCache,
+                    headed: headedMode,
+                  });
+                }}
               />
+              <DiagnosticsOverview
+                products={products}
+                reports={selectedReportsByPage}
+                activeMode={activeMode}
+                onSelect={(id) => {
+                  setSelectedProductId(id);
+                  setActiveView('dashboard');
+                }}
+              />
+              </>
             ) : (
               /* Discovered Dynamic DOM Elements Inspector View */
               <DiscoveryViewer
                 initialPageId={selectedProductId}
                 activeMode={activeMode}
+                onModeChange={handleToggleActiveMode}
                 onSelectProduct={(id) => {
                   setSelectedProductId(id);
                 }}
@@ -1007,7 +1074,7 @@ export default function App() {
       {/* Suite Runner & Control Center Modal (Always mounted so it works even on load error state) */}
       <LiveTestRunnerModal
         isOpen={isTestRunnerOpen}
-        onClose={() => setIsTestRunnerOpen(false)}
+        onClose={handleCloseTestRunner}
         status={runnerStatus}
         onRunTest={(req) => void handleTriggerRequest(req)}
         onAbort={handleAbortTest}
@@ -1019,6 +1086,8 @@ export default function App() {
         defaultRuns={runsCount}
         defaultWarmCache={warmCache}
         defaultHeaded={headedMode}
+        targetPage={runnerTargetPage}
+        onTargetPageChange={setRunnerTargetPage}
         onChangeRuns={setRunsCount}
         onChangeWarmCache={setWarmCache}
         onChangeHeaded={handleToggleHeaded}

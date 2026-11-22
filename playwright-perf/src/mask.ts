@@ -17,7 +17,7 @@ const HEX_SEGMENT_RE = /(\/)[0-9a-f]{24,}(?=[/?#]|$)/gi;
 const NUM_SEGMENT_RE = /(\/)\d{7,}(?=[/?#]|$)/g;
 
 /** Object keys whose values are never stored. */
-const SECRET_KEY_RE = /^(cookie|cookies|set-cookie|authorization|proxy-authorization|x-auth-token|token|access_token|refresh_token|id_token|password|storagestate|localstorage)$/i;
+const SECRET_KEY_RE = /^(cookie|cookies|set-cookie|authorization|proxy-authorization|x-auth-token|token|access_token|refresh_token|id_token|password|storagestate|localstorage|sessionstorage|postdata|requestbody|responsebody|html|domsnapshot|domhtml|video|trace|screenshot|holdings|portfolio|balance|account(name|number|id)?|username|email)$/i;
 
 /** Masks emails, tokens and ids inside one string. */
 export function maskText(input: string): string {

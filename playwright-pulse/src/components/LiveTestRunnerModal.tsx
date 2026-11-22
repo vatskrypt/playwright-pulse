@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Square,
   AlertOctagon,
+  XCircle,
   HelpCircle,
   Terminal,
   Copy,
@@ -23,6 +24,7 @@ import {
   Code2,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   FolderOpen,
   Download,
   ArrowDown,
@@ -42,6 +44,7 @@ import {
   stopDiscoverWatch,
 } from '../data/testRunnerClient';
 import { SaveAuthGuideModal } from './SaveAuthGuideModal';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface LiveTestRunnerModalProps {
   isOpen: boolean;
@@ -52,11 +55,13 @@ interface LiveTestRunnerModalProps {
   currentPageId: string;
   currentPageName?: string;
   selectedBrowser: string;
-  defaultMode?: 'public' | 'auth';
+  defaultMode?: 'public' | 'auth' | 'both';
   availablePages?: { id: string; name: string }[];
   defaultRuns?: number;
   defaultWarmCache?: boolean;
   defaultHeaded?: boolean;
+  targetPage?: string;
+  onTargetPageChange?: (page: string) => void;
   onChangeRuns?: (runs: number) => void;
   onChangeWarmCache?: (warm: boolean) => void;
   onChangeHeaded?: (headed: boolean) => void;
@@ -93,6 +98,7 @@ const LAST_RUNS_STORAGE_KEY = 'vm_runner_last_runs_v1';
 
 const ACTION_DISPLAY_NAMES: Record<TestRunnerActionType, string> = {
   all: 'Run All Tests',
+  'full-monitor': 'Full Monitoring Run',
   vitals: 'Performance Benchmark',
   accessibility: 'A11y Audit',
   elements: 'Element Check',
@@ -112,6 +118,7 @@ const ACTION_DISPLAY_NAMES: Record<TestRunnerActionType, string> = {
 
 const ALL_PAGES_ACTIONS = new Set<TestRunnerActionType>([
   'all',
+  'full-monitor',
   'probe',
   'auth-build',
   'emit-dashboard',
@@ -133,6 +140,7 @@ function buildTerminalCommand(
   options: {
     pageId: string;
     browser: string;
+    mode?: 'public' | 'auth' | 'both';
     runs: number;
     watchMinutes?: number;
     warmCache: boolean;
@@ -144,6 +152,7 @@ function buildTerminalCommand(
   const dir = options.projectDir || PROJECT_DIR;
   const page = options.pageId;
   const browser = options.browser;
+  const mode = options.mode;
   const runs = options.runs;
   const watchMins = Math.max(1, Math.min(10, Math.round(options.watchMinutes ?? 2)));
   const warm = options.warmCache;
@@ -158,34 +167,67 @@ function buildTerminalCommand(
     const cdCmd = `cd /d "${dir}"`;
     const envs: string[] = [];
     if (page && page !== 'all') envs.push(`set "PAGE=${page}"`);
+    if (mode && mode !== 'both') envs.push(`set "MODE=${mode}"`);
     if (action === 'vitals' || action === 'page') envs.push(`set "RUNS=${runs}"`);
     if (warm && (action === 'vitals' || action === 'page')) envs.push('set "WARM_CACHE=1"');
     const prefix = [cdCmd, ...envs].join(' && ');
-    const scripts: Record<TestRunnerActionType, string> = {
-      all: 'npm run all && npm run emit-dashboard', vitals: `npm run test:perf${pwFlags} && npm run emit-dashboard`, accessibility: `npm run test:a11y${pwFlags} && npm run emit-dashboard`, elements: `npm run test:elements${pwFlags} && npm run emit-dashboard`, probe: `npm run probe${pwFlags} && npm run emit-dashboard`, page: `npm run test:elements${pwFlags} && npm run test:perf${pwFlags} && npm run test:a11y${pwFlags} && npm run emit-dashboard`, discover: `npm run discover -- --page ${page === 'all' ? 'vest-call' : page} --allow-prod${headed ? ' --headed' : ''}`, 'discover-fast': `npm run discover -- --page ${page === 'all' ? 'vest-call' : page} --no-monitor --allow-prod${headed ? ' --headed' : ''}`, 'discover-watch': `npm run discover -- --page ${page === 'all' ? 'vest-call' : page} --interactive --watch-mins ${watchMins} --allow-prod --headed`, 'auth-build': 'npm run auth:build', 'auth-save': 'npm run auth:save', 'emit-dashboard': 'npm run emit-dashboard', 'emit-sample': 'npm run emit-dashboard:sample', report: 'npm run report && npm run emit-dashboard', 'clean-results': 'npm run clean:results && npm run emit-dashboard:sample', clean: 'npm run clean'
+    const scripts: Partial<Record<TestRunnerActionType, string>> = {
+      all: 'npm run all && npm run emit-dashboard', vitals: `npm run test:perf${pwFlags} && npm run emit-dashboard`, accessibility: `npm run test:a11y${pwFlags} && npm run emit-dashboard`, elements: `npm run test:elements${pwFlags} && npm run emit-dashboard`, probe: `npm run probe${pwFlags} && npm run emit-dashboard`, page: `npm run test:elements${pwFlags} && npm run test:perf${pwFlags} && npm run test:a11y${pwFlags} && npm run emit-dashboard`, discover: `npm run discover -- --page ${page === 'all' ? 'vest-call' : page}${mode && mode !== 'both' ? ` --mode ${mode}` : ''} --allow-prod${headed ? ' --headed' : ''}`, 'discover-fast': `npm run discover -- --page ${page === 'all' ? 'vest-call' : page}${mode && mode !== 'both' ? ` --mode ${mode}` : ''} --no-monitor --allow-prod${headed ? ' --headed' : ''}`, 'discover-watch': `npm run discover -- --page ${page === 'all' ? 'vest-call' : page}${mode && mode !== 'both' ? ` --mode ${mode}` : ''} --interactive --watch-mins ${watchMins} --allow-prod --headed`, 'auth-build': 'npm run auth:build', 'auth-save': 'npm run auth:save', 'emit-dashboard': 'npm run emit-dashboard', 'emit-sample': 'npm run emit-dashboard:sample', report: 'npm run report && npm run emit-dashboard', 'clean-results': 'npm run clean:results && npm run emit-dashboard:sample', clean: 'npm run clean'
     };
-    return `${prefix} && ${scripts[action]}`;
+    return `${prefix} && ${scripts[action] ?? 'npm run full:monitor'}`;
   }
 
   if (isPw) {
     const cdCmd = `cd "${dir}"`;
     switch (action) {
-      case 'all':
-        return `${cdCmd}; npm run all; npm run emit-dashboard`;
+      case 'full-monitor': {
+        const envs: string[] = [];
+        if (page && page !== 'all') envs.push(`$env:PAGE="${page}"`);
+        const envStr = envs.length > 0 ? `${envs.join('; ')}; ` : '';
+        return `${cdCmd}; ${envStr}npm run full:monitor`;
+      }
+      case 'all': {
+        if (mode === 'both') {
+          return `${cdCmd}; $env:MODE="public"; npm run all; $env:MODE="auth"; npm run all; npm run emit-dashboard`;
+        }
+        const envs: string[] = [];
+        if (mode) envs.push(`$env:MODE="${mode}"`);
+        const envStr = envs.length > 0 ? `${envs.join('; ')}; ` : '';
+        return `${cdCmd}; ${envStr}npm run all; npm run emit-dashboard`;
+      }
       case 'vitals': {
         const envs: string[] = [];
         if (page && page !== 'all') envs.push(`$env:PAGE="${page}"`);
         envs.push(`$env:RUNS="${runs}"`);
         if (warm) envs.push(`$env:WARM_CACHE="1"`);
+        const baseEnv = envs.length > 0 ? `${envs.join('; ')}; ` : '';
+        if (mode === 'both') {
+          return `${cdCmd}; ${baseEnv}$env:MODE="public"; npm run test:perf${pwFlags}; $env:MODE="auth"; npm run test:perf${pwFlags}; npm run emit-dashboard`;
+        }
+        if (mode) envs.push(`$env:MODE="${mode}"`);
         const envStr = envs.length > 0 ? `${envs.join('; ')}; ` : '';
         return `${cdCmd}; ${envStr}npm run test:perf${pwFlags}; npm run emit-dashboard`;
       }
       case 'accessibility': {
-        const envStr = page && page !== 'all' ? `$env:PAGE="${page}"; ` : '';
+        const envs: string[] = [];
+        if (page && page !== 'all') envs.push(`$env:PAGE="${page}"`);
+        const baseEnv = envs.length > 0 ? `${envs.join('; ')}; ` : '';
+        if (mode === 'both') {
+          return `${cdCmd}; ${baseEnv}$env:MODE="public"; npm run test:a11y${pwFlags}; $env:MODE="auth"; npm run test:a11y${pwFlags}; npm run emit-dashboard`;
+        }
+        if (mode) envs.push(`$env:MODE="${mode}"`);
+        const envStr = envs.length > 0 ? `${envs.join('; ')}; ` : '';
         return `${cdCmd}; ${envStr}npm run test:a11y${pwFlags}; npm run emit-dashboard`;
       }
       case 'elements': {
-        const envStr = page && page !== 'all' ? `$env:PAGE="${page}"; ` : '';
+        const envs: string[] = [];
+        if (page && page !== 'all') envs.push(`$env:PAGE="${page}"`);
+        const baseEnv = envs.length > 0 ? `${envs.join('; ')}; ` : '';
+        if (mode === 'both') {
+          return `${cdCmd}; ${baseEnv}$env:MODE="public"; npm run test:elements${pwFlags}; $env:MODE="auth"; npm run test:elements${pwFlags}; npm run emit-dashboard`;
+        }
+        if (mode) envs.push(`$env:MODE="${mode}"`);
+        const envStr = envs.length > 0 ? `${envs.join('; ')}; ` : '';
         return `${cdCmd}; ${envStr}npm run test:elements${pwFlags}; npm run emit-dashboard`;
       }
       case 'probe':
@@ -195,20 +237,28 @@ function buildTerminalCommand(
         if (page && page !== 'all') envs.push(`$env:PAGE="${page}"`);
         envs.push(`$env:RUNS="${runs}"`);
         if (warm) envs.push(`$env:WARM_CACHE="1"`);
+        const baseEnv = envs.length > 0 ? `${envs.join('; ')}; ` : '';
+        if (mode === 'both') {
+          return `${cdCmd}; ${baseEnv}$env:MODE="public"; npm run test:elements${pwFlags}; npm run test:perf${pwFlags}; npm run test:a11y${pwFlags}; $env:MODE="auth"; npm run test:elements${pwFlags}; npm run test:perf${pwFlags}; npm run test:a11y${pwFlags}; npm run emit-dashboard`;
+        }
+        if (mode) envs.push(`$env:MODE="${mode}"`);
         const envStr = envs.length > 0 ? `${envs.join('; ')}; ` : '';
         return `${cdCmd}; ${envStr}npm run test:elements${pwFlags}; npm run test:perf${pwFlags}; npm run test:a11y${pwFlags}; npm run emit-dashboard`;
       }
       case 'discover': {
         const p = page === 'all' ? 'vest-call' : page;
-        return `${cdCmd}; npm run discover -- --page ${p} --allow-prod${headed ? ' --headed' : ''}`;
+        const modeFlag = mode && mode !== 'both' ? ` --mode ${mode}` : '';
+        return `${cdCmd}; npm run discover -- --page ${p}${modeFlag} --allow-prod${headed ? ' --headed' : ''}`;
       }
       case 'discover-watch': {
         const p = page === 'all' ? 'vest-call' : page;
-        return `${cdCmd}; npm run discover -- --page ${p} --interactive --watch-mins ${watchMins} --allow-prod --headed`;
+        const modeFlag = mode && mode !== 'both' ? ` --mode ${mode}` : '';
+        return `${cdCmd}; npm run discover -- --page ${p}${modeFlag} --interactive --watch-mins ${watchMins} --allow-prod --headed`;
       }
       case 'discover-fast': {
         const p = page === 'all' ? 'vest-call' : page;
-        return `${cdCmd}; npm run discover -- --page ${p} --no-monitor --allow-prod${headed ? ' --headed' : ''}`;
+        const modeFlag = mode && mode !== 'both' ? ` --mode ${mode}` : '';
+        return `${cdCmd}; npm run discover -- --page ${p}${modeFlag} --no-monitor --allow-prod${headed ? ' --headed' : ''}`;
       }
       case 'auth-build':
         return `${cdCmd}; npm run auth:build`;
@@ -229,22 +279,39 @@ function buildTerminalCommand(
   } else {
     const cdCmd = `cd "${dir}"`;
     switch (action) {
-      case 'all':
-        return `${cdCmd} && npm run all && npm run emit-dashboard`;
+      case 'full-monitor': {
+        const envs: string[] = [];
+        if (page && page !== 'all') envs.push(`PAGE=${page}`);
+        const envStr = envs.length > 0 ? `${envs.join(' ')} ` : '';
+        return `${cdCmd} && ${envStr}npm run full:monitor`;
+      }
+      case 'all': {
+        const envs: string[] = [];
+        if (mode && mode !== 'both') envs.push(`MODE=${mode}`);
+        const envStr = envs.length > 0 ? `${envs.join(' ')} ` : '';
+        return `${cdCmd} && ${envStr}npm run all && npm run emit-dashboard`;
+      }
       case 'vitals': {
         const envs: string[] = [];
         if (page && page !== 'all') envs.push(`PAGE=${page}`);
+        if (mode && mode !== 'both') envs.push(`MODE=${mode}`);
         envs.push(`RUNS=${runs}`);
         if (warm) envs.push(`WARM_CACHE=1`);
         const envStr = envs.length > 0 ? `${envs.join(' ')} ` : '';
         return `${cdCmd} && ${envStr}npm run test:perf${pwFlags} && npm run emit-dashboard`;
       }
       case 'accessibility': {
-        const envStr = page && page !== 'all' ? `PAGE=${page} ` : '';
+        const envs: string[] = [];
+        if (page && page !== 'all') envs.push(`PAGE=${page}`);
+        if (mode && mode !== 'both') envs.push(`MODE=${mode}`);
+        const envStr = envs.length > 0 ? `${envs.join(' ')} ` : '';
         return `${cdCmd} && ${envStr}npm run test:a11y${pwFlags} && npm run emit-dashboard`;
       }
       case 'elements': {
-        const envStr = page && page !== 'all' ? `PAGE=${page} ` : '';
+        const envs: string[] = [];
+        if (page && page !== 'all') envs.push(`PAGE=${page}`);
+        if (mode && mode !== 'both') envs.push(`MODE=${mode}`);
+        const envStr = envs.length > 0 ? `${envs.join(' ')} ` : '';
         return `${cdCmd} && ${envStr}npm run test:elements${pwFlags} && npm run emit-dashboard`;
       }
       case 'probe':
@@ -252,6 +319,7 @@ function buildTerminalCommand(
       case 'page': {
         const envs: string[] = [];
         if (page && page !== 'all') envs.push(`PAGE=${page}`);
+        if (mode && mode !== 'both') envs.push(`MODE=${mode}`);
         envs.push(`RUNS=${runs}`);
         if (warm) envs.push(`WARM_CACHE=1`);
         const envStr = envs.length > 0 ? `${envs.join(' ')} ` : '';
@@ -259,15 +327,18 @@ function buildTerminalCommand(
       }
       case 'discover': {
         const p = page === 'all' ? 'vest-call' : page;
-        return `${cdCmd} && npm run discover -- --page ${p} --allow-prod${headed ? ' --headed' : ''}`;
+        const modeFlag = mode && mode !== 'both' ? ` --mode ${mode}` : '';
+        return `${cdCmd} && npm run discover -- --page ${p}${modeFlag} --allow-prod${headed ? ' --headed' : ''}`;
       }
       case 'discover-watch': {
         const p = page === 'all' ? 'vest-call' : page;
-        return `${cdCmd} && npm run discover -- --page ${p} --interactive --watch-mins ${watchMins} --allow-prod --headed`;
+        const modeFlag = mode && mode !== 'both' ? ` --mode ${mode}` : '';
+        return `${cdCmd} && npm run discover -- --page ${p}${modeFlag} --interactive --watch-mins ${watchMins} --allow-prod --headed`;
       }
       case 'discover-fast': {
         const p = page === 'all' ? 'vest-call' : page;
-        return `${cdCmd} && npm run discover -- --page ${p} --no-monitor --allow-prod${headed ? ' --headed' : ''}`;
+        const modeFlag = mode && mode !== 'both' ? ` --mode ${mode}` : '';
+        return `${cdCmd} && npm run discover -- --page ${p}${modeFlag} --no-monitor --allow-prod${headed ? ' --headed' : ''}`;
       }
       case 'auth-build':
         return `${cdCmd} && npm run auth:build`;
@@ -432,6 +503,8 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   defaultRuns = 5,
   defaultWarmCache = false,
   defaultHeaded = false,
+  targetPage: controlledTargetPage,
+  onTargetPageChange,
   onChangeRuns,
   onChangeWarmCache,
   onChangeHeaded,
@@ -443,9 +516,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   const group2Ref = useRef<HTMLDivElement | null>(null);
   const group3Ref = useRef<HTMLDivElement | null>(null);
 
-  const [targetPage, setTargetPage] = useState<string>(currentPageId);
+  const [internalTargetPage, setInternalTargetPage] = useState<string>(controlledTargetPage ?? 'all');
+  const targetPage = controlledTargetPage ?? internalTargetPage;
+
+  const setTargetPage = (page: string) => {
+    setInternalTargetPage(page);
+    onTargetPageChange?.(page);
+  };
   const [targetBrowser, setTargetBrowser] = useState<string>(selectedBrowser || 'chromium');
-  const [targetMode, setTargetMode] = useState<'public' | 'auth'>(defaultMode);
+  const [targetMode, setTargetMode] = useState<'public' | 'auth' | 'both'>(defaultMode);
   const [runsCount, setRunsCount] = useState<number>(defaultRuns);
   const [runsDraft, setRunsDraft] = useState<string>(String(defaultRuns));
   const [runsValidationMsg, setRunsValidationMsg] = useState<string | null>(null);
@@ -490,6 +569,8 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   const isDiscoverSessionRunning =
     isRunning && (status?.type === 'discover-watch' || status?.type === 'discover');
   const rawLogs = status?.logs || [];
+  const isPass = (status?.exitCode ?? 0) === 0;
+  const containerRef = useModalFocusTrap({ isOpen, onClose: !isRunning ? onClose : undefined });
 
   useEffect(() => {
     if (!isRunning) {
@@ -513,14 +594,18 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     [rawLogs, clearedLogCount]
   );
 
-  // Sync defaults whenever modal opens or app selection/global mode changes (unless a run is active)
+  // Sync defaults whenever modal transitions to open
+  const prevIsOpenRef = useRef(false);
   useEffect(() => {
-    if (isOpen && !isRunning) {
-      setTargetPage(currentPageId);
+    if (isOpen && !prevIsOpenRef.current && !isRunning) {
+      if (!controlledTargetPage) {
+        setTargetPage('all');
+      }
       setTargetBrowser(selectedBrowser || 'chromium');
       setTargetMode(defaultMode);
     }
-  }, [isOpen, isRunning, currentPageId, selectedBrowser, defaultMode]);
+    prevIsOpenRef.current = isOpen;
+  }, [isOpen, isRunning, controlledTargetPage, selectedBrowser, defaultMode]);
 
   useEffect(() => {
     setRunsCount(defaultRuns);
@@ -687,8 +772,8 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     onRunTest({
       type,
       pageId: overridePage !== undefined ? overridePage : targetPage,
-      browser: targetBrowser,
-      mode: targetMode,
+      browser: type === 'full-monitor' ? 'all' : targetBrowser,
+      mode: type === 'full-monitor' ? undefined : targetMode,
       runs: runsCount,
       watchMinutes: type === 'discover-watch' ? mins : undefined,
       warmCache,
@@ -750,6 +835,10 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
       previewAction === 'discover-watch'
     ) {
       triggerAction(previewAction, targetPage === 'all' ? currentPageId : targetPage);
+      return;
+    }
+    if (previewAction === 'full-monitor') {
+      triggerAction('full-monitor', targetPage);
       return;
     }
     triggerAction(
@@ -904,6 +993,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     return buildTerminalCommand(action, {
       pageId: overridePage !== undefined ? overridePage : targetPage,
       browser: targetBrowser,
+      mode: targetMode,
       runs: runsCount,
       watchMinutes: overrideWatchMins ?? watchMinutes,
       warmCache,
@@ -962,11 +1052,11 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
         }`}
       >
         <span
-          className={`w-1.5 h-1.5 rounded-full ${
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
             isPass ? 'bg-emerald-400' : 'bg-rose-400'
           }`}
         />
-        <span>
+        <span className="truncate">
           {isPass ? 'Passed' : 'Failed'} {formatTimeAgo(info.timestamp, nowMs)}
         </span>
       </span>
@@ -1073,20 +1163,28 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
     );
   };
 
-  const neutralRowClass = `flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 border border-slate-300 dark:border-slate-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`;
+  const neutralRowClass = `flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-750 border border-slate-300 dark:border-slate-700/80 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`;
   const neutralTagClass =
-    'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100 border border-slate-300 dark:border-slate-600 shrink-0';
+    'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700 shrink-0';
   const primaryTagClass =
-    'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-950/35 text-white border border-white/25 shrink-0';
+    'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-800/90 text-slate-200 border border-slate-700 shrink-0';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-xs">
-      <div className="control-center relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="runner-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-xs"
+    >
+      <div
+        ref={containerRef}
+        className="control-center relative bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+      >
         <div className="sr-only" aria-live="polite">{isRunning ? `${ACTION_DISPLAY_NAMES[status?.type || previewAction]} running` : status?.finishedAt ? `${ACTION_DISPLAY_NAMES[status.type || previewAction]} finished` : 'Runner ready'}</div>
         {/* ========================================================
             TOP HEADER: Title + Live Run Status + Stop + Close
            ======================================================== */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+        <div className="flex items-center justify-between px-6 py-3 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`p-2 rounded-lg shrink-0 ${
@@ -1103,7 +1201,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h3 id="runner-modal-title" className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                   VestMind Monitoring Suite — Control Center
                 </h3>
                 {isRunning ? (
@@ -1124,14 +1222,14 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 ) : status?.finishedAt ? (
                   <span
                     className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold flex items-center gap-1 border ${
-                      (status.exitCode ?? 0) === 0
+                      isPass
                         ? 'bg-emerald-950 text-emerald-200 border-emerald-700'
                         : 'bg-rose-950 text-rose-200 border-rose-700'
                     }`}
                   >
-                    <CheckCircle2 className="w-3 h-3" />
+                    {isPass ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                     <span>
-                      {(status.exitCode ?? 0) === 0 ? 'Passed' : `Exit ${status.exitCode}`}
+                      {isPass ? 'Passed' : `Exit ${status.exitCode ?? 1}`}
                       {elapsedMs !== null ? ` · ${formatDurationMs(elapsedMs)}` : ''}
                     </span>
                   </span>
@@ -1144,6 +1242,17 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
                 Workspace: <code className="text-slate-700 dark:text-slate-300 font-semibold">{PROJECT_DIR}</code>
               </p>
+              {(isRunning || status?.finishedAt) && (
+                <div className="mt-1.5 w-full max-w-xl" aria-label="Runner progress">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-1">
+                    <span>{status?.currentLabel || 'Preparing run'}</span>
+                    <span>{status?.currentStep ?? 0}/{status?.totalSteps ?? 0} · {status?.progressPercent ?? 0}%</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={status?.progressPercent ?? 0}>
+                    <div className={`h-full transition-all duration-300 ${(status?.exitCode ?? 0) === 0 && status?.finishedAt ? 'bg-emerald-500' : 'bg-amber-500'}`} style={{ width: `${Math.max(0, Math.min(100, status?.progressPercent ?? 0))}%` }} />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1177,6 +1286,30 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
               </button>
             )}
 
+            {/* Status indicator icon in top right: Checkmark for pass, cross for fail */}
+            {!isRunning && status?.finishedAt && (
+              <div
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                  isPass
+                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-600/60'
+                    : 'bg-rose-950/80 text-rose-300 border-rose-600/60'
+                }`}
+                title={isPass ? 'Execution completed successfully (Passed)' : `Execution failed with exit code ${status.exitCode ?? 1}`}
+              >
+                {isPass ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Passed</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>Failed (Exit {status.exitCode ?? 1})</span>
+                  </>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onClose}
@@ -1207,11 +1340,11 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
               disabled={isRunning}
               value={targetPage}
               onChange={(e) => setTargetPage(e.target.value)}
-              className={`px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs ${FOCUS_RING}`}
+              className={`relative z-10 cursor-pointer px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs ${FOCUS_RING}`}
             >
-              <option value="all">All {availablePages.length} Pages</option>
+              <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">All {availablePages.length} Pages</option>
               {availablePages.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                   {p.name} ({p.id})
                 </option>
               ))}
@@ -1232,17 +1365,17 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
               disabled={isRunning}
               value={targetBrowser}
               onChange={(e) => setTargetBrowser(e.target.value)}
-              className={`px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs ${FOCUS_RING}`}
+              className={`relative z-10 cursor-pointer px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-xs ${FOCUS_RING}`}
             >
               {BROWSER_TARGETS.map((b) => (
-                <option key={b.value} value={b.value}>
+                <option key={b.value} value={b.value} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                   {b.label}
                 </option>
               ))}
             </select>
           </div>
 
-          {/* 3. Auth Switch */}
+          {/* 3. Auth Session / Mode Selector (Public, Authenticated, Both) */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200">
               <span>Auth Session</span>
@@ -1250,36 +1383,51 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 MODE={targetMode}
               </span>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={targetMode === 'auth'}
-              disabled={isRunning}
-              onClick={() => setTargetMode((prev) => (prev === 'auth' ? 'public' : 'auth'))}
-              title={
-                targetMode === 'auth'
-                  ? 'Authenticated mode enabled (sends .auth/vest.json storageState)'
-                  : 'Public mode (clean context, no authentication state sent)'
-              }
-              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
-                targetMode === 'auth'
-                  ? 'bg-amber-950/50 border-amber-700 text-amber-100 font-semibold'
-                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium'
-              } ${FOCUS_RING}`}
+            <div
+              role="group"
+              aria-label="Auth Session Mode"
+              className="inline-flex h-[34px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-0.5 text-xs shadow-xs"
             >
-              <span>{targetMode === 'auth' ? 'Authenticated' : 'Public'}</span>
-              <span
-                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                  targetMode === 'auth' ? 'bg-amber-500' : 'bg-slate-400 dark:bg-slate-700'
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={() => setTargetMode('public')}
+                title="Public mode (clean context, no authentication state sent)"
+                className={`flex-1 rounded-md px-2 py-1 font-medium transition-all ${FOCUS_RING} ${
+                  targetMode === 'public'
+                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                <span
-                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-                    targetMode === 'auth' ? 'translate-x-3.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </span>
-            </button>
+                Public
+              </button>
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={() => setTargetMode('auth')}
+                title="Authenticated mode enabled (sends .auth/vest.json storageState)"
+                className={`flex-1 rounded-md px-2 py-1 font-medium transition-all ${FOCUS_RING} ${
+                  targetMode === 'auth'
+                    ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                Auth
+              </button>
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={() => setTargetMode('both')}
+                title="Test both Public and Authenticated modes"
+                className={`flex-1 rounded-md px-2 py-1 font-medium transition-all ${FOCUS_RING} ${
+                  targetMode === 'both'
+                    ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                Both
+              </button>
+            </div>
           </div>
 
           {/* 4. Runs 1-10 Stepper with validation */}
@@ -1469,26 +1617,29 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  {/* 1.1 Run All Tests */}
+                  {/* 1.1 Full Monitoring Run */}
                   <div className="group flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isRunning}
-                      onClick={() => triggerAction('all', 'all')}
+                      onClick={() => triggerAction('full-monitor', targetPage)}
                       className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Play className="w-3.5 h-3.5 fill-current shrink-0" />
-                        <span className="truncate">Run All Tests</span>
-                        {renderLastRunBadge('all')}
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <Play className="w-3.5 h-3.5 fill-current shrink-0 text-emerald-300" />
+                        <span className="truncate">Full Monitoring Run</span>
                       </span>
-                      <span className={primaryTagClass}>Full Suite</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('full-monitor')}
+                        <span className={primaryTagClass}>Full Suite</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-emerald-200/70 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
-                      actionKey="all"
-                      actionLabel="Run All Tests"
-                      tooltipTitle="Run All Tests (Full Suite)"
-                      tooltipDescription="Executes the entire monitoring pipeline sequentially across all configured pages and browsers, compiling summary reports and updating dashboard indices."
+                      actionKey="full-monitor"
+                      actionLabel="Full Monitoring Run"
+                      tooltipTitle="Full Monitoring Run"
+                      tooltipDescription="Collects all configured monitoring coverage, analyzes the generated batch, validates diagnostics, synchronizes local dashboard data, and refreshes the dashboard only after successful validation."
                       tooltipPoints={[
                         'Phase 2: Capabilities Probe',
                         'Phase 1: Element Baselines',
@@ -1497,10 +1648,10 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                         'Phase 7: Dashboard JSON Aggregation',
                       ]}
                       tooltipColor="text-emerald-400"
-                      copied={copiedActionKey === 'all'}
+                      copied={copiedActionKey === 'full-monitor'}
                       onCopy={() => {
-                        setPreviewAction('all');
-                        copyTextToClipboard(getCmdForAction('all', 'all'), 'all');
+                        setPreviewAction('full-monitor');
+                        copyTextToClipboard(getCmdForAction('full-monitor', 'all'), 'full-monitor');
                       }}
                     />
                   </div>
@@ -1513,15 +1664,18 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('vitals')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <Play className="w-3.5 h-3.5 fill-current shrink-0 text-blue-400" />
                         <span className="truncate">
                           Performance ({runsCount} {runsCount === 1 ? 'run' : 'runs'}
                           {warmCache ? ', Warm' : ''})
                         </span>
-                        {renderLastRunBadge('vitals')}
                       </span>
-                      <span className={primaryTagClass}>Core Vitals</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('vitals')}
+                        <span className={primaryTagClass}>Core Vitals</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="vitals"
@@ -1550,12 +1704,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('accessibility')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <Eye className="w-3.5 h-3.5 shrink-0 text-purple-400" />
                         <span className="truncate">Run A11y Audit</span>
-                        {renderLastRunBadge('accessibility')}
                       </span>
-                      <span className={primaryTagClass}>WCAG Audit</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('accessibility')}
+                        <span className={primaryTagClass}>WCAG Audit</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="accessibility"
@@ -1583,12 +1740,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('elements')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <CheckSquare className="w-3.5 h-3.5 shrink-0" />
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <CheckSquare className="w-3.5 h-3.5 shrink-0 text-rose-400" />
                         <span className="truncate">Run Element Check</span>
-                        {renderLastRunBadge('elements')}
                       </span>
-                      <span className={primaryTagClass}>DOM Baseline</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('elements')}
+                        <span className={primaryTagClass}>DOM Baseline</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="elements"
@@ -1616,12 +1776,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('probe', 'all')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <Cpu className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                         <span className="truncate">Probe Browser Capabilities</span>
-                        {renderLastRunBadge('probe')}
                       </span>
-                      <span className={neutralTagClass}>Engine Probe</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('probe')}
+                        <span className={neutralTagClass}>Engine Probe</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="probe"
@@ -1649,14 +1812,17 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('page')}
                       className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-100 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <Play className="w-3.5 h-3.5 text-emerald-500 fill-current shrink-0" />
                         <span className="truncate">All Stages: {resolvedPageLabel}</span>
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
                         {renderLastRunBadge('page')}
-                      </span>
-                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-200 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100 border border-emerald-400/40 shrink-0">
-                        Single Page
-                      </span>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-200 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100 border border-emerald-400/40 shrink-0">
+                          Single Page
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-emerald-400/80 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="page"
@@ -1705,16 +1871,19 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       }
                       className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-teal-950 dark:text-teal-100 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/70 border border-teal-300 dark:border-teal-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <Compass className="w-3.5 h-3.5 text-teal-500 dark:text-teal-400 shrink-0" />
                         <span className="truncate">
                           Interactive Watch (max {watchMinutes}m)
                         </span>
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
                         {renderLastRunBadge('discover-watch')}
-                      </span>
-                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-teal-200 text-teal-950 dark:bg-teal-900 dark:text-teal-100 border border-teal-400/40 shrink-0">
-                        0.5s Watch
-                      </span>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-teal-200 text-teal-950 dark:bg-teal-900 dark:text-teal-100 border border-teal-400/40 shrink-0">
+                          0.5s Watch
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-teal-400/80 shrink-0" />
+                      </div>
                     </button>
 
                     {/* Configurable max watch duration stepper (1–10m) */}
@@ -1782,12 +1951,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       }
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <Compass className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                         <span className="truncate">Discover Dynamic DOM</span>
-                        {renderLastRunBadge('discover')}
                       </span>
-                      <span className={neutralTagClass}>15s Observer</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('discover')}
+                        <span className={neutralTagClass}>15s Observer</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="discover"
@@ -1823,12 +1995,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       }
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <Compass className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                         <span className="truncate">Fast Static Scan</span>
-                        {renderLastRunBadge('discover-fast')}
                       </span>
-                      <span className={neutralTagClass}>Static Scan</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('discover-fast')}
+                        <span className={neutralTagClass}>Static Scan</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="discover-fast"
@@ -1859,12 +2034,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('auth-build', 'all')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="truncate">Build Auth (.env)</span>
-                        {renderLastRunBadge('auth-build')}
                       </span>
-                      <span className={neutralTagClass}>Token Build</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('auth-build')}
+                        <span className={neutralTagClass}>Token Build</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="auth-build"
@@ -1892,12 +2070,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('auth-save', 'all')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <KeyRound className="w-3.5 h-3.5 text-orange-400 shrink-0" />
                         <span className="truncate">Save Auth (CDP 9222)</span>
-                        {renderLastRunBadge('auth-save')}
                       </span>
-                      <span className={neutralTagClass}>Session Export</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('auth-save')}
+                        <span className={neutralTagClass}>Session Export</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="auth-save"
@@ -1941,12 +2122,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('emit-dashboard', 'all')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <RefreshCw className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                         <span className="truncate">Refresh Dashboard Data</span>
-                        {renderLastRunBadge('emit-dashboard')}
                       </span>
-                      <span className={neutralTagClass}>Sync Metrics</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('emit-dashboard')}
+                        <span className={neutralTagClass}>Sync Metrics</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="emit-dashboard"
@@ -1973,12 +2157,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('emit-sample', 'all')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <Database className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                         <span className="truncate">Load Mock Demo Data</span>
-                        {renderLastRunBadge('emit-sample')}
                       </span>
-                      <span className={neutralTagClass}>Demo Data</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('emit-sample')}
+                        <span className={neutralTagClass}>Demo Data</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="emit-sample"
@@ -2002,12 +2189,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                       onClick={() => triggerAction('report', 'all')}
                       className={neutralRowClass}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
                         <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                         <span className="truncate">Generate HTML/MD Report</span>
-                        {renderLastRunBadge('report')}
                       </span>
-                      <span className={neutralTagClass}>HTML &amp; MD</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderLastRunBadge('report')}
+                        <span className={neutralTagClass}>HTML &amp; MD</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </div>
                     </button>
                     <RowSecondaryActions
                       actionKey="report"
@@ -2032,16 +2222,19 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                         onClick={() => triggerAction('clean-results', 'all')}
                         className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-800 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                       >
-                        <span className="flex items-center gap-2 min-w-0">
+                        <span className="flex items-center gap-2 min-w-0 flex-1">
                           <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                           <span className="truncate">
                             Clear History / Results ({resultsCount})
                           </span>
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
                           {renderLastRunBadge('clean-results')}
-                        </span>
-                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-200 text-rose-950 dark:bg-rose-900/90 dark:text-rose-100 border border-rose-400/40 shrink-0">
-                          Reset Data
-                        </span>
+                          <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-200 text-rose-950 dark:bg-rose-900/90 dark:text-rose-100 border border-rose-400/40 shrink-0">
+                            Reset Data
+                          </span>
+                          <ChevronRight className="w-3.5 h-3.5 text-rose-400/80 shrink-0" />
+                        </div>
                       </button>
                       <RowSecondaryActions
                         actionKey="clean-results"
@@ -2372,12 +2565,12 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 ) : status?.finishedAt ? (
                   <span
                     className={`flex items-center gap-1.5 font-semibold ${
-                      (status.exitCode ?? 0) === 0 ? 'text-emerald-400' : 'text-rose-400'
+                      isPass ? 'text-emerald-400' : 'text-rose-400'
                     }`}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {isPass ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
                     <span>
-                      Completed (exit {status.exitCode ?? 0})
+                      {isPass ? 'Completed successfully' : `Completed with errors (exit ${status.exitCode ?? 1})`}
                       {elapsedMs !== null ? ` in ${formatDurationMs(elapsedMs)}` : ''} at{' '}
                       {new Date(status.finishedAt).toLocaleTimeString()}
                     </span>
@@ -2466,7 +2659,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
           <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" onMouseDown={(event) => event.target === event.currentTarget && closePendingRun()}>
             <div ref={pendingDialogRef} role="dialog" aria-modal="true" aria-labelledby="confirm-run-title" className="w-full max-w-[560px] rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
               <div className="flex items-start gap-3"><span className="rounded-lg border border-emerald-800 bg-emerald-950 p-2 text-emerald-300"><Play className="h-5 w-5" /></span><div><h3 id="confirm-run-title" className="text-lg font-bold">Run {ACTION_DISPLAY_NAMES[pendingRun.type]}?</h3><p className="mt-1 text-sm text-slate-300">Review the active configuration and exact terminal command before starting this run.</p></div></div>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs">{[targetPage, targetBrowser, targetMode === 'auth' ? 'Auth' : 'Public', `${runsCount} runs`, warmCache ? 'Warm cache' : 'Cold cache', headedMode ? 'Headed' : 'Headless'].map(value => <span key={value} className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono text-slate-200">{value}</span>)}</div>
+              <div className="mt-4 flex flex-wrap gap-2 text-xs">{[targetPage, targetBrowser, targetMode === 'both' ? 'Both Modes' : targetMode === 'auth' ? 'Auth' : 'Public', `${runsCount} runs`, warmCache ? 'Warm cache' : 'Cold cache', headedMode ? 'Headed' : 'Headless'].map(value => <span key={value} className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono text-slate-200">{value}</span>)}</div>
               <div className="mt-4 inline-flex rounded-lg border border-slate-700 bg-slate-950 p-1 text-xs"><button type="button" onClick={() => setShellType('powershell')} className={`rounded px-3 py-1.5 ${shellType === 'powershell' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>PowerShell</button><button type="button" onClick={() => setShellType('bash')} className={`rounded px-3 py-1.5 ${shellType === 'bash' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>Bash</button><button type="button" onClick={() => setShellType('cmd')} className={`rounded px-3 py-1.5 ${shellType === 'cmd' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>CMD</button></div>
               <div className="relative mt-3 rounded-xl border border-slate-700 bg-slate-950 p-4 pr-20"><code className="block whitespace-pre-wrap break-words font-mono text-xs leading-5 text-emerald-200">{getCmdForAction(pendingRun.type, pendingRun.overridePage)}</code><button type="button" onClick={() => copyTextToClipboard(getCmdForAction(pendingRun.type, pendingRun.overridePage), `confirm-${pendingRun.type}`)} className="absolute right-2 top-2 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs hover:bg-slate-700">{copiedActionKey === `confirm-${pendingRun.type}` ? 'Copied' : 'Copy'}</button></div>
               {isStaticHost && <p className="mt-3 text-xs text-amber-200">Remote execution is handled by GitHub Actions. Copy and run locally.</p>}

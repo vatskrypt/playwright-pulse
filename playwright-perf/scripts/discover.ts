@@ -293,6 +293,63 @@ export async function runDiscoveryCli(rawArgs: string[] = process.argv.slice(2))
     const markdownContent = generateDiscoveryMarkdownReport(report);
     fs.writeFileSync(mdPath, markdownContent, 'utf-8');
 
+    // 5. If interactive watch captured user actions, automatically stage them into config/pages.json
+    if (options.interactiveWatch && Array.isArray(report.recordedInteractions) && report.recordedInteractions.length > 0) {
+      try {
+        const pagesConfigPath = path.resolve(process.cwd(), 'config', 'pages.json');
+        if (fs.existsSync(pagesConfigPath)) {
+          const rawPages = fs.readFileSync(pagesConfigPath, 'utf-8');
+          const pages = JSON.parse(rawPages);
+          const pageEntry = pages.find((p: any) => p.id === pageId);
+          if (pageEntry) {
+            if (!pageEntry.variants) pageEntry.variants = {};
+            if (!pageEntry.variants[resolvedMode]) {
+              pageEntry.variants[resolvedMode] = {
+                url: pageEntry.url || targetUrl,
+                elements: [],
+                interactions: [],
+              };
+            }
+            const variantObj = pageEntry.variants[resolvedMode];
+            if (!Array.isArray(variantObj.interactions)) {
+              variantObj.interactions = [];
+            }
+
+            let addedCount = 0;
+            for (const rec of report.recordedInteractions) {
+              const alreadyExists = variantObj.interactions.some(
+                (existing: any) =>
+                  existing.selector === rec.selector &&
+                  existing.action === rec.action &&
+                  (existing.frame || 'main') === (rec.frame || 'main')
+              );
+              if (!alreadyExists) {
+                variantObj.interactions.push({
+                  name: rec.name,
+                  action: rec.action,
+                  selector: rec.selector,
+                  ...(rec.value ? { value: rec.value } : {}),
+                  ...(rec.frame ? { frame: rec.frame } : {}),
+                  ...(rec.expectedState ? { expectedState: rec.expectedState } : {}),
+                  waitMs: 300,
+                });
+                addedCount++;
+              }
+            }
+
+            if (addedCount > 0) {
+              fs.writeFileSync(pagesConfigPath, JSON.stringify(pages, null, 2) + '\n', 'utf-8');
+              console.log(
+                `\n[DOM Watch] Staged ${addedCount} recorded user interaction(s) into config/pages.json under "${pageId}" [${resolvedMode}] waiting for approval.`
+              );
+            }
+          }
+        }
+      } catch (err: any) {
+        console.warn(`[DOM Watch] Note: Could not automatically stage recorded interactions: ${err.message}`);
+      }
+    }
+
     console.log(`\n[DOM Discovery] Discovery Summary for "${pageId}":`);
     console.log(`  - Total Elements: ${report.totalElements} (Main: ${report.mainDocumentElements}, Iframes: ${report.iframeElements})`);
     console.log(`  - Dynamic Elements: ${report.summary.totalDynamicElements} | Modals/Dialogs: ${report.summary.totalModals}`);

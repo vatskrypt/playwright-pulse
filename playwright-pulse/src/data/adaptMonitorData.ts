@@ -556,10 +556,20 @@ export function adaptMonitorData(
   selectedBrowser: MonitorBrowser,
   activeMode?: 'public' | 'auth'
 ): ProductItem[] {
-  const DUAL_PAGES = new Set(['vest-call', 'vest-folio', 'vest-fire']);
-  const AUTH_ONLY = new Set(['vest-studio', 'vest-monitor']);
+  const configuredPages: Array<{ id: string; name: string; url: string; requiresAuth: boolean; supportedModes: Array<'public' | 'auth'> }> = [
+    { id: 'vest-home', name: 'VestMind Home', url: 'https://vestmind.in/', requiresAuth: false, supportedModes: ['public', 'auth'] },
+    { id: 'vest-call', name: 'VestCall', url: 'https://vestmind.in/stock-intel', requiresAuth: false, supportedModes: ['public', 'auth'] },
+    { id: 'vest-folio', name: 'VestFolio', url: 'https://vestmind.in/portfolio-analysis#overview', requiresAuth: false, supportedModes: ['public', 'auth'] },
+    { id: 'vest-fire', name: 'VestFire', url: 'https://vestmind.in/fire-number', requiresAuth: false, supportedModes: ['public', 'auth'] },
+    { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: true, supportedModes: ['public', 'auth'] },
+    { id: 'vest-monitor', name: 'VestMonitor', url: 'https://vestmind.in/portfolio-monitor', requiresAuth: true, supportedModes: ['public', 'auth'] },
+  ];
+  const DUAL_PAGES = new Set(['vest-call', 'vest-folio', 'vest-fire', 'vest-studio', 'vest-monitor', 'vest-home']);
+  const AUTH_ONLY = new Set<string>();
 
-  return dataset.index.pages.map((pageEntry) => {
+  const indexed = new Map(dataset.index.pages.map((page) => [page.id, page]));
+  const pageEntries = configuredPages.map((configured) => indexed.get(configured.id) ?? configured);
+  return pageEntries.map((pageEntry) => {
     const pageReport: MonitorPageReport = dataset.pages[pageEntry.id] ?? {
       schemaVersion: dataset.index.schemaVersion,
       generatedAt: dataset.index.generatedAt,

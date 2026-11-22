@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Download, Copy, Check, FileJson } from 'lucide-react';
 import { ProductItem } from '../types/playwright';
 import { EXPECTED_SCHEMA_VERSION, MonitorDataset } from '../types/monitor';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface ExportModalProps {
   products: ProductItem[];
@@ -16,6 +17,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const containerRef = useModalFocusTrap({ isOpen, onClose });
   if (!isOpen) return null;
 
   const [copied, setCopied] = useState(false);
@@ -92,23 +94,31 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/70 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="export-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/70 backdrop-blur-xs"
+    >
+      <div
+        ref={containerRef}
+        className="bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-[#2B3950] rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3950] bg-slate-50 dark:bg-[#19253B]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+            <div className="p-2 rounded-lg bg-slate-900 text-white dark:bg-[#2B3950] dark:text-[#F1F5F9]">
               <FileJson className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h3 id="export-modal-title" className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                   Export Contract Telemetry Data
                 </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold">
                   schemaVersion {exportPayload.schemaVersion}
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-[#A8B6CC]">
                 Exports loaded JSON dataset (/data/index.json, /data/pages/, /data/history/)
               </p>
             </div>
@@ -117,7 +127,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Close dialog"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] rounded-lg hover:bg-slate-100 dark:hover:bg-[#22324E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-5 h-5" />
           </button>

@@ -18,6 +18,7 @@ import type { Page, Frame } from '@playwright/test';
 import type { ElementInteractionMetadata } from '../interactionSchema.ts';
 import { guardDiscoveryPage } from '../interactionReplay.ts';
 import { exploreInteractions, type ExplorationOptions, type ExplorationAttempt } from './exploration.ts';
+import { assertProductionExecutionAllowed } from '../productionGuard.ts';
 
 export type DynamicUIClassification =
   | 'modal'
@@ -244,6 +245,21 @@ export interface VisibilityTransitionRecord {
   durationVisibleMs?: number;
 }
 
+export interface RecordedUserInteraction {
+  name: string;
+  action: 'click' | 'type';
+  selector: string;
+  value?: string;
+  frame?: string;
+  timestampMs?: number;
+  expectedState?: {
+    selector: string;
+    state: 'visible' | 'hidden' | 'checked' | 'selected' | 'expanded';
+    text?: string;
+    value?: string;
+  };
+}
+
 export interface DiscoveryTimelineEntry {
   timestampMs: number;
   phase:
@@ -293,6 +309,7 @@ export interface DiscoveryReport {
   mutationEvents: MutationEventRecord[];
   visibilityTransitions: VisibilityTransitionRecord[];
   discoveryTimeline: DiscoveryTimelineEntry[];
+  recordedInteractions?: RecordedUserInteraction[];
 
   summary: {
     totalInteractive: number;
@@ -338,17 +355,9 @@ export interface DiscoveryOptions {
  * Checks whether target URL is production and ensures ALLOW_PRODUCTION_TESTS is set.
  */
 export function assertProductionGuard(url: string, allowProdFlag?: boolean): void {
-  const isProd = /vestmind\.in/i.test(url);
-  const allowProd =
-    allowProdFlag ||
-    process.env.ALLOW_PRODUCTION_TESTS === 'true' ||
-    process.env.ALLOW_PRODUCTION_TESTS === '1';
-
-  if (isProd && !allowProd) {
-    throw new Error(
-      `[Production Guard] Target URL "${url}" is a production domain.\n` +
-        `Execution blocked to protect production. Pass --allow-prod or set ALLOW_PRODUCTION_TESTS=true to proceed.`
-    );
+  if (!/^https?:\/\//i.test(url)) return;
+  try { assertProductionExecutionAllowed(url, allowProdFlag); } catch {
+    throw new Error(`[Production Guard] Target URL "${url}" is a production domain. Execution blocked to protect production. Pass --allow-prod or set ALLOW_PRODUCTION_TESTS=true to proceed.`);
   }
 }
 
@@ -2139,11 +2148,267 @@ export async function installTemporalMonitor(
       attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden', 'aria-expanded', 'aria-modal', 'role'],
     });
 
+    const recordedInteractions: any[] = [];
+    const seenInteractions = new Set<string>();
+
+    function buildInteractionSelector(el: HTMLElement): { selector: string; accessibleName: string } {
+      const tag = el.tagName.toLowerCase();
+      const rawAria = (el.getAttribute('aria-label') || '').trim();
+      const testId = el.getAttribute('data-testid') || el.getAttribute('data-test');
+      if (testId) {
+        return { selector: `[data-testid="${CSS.escape(testId)}"]`, accessibleName: testId };
+      }
+      if (el.id && !/^[0-9]+$/.test(el.id) && !/^(ember|svelte|ng|react)-/.test(el.id)) {
+        return { selector: `#${CSS.escape(el.id)}`, accessibleName: el.id };
+      }
+
+      // Check if element is a holding item in an ordered or un-ordered holdings list (e.g. li.is-openable, li[data-holding])
+      if (tag === 'li' && (el.classList.contains('is-openable') || el.hasAttribute('data-holding'))) {
+        const allHoldings = Array.from(document.querySelectorAll<HTMLElement>('li.is-openable, li[data-holding]'));
+        const idx = allHoldings.indexOf(el);
+        if (idx !== -1) {
+          const itemNum = idx + 1;
+          const posSelector = `li.is-openable >> nth=${idx}`;
+          return {
+            selector: posSelector,
+            accessibleName: `Holding item ${itemNum}`,
+          };
+        }
+      }
+
+      for (const attr of Array.from(el.attributes)) {
+        // Skip purely numeric data attributes (like data-holding="118812") because they don't give a readable instrument name
+        if (attr.name.startsWith('data-') && !/^(data-v-|data-react|data-timestamp|data-idx)/i.test(attr.name) && attr.value && attr.value.length < 40 && !/^\d+$/.test(attr.value)) {
+          return { selector: `${tag}[${attr.name}="${CSS.escape(attr.value)}"]`, accessibleName: attr.value };
+        }
+      }
+
+      // Check if element has an application-level title/name child element (e.g. .vmb-tile-name, .title, h1-h6)
+      const semanticTitleEl = el.querySelector<HTMLElement>('.vmb-tile-name, [class*="-name"], [class*="-title"], h1, h2, h3, h4, h5, h6, strong');
+      const semanticTitle = semanticTitleEl ? (semanticTitleEl.innerText || semanticTitleEl.textContent || '').trim().replace(/\s+/g, ' ') : '';
+
+      const rawText = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+
+      // Clean volatile user/market data: strip numbers, currencies (₹, $, €, £), percentages, and dates
+      function cleanVolatileData(text: string): string {
+        return text
+          .replace(/[₹$€£]\s*[0-9,.]+/g, '')
+          .replace(/[0-9]+([.,][0-9]+)?%/g, '')
+          .replace(/\b[0-9]+([.,][0-9]+)?\b/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      const stableText = semanticTitle || cleanVolatileData(rawAria) || cleanVolatileData(rawText) || rawText;
+      const cleanName = (semanticTitle || rawAria || stableText || rawText).slice(0, 50);
+
+      // Prefer semantic title or stable text if available
+      if (semanticTitle && tag === 'button') {
+        const firstClass = el.className && typeof el.className === 'string'
+          ? el.className.split(/\s+/).find((c) => c && !c.includes(':') && !/^[0-9]/.test(c) && !c.startsWith('is-') && !c.startsWith('ng-'))
+          : '';
+        if (firstClass) {
+          return { selector: `${tag}.${CSS.escape(firstClass)}:has-text("${semanticTitle.replace(/"/g, '\\"')}")`, accessibleName: semanticTitle };
+        }
+        return { selector: `button:has-text("${semanticTitle.replace(/"/g, '\\"')}")`, accessibleName: semanticTitle };
+      }
+
+      // Prefer semantic text or class-based selectors over over-escaped aria-label
+      if (tag === 'button' && stableText && stableText.length <= 40) {
+        return { selector: `button:has-text("${stableText.replace(/"/g, '\\"')}")`, accessibleName: stableText };
+      }
+      if (tag === 'a' && stableText && stableText.length <= 40) {
+        return { selector: `a:has-text("${stableText.replace(/"/g, '\\"')}")`, accessibleName: stableText };
+      }
+      if (rawAria && rawAria.length <= 40 && !rawAria.includes('\\')) {
+        const cleanAria = cleanVolatileData(rawAria) || rawAria;
+        return { selector: `${tag}[aria-label="${cleanAria.replace(/"/g, '\\"')}"]`, accessibleName: cleanAria };
+      }
+      if (el.className && typeof el.className === 'string') {
+        const firstClass = el.className.split(/\s+/).find((c) => c && !c.includes(':') && !/^[0-9]/.test(c) && !c.startsWith('is-') && !c.startsWith('ng-'));
+        if (firstClass) {
+          if (stableText && stableText.length <= 50) {
+            return { selector: `${tag}.${CSS.escape(firstClass)}:has-text("${stableText.slice(0, 30).replace(/"/g, '\\"')}")`, accessibleName: cleanName || firstClass };
+          }
+          return { selector: `${tag}.${CSS.escape(firstClass)}`, accessibleName: cleanName || firstClass };
+        }
+      }
+      return { selector: buildSimpleSelector(el), accessibleName: cleanName || tag };
+    }
+
+    const clickListener = (e: MouseEvent) => {
+      try {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        const interactiveEl = target.closest('button, a, input, select, textarea, [role="button"], [role="tab"], [role="link"], [role="checkbox"], [role="menuitem"], summary') as HTMLElement | null || target;
+        if (interactiveEl.tagName.toLowerCase() === 'body' || interactiveEl.tagName.toLowerCase() === 'html') return;
+        const info = buildInteractionSelector(interactiveEl);
+        // If this click is on a close button inside a modal/sheet (e.g. × / Close)
+        // and the previous recorded interaction opened this modal, nest it into that interaction rather than creating a separate disconnected action
+        const insideDialog = interactiveEl.closest('dialog[open], [role="dialog"], .modal, .vmb-sheet, #vmbSheet, [aria-modal="true"]');
+        const isDismissButton = insideDialog && (
+          interactiveEl.matches('button.vmb-sheet-close, button.close, [data-dismiss], [data-close], [aria-label*="close" i]') ||
+          (interactiveEl.innerText || interactiveEl.textContent || '').trim() === '×' ||
+          /close/i.test(interactiveEl.getAttribute('aria-label') || '')
+        );
+
+        if (isDismissButton && recordedInteractions.length > 0) {
+          const lastInteraction = recordedInteractions[recordedInteractions.length - 1];
+          // Attach as teardown / closeAction of the opener
+          lastInteraction.closeAction = {
+            action: 'click',
+            selector: info.selector,
+            frame: fId === 'main' ? undefined : fId,
+            waitMs: 300,
+          };
+          return;
+        }
+
+        const dedupeKey = `click:${fId}:${info.selector}`;
+        if (!seenInteractions.has(dedupeKey)) {
+          seenInteractions.add(dedupeKey);
+          const rawName = info.accessibleName || interactiveEl.tagName.toLowerCase();
+
+          // Pre-capture element characteristics
+          const initialAriaExpanded = interactiveEl.getAttribute('aria-expanded');
+          const initialAriaSelected = interactiveEl.getAttribute('aria-selected');
+          const initialOpenDialogs = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"], .modal, .vmb-sheet, [aria-modal="true"]'));
+
+          const record: any = {
+            name: `Click ${rawName}`,
+            action: 'click',
+            selector: info.selector,
+            frame: fId === 'main' ? undefined : fId,
+            timestampMs: Math.round(performance.now() - startTime),
+          };
+          recordedInteractions.push(record);
+
+          // Observe post-click state after brief microtask/event-handling delay (~350ms)
+          setTimeout(() => {
+            try {
+              // 1. Did the clicked element disappear? (e.g. Skip tour / Close modal)
+              const stillInDom = document.contains(interactiveEl);
+              const isStillVisible = stillInDom && isElementVisible(interactiveEl);
+              if (!isStillVisible) {
+                record.expectedState = {
+                  selector: info.selector,
+                  state: 'hidden',
+                  ...(rawName ? { text: rawName } : {}),
+                };
+                return;
+              }
+
+              // 2. Did an aria-expanded state toggle to true?
+              const currentAriaExpanded = interactiveEl.getAttribute('aria-expanded');
+              if (currentAriaExpanded === 'true' && initialAriaExpanded !== 'true') {
+                record.expectedState = {
+                  selector: info.selector,
+                  state: 'expanded',
+                };
+                return;
+              }
+
+              // 3. Did an aria-selected state toggle to true (tab/pill)?
+              const currentAriaSelected = interactiveEl.getAttribute('aria-selected');
+              if (currentAriaSelected === 'true' && initialAriaSelected !== 'true') {
+                record.expectedState = {
+                  selector: info.selector,
+                  state: 'selected',
+                };
+                return;
+              }
+
+              // 4. Did a new modal, drawer, or sheet appear in the DOM?
+              const currentDialogs = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"], .modal, .vmb-sheet, #vmbSheet, [aria-modal="true"]'));
+              const newDialog = currentDialogs.find(d => !initialOpenDialogs.includes(d) && isElementVisible(d));
+              if (newDialog) {
+                const heading = newDialog.querySelector<HTMLElement>('h1, h2, h3, h4, #vmbSheetTitle, strong');
+                const headText = heading ? (heading.innerText || heading.textContent || '').trim().replace(/\s+/g, ' ') : '';
+                const diagSelector = newDialog.id ? `#${CSS.escape(newDialog.id)}` : (heading && heading.id ? `#${CSS.escape(heading.id)}` : 'div[role="dialog"]');
+                record.expectedState = {
+                  selector: (heading && heading.id) ? `#${CSS.escape(heading.id)}` : diagSelector,
+                  state: 'visible',
+                  ...(headText ? { text: headText.slice(0, 80) } : {}),
+                };
+
+                // Find close/dismiss button inside the newly opened modal/sheet
+                const closeBtn = newDialog.querySelector<HTMLElement>(
+                  'button[aria-label="Close"], button[aria-label*="close" i], button.vmb-sheet-close, button.close, button:has-text("×"), [data-dismiss], [data-close]'
+                ) || Array.from(newDialog.querySelectorAll<HTMLElement>('button')).find(b => (b.innerText || b.textContent || '').trim() === '×');
+
+                if (closeBtn) {
+                  const closeInfo = buildInteractionSelector(closeBtn);
+                  record.closeAction = {
+                    action: 'click',
+                    selector: closeInfo.selector,
+                    frame: fId === 'main' ? undefined : fId,
+                    waitMs: 300,
+                  };
+                } else {
+                  // Fallback: press Escape to close dialog
+                  record.closeAction = {
+                    action: 'press',
+                    value: 'Escape',
+                    frame: fId === 'main' ? undefined : fId,
+                    waitMs: 300,
+                  };
+                }
+                return;
+              }
+
+              // 5. Default fallback: the element itself was clicked and remains visible
+              record.expectedState = {
+                selector: info.selector,
+                state: 'visible',
+                ...(rawName ? { text: rawName } : {}),
+              };
+            } catch {}
+          }, 350);
+        }
+      } catch {}
+    };
+
+    const changeListener = (e: Event) => {
+      try {
+        const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;
+        if (!target) return;
+        const tag = target.tagName.toLowerCase();
+        if (tag === 'input' || tag === 'textarea') {
+          const type = (target as HTMLInputElement).type || '';
+          if (type === 'password') return;
+          const info = buildInteractionSelector(target);
+          const dedupeKey = `type:${fId}:${info.selector}`;
+          if (!seenInteractions.has(dedupeKey)) {
+            seenInteractions.add(dedupeKey);
+            const rawName = info.accessibleName || target.name || tag;
+            const typedVal = target.value ? target.value.slice(0, 50) : undefined;
+            recordedInteractions.push({
+              name: `Type into ${rawName}`,
+              action: 'type',
+              selector: info.selector,
+              value: typedVal,
+              frame: fId === 'main' ? undefined : fId,
+              timestampMs: Math.round(performance.now() - startTime),
+              expectedState: {
+                selector: info.selector,
+                state: 'visible',
+                ...(typedVal ? { value: typedVal } : {}),
+              },
+            });
+          }
+        }
+      } catch {}
+    };
+
+    window.addEventListener('click', clickListener, true);
+    window.addEventListener('change', changeListener, true);
+
     (window as any).__vestmindTemporalMonitor = {
       observer,
       startTime,
       mutations,
       transitions,
+      recordedInteractions,
     };
   }, frameId);
 }
@@ -2156,14 +2421,16 @@ export async function harvestTemporalData(
 ): Promise<{
   mutations: MutationEventRecord[];
   transitions: VisibilityTransitionRecord[];
+  recordedInteractions: RecordedUserInteraction[];
 }> {
   return await target.evaluate(() => {
     (window as any).__name = (window as any).__name || ((fn: any) => fn);
     const monitor = (window as any).__vestmindTemporalMonitor;
-    if (!monitor) return { mutations: [], transitions: [] };
+    if (!monitor) return { mutations: [], transitions: [], recordedInteractions: [] };
     return {
       mutations: [...monitor.mutations],
       transitions: [...monitor.transitions],
+      recordedInteractions: monitor.recordedInteractions ? [...monitor.recordedInteractions] : [],
     };
   });
 }
@@ -2199,19 +2466,26 @@ export async function discoverPageElements(
     throw new Error('Run automatic exploration separately from manual watch so recorded paths start from a known initial state.');
   }
   const discoveryStarted = Date.now();
-  const guard = await guardDiscoveryPage(page, options.exploration?.urlPolicy);
+  // In interactive manual watch, the user freely explores the UI in a headed browser.
+  // We monitor violations to stop automated loops, but we do not crash or abort report generation
+  // if background analytics/telemetry or user exploration dispatches a harmless POST/telemetry event.
+  const guard = options.interactiveWatch ? null : await guardDiscoveryPage(page, options.exploration?.urlPolicy);
   try {
     const report = await observePageElements(page, { ...options,
       includeHidden: options.includeHidden || Boolean(options.exploration),
-      shouldStop: () => Boolean(options.shouldStop?.() || guard.violations.length),
+      shouldStop: () => Boolean(options.shouldStop?.() || (guard && guard.violations.length)),
     });
-    await guard.assert();
+    if (guard) {
+      await guard.assert();
+    }
     report.mode = options.mode ?? 'public';
     if (options.exploration) {
       const explored = await exploreInteractions(page, report, options.exploration,
         target => observePageElements(target, { ...options, exploration: undefined, includeHidden: true,
           settleMs: 0, monitoringTimeoutMs: 0, enableMutationObserver: false, interactiveWatch: false }), options.shouldStop);
-      await guard.assert();
+      if (guard) {
+        await guard.assert();
+      }
       report.elements = explored.elements;
       report.totalElements = explored.elements.length;
       report.mainDocumentElements = explored.elements.filter(el => el.frameId === 'main').length;
@@ -2228,7 +2502,11 @@ export async function discoverPageElements(
       report.summary.monitoringDurationMs = Date.now() - discoveryStarted;
     }
     return report;
-  } finally { await guard.dispose(); }
+  } finally {
+    if (guard) {
+      await guard.dispose();
+    }
+  }
 }
 
 async function observePageElements(
@@ -2318,8 +2596,10 @@ async function observePageElements(
 
   const allMutations: MutationEventRecord[] = [];
   const allTransitions: VisibilityTransitionRecord[] = [];
+  const allRecordedInteractions: RecordedUserInteraction[] = [];
   const seenMutationKeys = new Set<string>();
   const seenTransitionKeys = new Set<string>();
+  const seenRecordedInteractionKeys = new Set<string>();
 
   async function harvestAllFramesTemporal(): Promise<void> {
     if (!enableMutationObserver || page.isClosed()) return;
@@ -2327,6 +2607,7 @@ async function observePageElements(
       const data = await harvestTemporalData(target).catch(() => ({
         mutations: [] as MutationEventRecord[],
         transitions: [] as VisibilityTransitionRecord[],
+        recordedInteractions: [] as RecordedUserInteraction[],
       }));
       for (const m of data.mutations) {
         const key = `${m.timestampMs}|${m.frameId}|${m.type}|${m.targetSelector}`;
@@ -2340,6 +2621,13 @@ async function observePageElements(
         if (!seenTransitionKeys.has(key)) {
           seenTransitionKeys.add(key);
           allTransitions.push(t);
+        }
+      }
+      for (const ri of data.recordedInteractions || []) {
+        const key = `${ri.action}|${ri.frame || 'main'}|${ri.selector}`;
+        if (!seenRecordedInteractionKeys.has(key)) {
+          seenRecordedInteractionKeys.add(key);
+          allRecordedInteractions.push(ri);
         }
       }
     };
@@ -2706,6 +2994,7 @@ async function observePageElements(
     mutationEvents: allMutations,
     visibilityTransitions: allTransitions,
     discoveryTimeline: timeline,
+    recordedInteractions: allRecordedInteractions,
     summary: {
       totalInteractive: allElements.length,
       totalVisible,
