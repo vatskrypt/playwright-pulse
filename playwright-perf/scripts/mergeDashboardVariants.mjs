@@ -12,6 +12,7 @@ for (const file of fs.readdirSync(pagesDir).filter((name) => name.endsWith('.jso
   if (!fs.existsSync(oldPath)) continue;
   const current = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
   const old = JSON.parse(fs.readFileSync(oldPath, 'utf8'));
+  let preservedDefault = null;
   for (const mode of ['public', 'auth']) {
     const oldVariant = old.variants?.[mode];
     const newVariant = current.variants?.[mode];
@@ -21,7 +22,17 @@ for (const file of fs.readdirSync(pagesDir).filter((name) => name.endsWith('.jso
     );
     if (!newHasMeasured) {
       current.variants = { ...(current.variants || {}), [mode]: oldVariant };
+      // Keep legacy consumers in sync with the preserved variant. Newer views
+      // read variants directly, while older cards still read top-level fields.
+      if (!preservedDefault) preservedDefault = oldVariant;
     }
+  }
+  if (preservedDefault) {
+    const currentHasMeasured = Object.values(current.browsers || {}).some((browser) =>
+      Object.values(browser?.vitals || {}).some((metric) => metric?.status === 'measured' && metric?.median != null)
+    );
+    if (!currentHasMeasured && preservedDefault.browsers) current.browsers = preservedDefault.browsers;
+    if (preservedDefault.elements && (!current.elements || current.elements.status === 'not_measured')) current.elements = preservedDefault.elements;
   }
   fs.writeFileSync(currentPath, JSON.stringify(current, null, 2));
 }
