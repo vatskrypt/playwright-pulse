@@ -403,7 +403,14 @@ export default function App() {
         batchId: selectedBatch,
         timeRange: selectedRange as '24h' | '7d' | '30d' | 'all' | undefined,
       });
-      if (resolution.kind !== 'unavailable') reports[product.id] = resolution.report;
+      if (resolution.kind !== 'unavailable') {
+        const report = resolution.report;
+        // Overview cards consume the legacy top-level browser map. Project the
+        // currently selected mode there while retaining the full variant map
+        // for detail views and comparisons.
+        const modeBrowsers = report.variants?.[activeMode]?.browsers;
+        reports[product.id] = modeBrowsers ? { ...report, browsers: modeBrowsers } : report;
+      }
     }
     return reports;
   }, [dataset, products, activeMode, diagnosticBrowser, selectedProductId, selectedProfile, selectedCache, selectedThrottling, selectedBatch, selectedRange]);
