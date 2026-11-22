@@ -91,7 +91,7 @@ jobs:
             # durable published record, while raw artifacts are only needed
             # for recent aggregation and trend evidence.
             if [ -d "playwright-perf/results" ]; then
-              find playwright-perf/results -type f -name '*.json' -printf '%T@ %p\n' | sort -rn | awk 'NR>2000 {sub(/^[^ ]+ /, ""); print}' | xargs -r rm -f
+              find playwright-perf/results/public playwright-perf/results/auth -type f -name '*.json' -printf '%f\t%p\n' 2>/dev/null | sort -r | awk -F'\t' 'NR>2000 {print $2}' | xargs -r rm -f
             fi
           else
             echo "No dashboard-data branch yet; starting fresh history."
@@ -182,6 +182,8 @@ jobs:
         working-directory: playwright-perf
         env:
           PULSE_BATCH_ID: ${{ steps.batch_identity.outputs.batch_id }}
+          PAGE: ${{ inputs.page }}
+          MODE: ${{ inputs.mode || 'all' }}
         run: |
           npm run report
           node scripts/mergeDashboardVariants.mjs reports/dashboard reports/dashboard-previous
@@ -298,7 +300,7 @@ jobs:
           if [ -d "playwright-perf/results" ]; then
             cp -r playwright-perf/results/. "$TMP_REPO/raw-results/" || true
             find "$TMP_REPO/raw-results" -type f -name "*.png" -delete || true
-            find "$TMP_REPO/raw-results" -type f -name '*.json' -printf '%T@ %p\n' | sort -rn | awk 'NR>2000 {sub(/^[^ ]+ /, ""); print}' | xargs -r rm -f
+            find "$TMP_REPO/raw-results/public" "$TMP_REPO/raw-results/auth" -type f -name '*.json' -printf '%f\t%p\n' 2>/dev/null | sort -r | awk -F'\t' 'NR>2000 {print $2}' | xargs -r rm -f
           fi
           cd "$TMP_REPO"
           git config user.name "github-actions[bot]"

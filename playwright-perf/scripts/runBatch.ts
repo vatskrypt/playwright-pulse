@@ -42,12 +42,17 @@ if (process.env.MODE?.trim().toLowerCase() === 'all') {
 } else {
   for (const page of primaryPages) validateCoverageSelection(matrix, [page.id], page.mode ?? (page.requiresAuth ? 'auth' : 'public'), requestedProjects);
 }
-const elementPages = primaryPages.map(p => ({ id: p.id, mode: p.mode ?? (p.requiresAuth ? 'auth' : 'public'), url: p.url }));
+const elementSpecFiles = fs.readdirSync(path.join(root, 'tests', 'elements'))
+  .filter((f) => f.endsWith('.spec.ts'));
+const hasElementSpec = (id: string, mode: string) =>
+  elementSpecFiles.some((f) => f.endsWith(`-${id}.${mode}.spec.ts`) || f === `${id}.${mode}.spec.ts`);
+const elementPages = primaryPages
+  .map(p => ({ id: p.id, mode: p.mode ?? (p.requiresAuth ? 'auth' : 'public'), url: p.url }))
+  .filter(p => hasElementSpec(p.id, p.mode));
 // The unfiltered element suite discovers the explicit spec files in tests/elements (*.spec.ts),
 // where 3 pages have both auth + public specs and 3 have single specs (total 9 spec files).
 // When unscoped (no PAGE or MODE filter), the expected count is the number of element spec files.
-const elementSpecFilesCount = fs.readdirSync(path.join(root, 'tests', 'elements'))
-  .filter((f) => f.endsWith('.spec.ts')).length;
+const elementSpecFilesCount = elementSpecFiles.length;
 const elementTargetCount = process.env.PAGE || process.env.MODE
   ? elementPages.length
   : elementSpecFilesCount;
@@ -93,8 +98,8 @@ save();
 const env = { ...process.env, PULSE_BATCH_ID: batchId, WARM_CACHE: '0' };
 const commandArgs = (d: typeof definitions[number]) => {
   const args = ['test', d.target, ...d.projects.map(p => `--project=${p}`)];
-  if (d.category === 'elements' && (process.env.PAGE || process.env.MODE)) {
-    const scope = primaryPages.map(p => `${p.id} (${p.mode})`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  if (d.category === 'elements' && (process.env.PAGE || process.env.MODE) && elementPages.length > 0) {
+    const scope = elementPages.map(p => `${p.id} (${p.mode})`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
     args.push('--grep', scope);
   }
   return args;

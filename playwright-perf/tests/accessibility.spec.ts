@@ -25,7 +25,8 @@ const settings = getSettings();
 const activePages = getActivePages();
 
 for (const pageConfig of activePages) {
-  test.describe(`[${pageConfig.id}] Accessibility Audit`, () => {
+  const pageMode = pageConfig.mode ?? (pageConfig.requiresAuth ? 'auth' : 'public');
+  test.describe(`[${pageConfig.id}] (${pageMode}) Accessibility Audit`, () => {
     test(`axe-core WCAG audit on separate load`, async ({ browser, browserName }, testInfo) => {
       assertProductionExecutionAllowed(pageConfig.url);
       const timestamp = new Date().toISOString();
@@ -85,6 +86,7 @@ for (const pageConfig of activePages) {
 
         // 5. Save per-browser a11y JSON result
         const runResult: AccessibilityRunResult = {
+          mode: pageMode,
           pageId: pageConfig.id,
           pageName: pageConfig.name,
           url: pageConfig.url,
@@ -99,7 +101,7 @@ for (const pageConfig of activePages) {
         expect(fs.existsSync(savedPath)).toBe(true);
 
         // 6. Synchronize cross-browser rule discrepancies across chromium/firefox/webkit
-        const discrepancies = syncCrossBrowserA11yDiscrepancies(pageConfig.id);
+        const discrepancies = syncCrossBrowserA11yDiscrepancies(pageConfig.id, pageMode);
 
         // Verify structure integrity
         expect(accessibility.totalViolationRules.status).toBe('measured');

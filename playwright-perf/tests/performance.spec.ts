@@ -47,8 +47,9 @@ const scheduledRuns = schedulePerformanceRuns(activePages, TOTAL_RUNS, SCHEDULE_
 
 for (const scheduled of scheduledRuns) {
   const pageConfig = scheduled.page;
+  const pageMode = pageConfig.mode ?? (pageConfig.requiresAuth ? 'auth' : 'public');
   const modeLabel = IS_WARM_CACHE ? 'WARM-CACHE' : 'cold load';
-  test.describe(`[${pageConfig.id}] Performance Benchmark (${modeLabel})`, () => {
+  test.describe(`[${pageConfig.id}] (${pageMode}) Performance Benchmark (${modeLabel})`, () => {
       const runIndex = scheduled.runNumber;
       test(`run #${runIndex} of ${TOTAL_RUNS} - ${modeLabel} navigation timing & web vitals`, async ({
         benchmarkContext, browser,
@@ -346,9 +347,9 @@ for (const scheduled of scheduledRuns) {
         const runResult: RunResult = {
           schemaVersion: 2,
           batchId: process.env.PULSE_BATCH_ID,
-          runId: `${testInfo.project.name}-${pageConfig.id}-${runIndex}-${timestamp}`,
+          runId: `${testInfo.project.name}-${pageConfig.id}-${pageMode}-${runIndex}-${timestamp}`,
           pageId: pageConfig.id,
-          mode: pageConfig.mode,
+          mode: pageMode,
           pageName: pageConfig.name,
           url: pageConfig.url,
           browser: testInfo.project.name,

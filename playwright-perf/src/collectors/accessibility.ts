@@ -165,8 +165,8 @@ export async function collectAccessibility(
 /**
  * Finds the most recent a11y-*.json file in a browser results directory.
  */
-function getLatestA11yFilePath(pageId: string, browser: string): string | null {
-  const dir = resultsDir(pageId, browser);
+function getLatestA11yFilePath(pageId: string, browser: string, mode?: 'public' | 'auth'): string | null {
+  const dir = resultsDir(pageId, browser, mode);
   if (!fs.existsSync(dir)) return null;
 
   const files = fs
@@ -183,7 +183,7 @@ function getLatestA11yFilePath(pageId: string, browser: string): string | null {
  * for a given pageId, flags any rule that appears in one browser but not the others,
  * and updates the crossBrowserDiscrepancies field in each browser's latest a11y JSON file.
  */
-export function syncCrossBrowserA11yDiscrepancies(pageId: string): {
+export function syncCrossBrowserA11yDiscrepancies(pageId: string, mode?: 'public' | 'auth'): {
   evaluatedBrowsers: string[];
   hasDiscrepancies: boolean;
   rules: A11yBrowserDiscrepancy[];
@@ -191,7 +191,7 @@ export function syncCrossBrowserA11yDiscrepancies(pageId: string): {
   const latestByBrowser = new Map<string, { filePath: string; data: AccessibilityRunResult }>();
 
   for (const browser of TARGET_BROWSERS) {
-    const filePath = getLatestA11yFilePath(pageId, browser);
+    const filePath = getLatestA11yFilePath(pageId, browser, mode);
     if (!filePath) continue;
     try {
       const raw = fs.readFileSync(filePath, 'utf-8');
