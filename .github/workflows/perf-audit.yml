@@ -87,6 +87,12 @@ jobs:
               cp -r "$TMP_HIST/dashboard" playwright-perf/reports/dashboard-previous || true
               echo "Restored previous dashboard snapshot for scoped-run merging."
             fi
+            # Keep the working copy bounded; dashboard JSON/history is the
+            # durable published record, while raw artifacts are only needed
+            # for recent aggregation and trend evidence.
+            if [ -d "playwright-perf/results" ]; then
+              find playwright-perf/results -type f -name '*.json' -printf '%T@ %p\n' | sort -rn | awk 'NR>2000 {sub(/^[^ ]+ /, ""); print}' | xargs -r rm -f
+            fi
           else
             echo "No dashboard-data branch yet; starting fresh history."
           fi
@@ -341,6 +347,7 @@ jobs:
           if [ -d "playwright-perf/results" ]; then
             cp -r playwright-perf/results/. "$TMP_REPO/raw-results/" || true
             find "$TMP_REPO/raw-results" -type f -name "*.png" -delete || true
+            find "$TMP_REPO/raw-results" -type f -name '*.json' -printf '%T@ %p\n' | sort -rn | awk 'NR>2000 {sub(/^[^ ]+ /, ""); print}' | xargs -r rm -f
           fi
           cd "$TMP_REPO"
           git config user.name "github-actions[bot]"
