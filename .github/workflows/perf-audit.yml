@@ -229,6 +229,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: perf-audit-reports
+          if-no-files-found: ignore
           path: |
             playwright-perf/reports/summary.html
             playwright-perf/reports/summary.md
