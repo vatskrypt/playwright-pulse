@@ -10,7 +10,6 @@ import { assertProductionExecutionAllowed } from '../src/productionGuard.ts';
 const root = path.resolve(import.meta.dirname, '..');
 const cli = path.join(root, 'node_modules', '@playwright', 'test', 'cli.js');
 const discoveryOnly = process.argv.includes('--discovery-only');
-if (process.env.QUICK_PERF === '1' && !process.env.PAGE) throw new Error('QUICK_PERF requires PAGE to limit the check to one page');
 const unknownArgs = process.argv.slice(2).filter((arg) => arg.startsWith('--') && arg !== '--discovery-only');
 if (unknownArgs.length) throw new Error(`Unsupported runBatch argument(s): ${unknownArgs.join(', ')}`);
 const batchId = `batch-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`;

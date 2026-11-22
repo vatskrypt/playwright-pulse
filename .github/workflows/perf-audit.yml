@@ -146,7 +146,7 @@ jobs:
       - name: Run validated monitoring batch
         working-directory: playwright-perf
         env:
-          PAGE: ${{ inputs.check == 'quick-performance' && (inputs.page || 'vest-call') || inputs.page }}
+          PAGE: ${{ inputs.page }}
           MODE: ${{ inputs.mode != 'all' && inputs.mode || '' }}
           RUNS: ${{ inputs.check == 'quick-performance' && '1' || inputs.runs || '5' }}
           QUICK_PERF: ${{ inputs.check == 'quick-performance' && '1' || '0' }}
