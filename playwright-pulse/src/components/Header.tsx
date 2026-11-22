@@ -45,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'comparison' as const, label: 'Overview', icon: BarChart3 },
     { id: 'dashboard' as const, label: 'Monitors', icon: Activity },
     { id: 'discovery' as const, label: 'DOM Discovery', icon: Compass },
-  ];
+  ].filter((item) => !isStaticHost || item.id !== 'discovery');
   const iconButton = 'flex h-10 w-10 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white';
 
   return <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white transition-colors dark:border-slate-800 dark:bg-slate-900">
@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 
       {/* Navigation cluster */}
-      <nav aria-label="Primary" className="hidden h-10 shrink-0 items-center gap-1 pr-3 md:flex">
+      <nav aria-label="Primary" className="hidden h-10 min-w-0 flex-1 items-center justify-center gap-1 md:flex">
         {navItems.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -195,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="space-y-0.5 md:hidden">
                   <button type="button" onClick={() => { setMenuOpen(false); setActiveView('dashboard'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Activity className="h-4 w-4" /><span>Monitors</span></button>
                   <button type="button" onClick={() => { setMenuOpen(false); setActiveView('comparison'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><BarChart3 className="h-4 w-4" /><span>Overview</span></button>
-                  <button type="button" onClick={() => { setMenuOpen(false); setActiveView('discovery'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Compass className="h-4 w-4" /><span>DOM Discovery</span></button>
+                  {!isStaticHost && <button type="button" onClick={() => { setMenuOpen(false); setActiveView('discovery'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Compass className="h-4 w-4" /><span>DOM Discovery</span></button>}
                   <button type="button" onClick={() => { setMenuOpen(false); onOpenSpecsModal(); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Code2 className="h-4 w-4" /><span>Specs</span></button>
                 </div>
 
