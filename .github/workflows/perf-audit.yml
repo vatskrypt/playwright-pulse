@@ -81,6 +81,11 @@ jobs:
               cp -r "$TMP_HIST/raw-results"/. playwright-perf/results/ || true
               echo "Restored previous batches from dashboard-data branch."
             fi
+            if [ -d "$TMP_HIST/dashboard" ]; then
+              mkdir -p playwright-perf/reports/dashboard
+              cp -r "$TMP_HIST/dashboard"/. playwright-perf/reports/dashboard/ || true
+              echo "Restored previous dashboard snapshot for scoped-run merging."
+            fi
           else
             echo "No dashboard-data branch yet; starting fresh history."
           fi
