@@ -1,0 +1,1584 @@
+{
+  "schemaVersion": 2,
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "runId": "firefox-vest-folio-auth-3-2026-11-23T03:12:31.244Z",
+  "pageId": "vest-folio",
+  "mode": "auth",
+  "pageName": "VestFolio",
+  "url": "https://vestmind.in/portfolio-analysis#overview",
+  "browser": "firefox",
+  "browserVersion": "159.0",
+  "runNumber": 3,
+  "runCount": 5,
+  "timestamp": "2026-11-23T03:12:31.244Z",
+  "environment": {
+    "capturedAt": "2026-11-23T03:12:40.026Z",
+    "os": "linux 7.0.0-1020-azure",
+    "arch": "x64",
+    "nodeVersion": "v22.23.5",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpuCount": 2,
+    "totalMemoryBytes": 8317022208,
+    "availableMemoryBytes": 6460825600,
+    "systemCpuUtilization": null,
+    "processCpuUtilization": null,
+    "processMemoryRssBytes": 191569920,
+    "availability": {
+      "systemCpuUtilization": false,
+      "processCpuUtilization": false
+    }
+  },
+  "profileFingerprint": "0a488574c0733f15",
+  "schedule": {
+    "seed": 0,
+    "round": 2,
+    "repetition": 3,
+    "warmupRuns": 1
+  },
+  "frames": [
+    {
+      "frameId": "main",
+      "parentFrameId": null,
+      "url": "https://vestmind.in/portfolio-analysis#overview",
+      "origin": "https://vestmind.in",
+      "isMainFrame": true,
+      "applicationLoaded": true,
+      "collectionStatus": "collected",
+      "navigationTimingAvailable": true,
+      "webVitalsAvailable": true,
+      "runtimeEvidenceAvailable": true,
+      "metrics": {
+        "navigationTiming": {
+          "startTime": 0,
+          "responseStart": 715,
+          "domContentLoadedEventEnd": 1878,
+          "loadEventEnd": 2126
+        },
+        "resourceCount": 52,
+        "lcp": null,
+        "cls": 0,
+        "interactionCount": 0,
+        "unsupported": []
+      }
+    }
+  ],
+  "interactionCoverage": {
+    "status": "no-interactions-configured",
+    "configuredCount": 0,
+    "successfulCount": 0,
+    "failedCount": 0,
+    "missingInpReason": "INP not measured, no approved interaction configured"
+  },
+  "interactionResults": [],
+  "deterministicMode": {
+    "enabled": false
+  },
+  "lifecycle": [
+    {
+      "stage": "setup",
+      "startedAt": "2026-11-23T03:12:31.244Z",
+      "endedAt": "2026-11-23T03:12:31.244Z",
+      "durationMs": 0,
+      "outcome": "completed"
+    },
+    {
+      "stage": "navigation",
+      "startedAt": "2026-11-23T03:12:33.765Z",
+      "endedAt": "2026-11-23T03:12:35.907Z",
+      "durationMs": 2142,
+      "outcome": "completed"
+    },
+    {
+      "stage": "readiness",
+      "startedAt": "2026-11-23T03:12:35.907Z",
+      "endedAt": "2026-11-23T03:12:36.006Z",
+      "durationMs": 99,
+      "outcome": "completed",
+      "reason": "condition-satisfied"
+    },
+    {
+      "stage": "interactions",
+      "startedAt": "2026-11-23T03:12:39.207Z",
+      "endedAt": "2026-11-23T03:12:39.207Z",
+      "durationMs": 0,
+      "outcome": "completed"
+    },
+    {
+      "stage": "settling",
+      "startedAt": "2026-11-23T03:12:39.207Z",
+      "endedAt": "2026-11-23T03:12:39.709Z",
+      "durationMs": 502,
+      "outcome": "timed-out",
+      "reason": "deadline-expired"
+    },
+    {
+      "stage": "metrics",
+      "startedAt": "2026-11-23T03:12:39.709Z",
+      "endedAt": "2026-11-23T03:12:39.716Z",
+      "durationMs": 7,
+      "outcome": "completed"
+    }
+  ],
+  "readiness": {
+    "strategy": "document-ready-state",
+    "deadlineMs": 30000,
+    "outcome": "completed",
+    "reason": "condition-satisfied",
+    "elapsedMs": 99
+  },
+  "settling": {
+    "strategy": "bounded-observation-window",
+    "deadlineMs": 500,
+    "outcome": "timed-out",
+    "reason": "deadline-expired",
+    "elapsedMs": 502
+  },
+  "warmCache": false,
+  "cacheMode": "cold",
+  "throttling": {
+    "applied": false,
+    "reason": "Engine does not support Chrome DevTools Protocol"
+  },
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 5000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "metrics": {
+    "navigationTiming": {
+      "totalNavigationTimeMs": {
+        "value": 2126,
+        "unit": "ms",
+        "status": "measured"
+      },
+      "segments": {
+        "prefetchQueue": {
+          "duration": {
+            "value": 0,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "redirect": {
+          "duration": {
+            "value": 0,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "dns": {
+          "duration": {
+            "value": 31,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 1.46,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "tcpConnect": {
+          "duration": {
+            "value": 225,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 10.58,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "tls": {
+          "duration": {
+            "value": 227,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 10.68,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "serverWait": {
+          "duration": {
+            "value": 230,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 10.82,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "contentDownload": {
+          "duration": {
+            "value": 0,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domProcessing": {
+          "duration": {
+            "value": 1410,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 66.32,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "loadEvent": {
+          "duration": {
+            "value": 1,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 0.05,
+            "unit": "%",
+            "status": "measured"
+          }
+        }
+      },
+      "milestones": {
+        "ttfb": {
+          "duration": {
+            "value": 715,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 33.63,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domInteractive": {
+          "duration": {
+            "value": 1858,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 87.39,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "domContentLoaded": {
+          "duration": {
+            "value": 1878,
+            "unit": "ms",
+            "status": "measured"
+          },
+          "percentage": {
+            "value": 88.33,
+            "unit": "%",
+            "status": "measured"
+          }
+        },
+        "firstPaint": {
+          "duration": {
+            "value": null,
+            "unit": "ms",
+            "status": "unavailable",
+            "reason": "first-paint entry not emitted by engine"
+          },
+          "percentage": {
+            "value": null,
+            "unit": "%",
+            "status": "unavailable",
+            "reason": "first-paint entry not emitted by engine"
+          }
+        },
+        "layoutAndPaint": {
+          "duration": {
+            "value": null,
+            "unit": "ms",
+            "status": "unavailable",
+            "reason": "first-paint unavailable"
+          },
+          "percentage": {
+            "value": null,
+            "unit": "%",
+            "status": "unavailable",
+            "reason": "first-paint unavailable"
+          }
+        },
+        "cdpLayoutDurationMs": {
+          "value": null,
+          "unit": "ms",
+          "status": "unavailable",
+          "reason": "Engine does not support Chrome DevTools Protocol"
+        }
+      },
+      "documentRequest": {
+        "url": "https://vestmind.in/portfolio-analysis",
+        "method": "GET",
+        "status": 200,
+        "transferSize": 13308,
+        "bodySize": 12896,
+        "headers": {
+          "server": "nginx/1.24.0 (Ubuntu)",
+          "cache-control": "public, max-age=0",
+          "content-type": "text/html; charset=UTF-8",
+          "content-encoding": "gzip"
+        }
+      }
+    },
+    "webVitals": {
+      "lcp": {
+        "value": null,
+        "unit": "ms",
+        "status": "not_measured",
+        "reason": "lcp-not-observed",
+        "observation": {
+          "scope": "main-document",
+          "apiSupported": true,
+          "observerRegistered": true,
+          "candidateCount": 0,
+          "latestCandidateTimestamp": null,
+          "initializedAt": 736,
+          "extractedAt": 5431,
+          "completionReason": "deadline-expired",
+          "visibilityState": "visible",
+          "documentLifecycle": "initial-navigation"
+        }
+      },
+      "inp": {
+        "value": null,
+        "unit": "ms",
+        "status": "not_measured",
+        "reason": "No scripted interactions configured in pages.json for this page"
+      },
+      "cls": {
+        "value": null,
+        "unit": "",
+        "status": "unsupported",
+        "reason": "browser-api-unsupported"
+      },
+      "fcp": {
+        "value": 1891,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "needs-improvement",
+        "crossCheckedValue": 1891
+      },
+      "ttfb": {
+        "value": 715,
+        "unit": "ms",
+        "status": "measured",
+        "rating": "good",
+        "crossCheckedValue": 715
+      }
+    },
+    "networkFootprint": {
+      "totalRequests": {
+        "value": 53,
+        "unit": "requests",
+        "status": "measured"
+      },
+      "totalPageWeightBytes": {
+        "value": 936482,
+        "unit": "bytes",
+        "status": "measured"
+      },
+      "jsSize": {
+        "bytes": {
+          "value": 264116,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 28.2,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 18,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "imagesMediaSize": {
+        "bytes": {
+          "value": 84567,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 9.03,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 6,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "cssWebfontSize": {
+        "bytes": {
+          "value": 534964,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 57.12,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 20,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "otherSize": {
+        "bytes": {
+          "value": 52835,
+          "unit": "bytes",
+          "status": "measured"
+        },
+        "percentage": {
+          "value": 5.64,
+          "unit": "%",
+          "status": "measured"
+        },
+        "requestCount": {
+          "value": 9,
+          "unit": "requests",
+          "status": "measured"
+        }
+      },
+      "statusDistribution": {
+        "status2xx": {
+          "value": 53,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status3xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status4xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "status5xx": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        },
+        "other": {
+          "value": 0,
+          "unit": "responses",
+          "status": "measured"
+        }
+      },
+      "redirectCount": {
+        "value": 0,
+        "unit": "redirects",
+        "status": "measured"
+      },
+      "slowRequests": [
+        {
+          "url": "https://vestmind.in/favicon-32.png",
+          "durationMs": 1140.76,
+          "resourceType": "image",
+          "status": 200
+        },
+        {
+          "url": "https://vestmind.in/apple-touch-icon.png",
+          "durationMs": 1139.72,
+          "resourceType": "image",
+          "status": 200
+        }
+      ],
+      "resourceWaterfall": [
+        {
+          "url": "https://vestmind.in/portfolio-analysis",
+          "resourceType": "document",
+          "status": 200,
+          "startOffsetMs": 0,
+          "durationMs": 940.01,
+          "transferSizeBytes": 13308,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/styles/vestmindcore.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 735.06,
+          "durationMs": 238.47,
+          "transferSizeBytes": 3659,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/i18n/vestmind-i18n.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 735.15,
+          "durationMs": 463.03,
+          "transferSizeBytes": 30147,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/manrope-latin.a30ddcd3.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 735.22,
+          "durationMs": 463.24,
+          "transferSizeBytes": 25273,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin.153fc85b.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 735.29,
+          "durationMs": 651.63,
+          "transferSizeBytes": 27785,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/tokens.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 735.35,
+          "durationMs": 651.71,
+          "transferSizeBytes": 1171,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/primary-menu.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736,
+          "durationMs": 687.69,
+          "transferSizeBytes": 21022,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/site-footer.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.13,
+          "durationMs": 650.99,
+          "transferSizeBytes": 2579,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/plan-cta/plan-cta.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.21,
+          "durationMs": 650.96,
+          "transferSizeBytes": 999,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/primary-button/primary-button.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.28,
+          "durationMs": 687.45,
+          "transferSizeBytes": 1287,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/portfolio-analysis/portfolio-analysis.css?v=56222dace9",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.38,
+          "durationMs": 876.48,
+          "transferSizeBytes": 28344,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/portfolio-analysis/connect-wizard.css?v=c571858d71",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.48,
+          "durationMs": 691.54,
+          "transferSizeBytes": 3859,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/product-banner.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.54,
+          "durationMs": 691.42,
+          "transferSizeBytes": 10768,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/styles/explainer.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 736.61,
+          "durationMs": 691.18,
+          "transferSizeBytes": 11545,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/logo/logo.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 736.68,
+          "durationMs": 691.2,
+          "transferSizeBytes": 1376,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 736.75,
+          "durationMs": 687.04,
+          "transferSizeBytes": 963,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu-post-login/primary-menu-post-login.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 736.83,
+          "durationMs": 874.51,
+          "transferSizeBytes": 4191,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/products-dropdown/products-dropdown.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 736.9,
+          "durationMs": 880.43,
+          "transferSizeBytes": 1169,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 736.98,
+          "durationMs": 875.84,
+          "transferSizeBytes": 23909,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/site-footer/site-footer.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 737.06,
+          "durationMs": 880.34,
+          "transferSizeBytes": 2432,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 737.45,
+          "durationMs": 879.96,
+          "transferSizeBytes": 4028,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/plan-cta/plan-cta.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 737.8,
+          "durationMs": 879.58,
+          "transferSizeBytes": 1578,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/styles/vestmind-atmosphere.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 738.12,
+          "durationMs": 879.31,
+          "transferSizeBytes": 4877,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/components/atmosphere/atmosphere.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 738.2,
+          "durationMs": 879.17,
+          "transferSizeBytes": 1951,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/config.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 942.92,
+          "durationMs": 674.49,
+          "transferSizeBytes": 591,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/tool-memory.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.08,
+          "durationMs": 674.37,
+          "transferSizeBytes": 3936,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/app.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.33,
+          "durationMs": 707.42,
+          "transferSizeBytes": 80132,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/templates/friendly-error.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.43,
+          "durationMs": 704.77,
+          "transferSizeBytes": 2202,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/logos/logos.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.52,
+          "durationMs": 892.52,
+          "transferSizeBytes": 13404,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/portfolio-analysis/connect-wizard.js?v=5f38213a07",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.6,
+          "durationMs": 892.51,
+          "transferSizeBytes": 15047,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/portfolio-analysis/portfolio-analysis.js?v=a2abaf4cc3",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.67,
+          "durationMs": 893.19,
+          "transferSizeBytes": 71168,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/analytics/vestmind-analytics.js",
+          "resourceType": "script",
+          "status": 200,
+          "startOffsetMs": 943.86,
+          "durationMs": 892.84,
+          "transferSizeBytes": 5892,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/i18n/vestmind-i18n.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 1207.01,
+          "durationMs": 629.98,
+          "transferSizeBytes": 5206,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/apple-touch-icon.png",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1213.56,
+          "durationMs": 1139.72,
+          "transferSizeBytes": 15887,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/favicon-32.png",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1214.11,
+          "durationMs": 1140.76,
+          "transferSizeBytes": 2339,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestmindExplained-1280.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1663.62,
+          "durationMs": 231.45,
+          "transferSizeBytes": 22051,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/QuestionsAboutVestmind-1280.avif",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1663.72,
+          "durationMs": 236.95,
+          "transferSizeBytes": 39061,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/api/portfolio-analysis/sources",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 1857.61,
+          "durationMs": 236,
+          "transferSizeBytes": 1364,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/api/portfolio-analysis/analysis",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 1859.59,
+          "durationMs": 244.34,
+          "transferSizeBytes": 32186,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/images/generated/VestMindIconTransparentBack-64.webp",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1859.67,
+          "durationMs": 233.05,
+          "transferSizeBytes": 1458,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/api/notifications/priority",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 1864.32,
+          "durationMs": 253.14,
+          "transferSizeBytes": 1542,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/a/ACg8ocIO2y1vMnvlXrADge8Uh3xLciHeneKdLxsmBeS0v0MnyY-QWAvK=s96-c",
+          "resourceType": "image",
+          "status": 200,
+          "startOffsetMs": 1864.52,
+          "durationMs": 47.02,
+          "transferSizeBytes": 3771,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "startOffsetMs": 1866.46,
+          "durationMs": 229.75,
+          "transferSizeBytes": 6371,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/api/i18n/languages",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 1870.42,
+          "durationMs": 238.72,
+          "transferSizeBytes": 989,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/api/auth/sso/me",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 1874.41,
+          "durationMs": 240.81,
+          "transferSizeBytes": 966,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/manrope-latin-ext.3911b66d.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 2199.09,
+          "durationMs": 233.77,
+          "transferSizeBytes": 15557,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin-ext.38e3b8fd.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 2199.19,
+          "durationMs": 236.53,
+          "transferSizeBytes": 22165,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-devanagari-devanagari.3b3cae4d.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 2199.27,
+          "durationMs": 243.38,
+          "transferSizeBytes": 121631,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-bengali-bengali.4ccdc626.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 2199.35,
+          "durationMs": 243.55,
+          "transferSizeBytes": 108159,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-gujarati-gujarati.ea048a83.woff2",
+          "resourceType": "font",
+          "status": 200,
+          "startOffsetMs": 2199.5,
+          "durationMs": 245.59,
+          "transferSizeBytes": 112707,
+          "renderBlockingCandidate": true
+        },
+        {
+          "url": "https://vestmind.in/api/journey/landing",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 3373.4,
+          "durationMs": 315.08,
+          "transferSizeBytes": 694,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/api/billing/subscription",
+          "resourceType": "fetch",
+          "status": 200,
+          "startOffsetMs": 3375.51,
+          "durationMs": 352.09,
+          "transferSizeBytes": 1238,
+          "renderBlockingCandidate": false
+        },
+        {
+          "url": "https://vestmind.in/api/analytics/collect",
+          "resourceType": "fetch",
+          "status": 202,
+          "startOffsetMs": 5870.83,
+          "durationMs": 236.72,
+          "transferSizeBytes": 548,
+          "renderBlockingCandidate": false
+        }
+      ],
+      "slowRequestThresholdMs": 1000,
+      "cdpPerformanceMetrics": {
+        "layoutDurationMs": {
+          "value": null,
+          "unit": "ms",
+          "status": "unavailable",
+          "reason": "Engine does not support Chrome DevTools Protocol"
+        },
+        "scriptDurationMs": {
+          "value": null,
+          "unit": "ms",
+          "status": "unavailable",
+          "reason": "Engine does not support Chrome DevTools Protocol"
+        },
+        "taskDurationMs": {
+          "value": null,
+          "unit": "ms",
+          "status": "unavailable",
+          "reason": "Engine does not support Chrome DevTools Protocol"
+        }
+      },
+      "mainThreadDiagnostics": {
+        "longTaskTotalMs": 0,
+        "longTaskCount": 0,
+        "scriptEvaluationMs": null,
+        "styleLayoutMs": null,
+        "parseResidualMs": null,
+        "loafSupported": false,
+        "loafFrames": []
+      },
+      "runHistory": {
+        "runNumber": 3,
+        "runCount": 5,
+        "timestamp": "2026-11-23T03:12:31.244Z"
+      }
+    },
+    "runtimeHealth": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiCalls": {
+        "totalCalls": {
+          "value": 7,
+          "unit": "calls",
+          "status": "measured"
+        },
+        "failedCalls": {
+          "value": 0,
+          "unit": "calls",
+          "status": "measured"
+        },
+        "errorRate": {
+          "value": 0,
+          "unit": "%",
+          "status": "measured"
+        },
+        "averageLatencyMs": {
+          "value": 268.6,
+          "unit": "ms",
+          "status": "measured"
+        },
+        "rawLatenciesMs": [
+          236,
+          244.34,
+          238.72,
+          240.81,
+          253.14,
+          315.08,
+          352.09
+        ],
+        "sampleCount": 7,
+        "calls": [
+          {
+            "url": "https://vestmind.in/api/portfolio-analysis/sources",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 236,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:35.872Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 233.23,
+              "downloadMs": 0.07
+            },
+            "sizes": {
+              "requestHeadersSize": 1148,
+              "requestBodySize": 0,
+              "responseHeadersSize": 490,
+              "responseBodySize": 874,
+              "transferSize": 1364
+            },
+            "requestHeaders": {
+              "accept": "*/*",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:35 GMT",
+              "content-encoding": "gzip"
+            }
+          },
+          {
+            "url": "https://vestmind.in/api/portfolio-analysis/analysis",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 244.34,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:35.882Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 238.49,
+              "downloadMs": 2.9
+            },
+            "sizes": {
+              "requestHeadersSize": 1149,
+              "requestBodySize": 0,
+              "responseHeadersSize": 492,
+              "responseBodySize": 31694,
+              "transferSize": 32186
+            },
+            "requestHeaders": {
+              "accept": "*/*",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:35 GMT",
+              "content-encoding": "gzip"
+            }
+          },
+          {
+            "url": "https://vestmind.in/api/i18n/languages",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 238.72,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:35.894Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 236.98,
+              "downloadMs": 0.12
+            },
+            "sizes": {
+              "requestHeadersSize": 412,
+              "requestBodySize": 0,
+              "responseHeadersSize": 515,
+              "responseBodySize": 474,
+              "transferSize": 989
+            },
+            "requestHeaders": {
+              "accept": "application/json",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-cache",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:35 GMT",
+              "content-encoding": "gzip"
+            }
+          },
+          {
+            "url": "https://vestmind.in/api/auth/sso/me",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 240.81,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:35.911Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 239.53,
+              "downloadMs": 0.05
+            },
+            "sizes": {
+              "requestHeadersSize": 1133,
+              "requestBodySize": 0,
+              "responseHeadersSize": 487,
+              "responseBodySize": 479,
+              "transferSize": 966
+            },
+            "requestHeaders": {
+              "accept": "*/*",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:35 GMT",
+              "content-length": "479"
+            }
+          },
+          {
+            "url": "https://vestmind.in/api/notifications/priority",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 253.14,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:35.915Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 251.15,
+              "downloadMs": 0.04
+            },
+            "sizes": {
+              "requestHeadersSize": 1144,
+              "requestBodySize": 0,
+              "responseHeadersSize": 522,
+              "responseBodySize": 1020,
+              "transferSize": 1542
+            },
+            "requestHeaders": {
+              "accept": "*/*",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "private, no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:35 GMT",
+              "content-length": "1020"
+            }
+          },
+          {
+            "url": "https://vestmind.in/api/journey/landing",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 315.08,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:37.459Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 312.33,
+              "downloadMs": 0.08
+            },
+            "sizes": {
+              "requestHeadersSize": 1137,
+              "requestBodySize": 0,
+              "responseHeadersSize": 511,
+              "responseBodySize": 183,
+              "transferSize": 694
+            },
+            "requestHeaders": {
+              "accept": "*/*",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:37 GMT",
+              "content-length": "183"
+            }
+          },
+          {
+            "url": "https://vestmind.in/api/billing/subscription",
+            "method": "GET",
+            "resourceType": "fetch",
+            "status": 200,
+            "statusText": "OK",
+            "durationMs": 352.09,
+            "durationStatus": "measured",
+            "failed": false,
+            "timestamp": "2026-11-23T03:12:37.498Z",
+            "timing": {
+              "dnsMs": null,
+              "tcpMs": null,
+              "tlsMs": null,
+              "ttfbMs": 349.58,
+              "downloadMs": 0.44
+            },
+            "sizes": {
+              "requestHeadersSize": 1142,
+              "requestBodySize": 0,
+              "responseHeadersSize": 515,
+              "responseBodySize": 723,
+              "transferSize": 1238
+            },
+            "requestHeaders": {
+              "accept": "*/*",
+              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+              "referer": "https://vestmind.in/portfolio-analysis"
+            },
+            "responseHeaders": {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-store",
+              "server": "nginx/1.24.0 (Ubuntu)",
+              "date": "Mon, 23 Nov 2026 03:12:37 GMT",
+              "content-encoding": "gzip"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "evidence": {
+    "meta": {
+      "throttling": {
+        "cpuRate": null,
+        "network": null
+      }
+    },
+    "vitalsAttribution": {
+      "lcp": null,
+      "inp": null,
+      "cls": {
+        "largestShiftTarget": null,
+        "shifts": []
+      }
+    },
+    "loaf": {
+      "unsupported": true
+    },
+    "resources": {
+      "renderBlocking": [],
+      "blockedUntil": null,
+      "uncompressed": [],
+      "weakCache": [
+        {
+          "url": "https://vestmind.in/components/i18n/vestmind-i18n.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu-pre-login/primary-menu-pre-login.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/logo/logo.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu-post-login/primary-menu-post-login.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/primary-menu.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/primary-menu/products-dropdown/products-dropdown.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/plan-cta/plan-cta.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/site-footer/site-footer.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/sign-in-modal/sign-in-modal.js",
+          "cacheControl": "public, max-age=300"
+        },
+        {
+          "url": "https://vestmind.in/components/atmosphere/atmosphere.js",
+          "cacheControl": "public, max-age=300"
+        }
+      ],
+      "hosts": [
+        {
+          "origin": "https://vestmind.in",
+          "dnsMs": 0,
+          "tcpMs": 0,
+          "tlsMs": 0,
+          "protocol": "h2",
+          "requestCount": 50,
+          "hasPreconnect": false
+        },
+        {
+          "origin": "https://lh3.googleusercontent.com",
+          "dnsMs": 3,
+          "tcpMs": 12,
+          "tlsMs": 19,
+          "protocol": "h2",
+          "requestCount": 1,
+          "hasPreconnect": false
+        }
+      ],
+      "document": {
+        "url": "https://vestmind.in/portfolio-analysis#overview",
+        "waitMs": 230,
+        "downloadMs": 0,
+        "transferSize": 13196,
+        "serverTiming": []
+      },
+      "heaviest": [
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-devanagari-devanagari.3b3cae4d.woff2",
+          "initiatorType": "other",
+          "transferSize": 121492
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-gujarati-gujarati.ea048a83.woff2",
+          "initiatorType": "other",
+          "transferSize": 112568
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-bengali-bengali.4ccdc626.woff2",
+          "initiatorType": "other",
+          "transferSize": 108020
+        },
+        {
+          "url": "https://vestmind.in/app.js",
+          "initiatorType": "script",
+          "transferSize": 80004
+        },
+        {
+          "url": "https://vestmind.in/portfolio-analysis/portfolio-analysis.js?v=a2abaf4cc3",
+          "initiatorType": "script",
+          "transferSize": 71040
+        },
+        {
+          "url": "https://vestmind.in/images/generated/QuestionsAboutVestmind-1280.avif",
+          "initiatorType": "img",
+          "transferSize": 38903
+        },
+        {
+          "url": "https://vestmind.in/api/portfolio-analysis/analysis",
+          "initiatorType": "fetch",
+          "transferSize": 31994
+        },
+        {
+          "url": "https://vestmind.in/components/i18n/vestmind-i18n.js",
+          "initiatorType": "script",
+          "transferSize": 30019
+        },
+        {
+          "url": "https://vestmind.in/portfolio-analysis/portfolio-analysis.css?v=56222dace9",
+          "initiatorType": "link",
+          "transferSize": 28230
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin.153fc85b.woff2",
+          "initiatorType": "other",
+          "transferSize": 27648
+        }
+      ]
+    },
+    "cssCoverage": {
+      "unsupported": true
+    },
+    "domStats": {
+      "nodeCount": 1133,
+      "maxDepth": 12,
+      "maxChildren": 14,
+      "largestSubtrees": [
+        {
+          "selector": "html.vm-has-sidebar > body.is-authenticated",
+          "nodeCount": 1133
+        },
+        {
+          "selector": "html.vm-has-sidebar > body.is-authenticated > div.pa",
+          "nodeCount": 933
+        },
+        {
+          "selector": "html.vm-has-sidebar > body.is-authenticated > div.pa > main:nth-of-type(1)",
+          "nodeCount": 475
+        }
+      ]
+    },
+    "fonts": {
+      "fonts": [
+        {
+          "url": "https://vestmind.in/fonts/manrope-latin.a30ddcd3.woff2",
+          "transferSize": 25136,
+          "duration": 473,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin.153fc85b.woff2",
+          "transferSize": 27648,
+          "duration": 662,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/manrope-latin-ext.3911b66d.woff2",
+          "transferSize": 15420,
+          "duration": 235,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/plus-jakarta-sans-latin-ext.38e3b8fd.woff2",
+          "transferSize": 22028,
+          "duration": 237,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-bengali-bengali.4ccdc626.woff2",
+          "transferSize": 108020,
+          "duration": 244,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-devanagari-devanagari.3b3cae4d.woff2",
+          "transferSize": 121492,
+          "duration": 244,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        },
+        {
+          "url": "https://vestmind.in/fonts/noto-sans-gujarati-gujarati.ea048a83.woff2",
+          "transferSize": 112568,
+          "duration": 245,
+          "fontDisplay": "swap",
+          "isBlocking": false
+        }
+      ]
+    },
+    "mainThread": {
+      "unsupported": true
+    },
+    "pageId": "vest-folio",
+    "runId": "firefox-vest-folio-auth-3-2026-11-23T03:12:31.244Z"
+  }
+}

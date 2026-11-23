@@ -1,0 +1,111 @@
+{
+  "mode": "public",
+  "pageId": "vest-studio",
+  "pageName": "VestStudio",
+  "url": "https://vestmind.in/portfolio-studio",
+  "browser": "webkit",
+  "browserVersion": "27.2",
+  "timestamp": "2026-11-23T03:37:27.411Z",
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 5000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "accessibility": {
+    "tagsUsed": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa"
+    ],
+    "totalViolationRules": {
+      "value": 0,
+      "unit": "rules",
+      "status": "measured"
+    },
+    "totalAffectedNodes": {
+      "value": 0,
+      "unit": "elements",
+      "status": "measured"
+    },
+    "countsByImpact": {
+      "Critical": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Serious": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Moderate": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Minor": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      }
+    },
+    "groupedByImpact": {
+      "Critical": [],
+      "Serious": [],
+      "Moderate": [],
+      "Minor": []
+    },
+    "crossBrowserDiscrepancies": {
+      "evaluatedBrowsers": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "hasDiscrepancies": true,
+      "rules": [
+        {
+          "ruleId": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "presentInBrowsers": [
+            "chromium",
+            "firefox"
+          ],
+          "missingInBrowsers": [
+            "webkit"
+          ]
+        }
+      ]
+    }
+  },
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "runId": "webkit-vest-studio-a11y-2026-11-23T03-37-27.411Z"
+}

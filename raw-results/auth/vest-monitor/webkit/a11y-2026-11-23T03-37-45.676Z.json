@@ -1,0 +1,1085 @@
+{
+  "mode": "auth",
+  "pageId": "vest-monitor",
+  "pageName": "VestMonitor",
+  "url": "https://vestmind.in/portfolio-monitor",
+  "browser": "webkit",
+  "browserVersion": "27.2",
+  "timestamp": "2026-11-23T03:37:45.676Z",
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 5000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "accessibility": {
+    "tagsUsed": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa"
+    ],
+    "totalViolationRules": {
+      "value": 3,
+      "unit": "rules",
+      "status": "measured"
+    },
+    "totalAffectedNodes": {
+      "value": 88,
+      "unit": "elements",
+      "status": "measured"
+    },
+    "countsByImpact": {
+      "Critical": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Serious": {
+        "value": 3,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Moderate": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Minor": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      }
+    },
+    "groupedByImpact": {
+      "Critical": [],
+      "Serious": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "wcagTags": [
+            "wcag2aa",
+            "wcag143"
+          ],
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "affectedSelectors": [
+            "#frame-pulse article:nth-child(2) > .vmb-label",
+            "#frame-pulse article:nth-child(2) > small",
+            "#frame-pulse article:nth-child(3) > .vmb-label",
+            "#frame-pulse article:nth-child(3) > .is-up",
+            "#frame-pulse article:nth-child(3) > small",
+            "#frame-pulse small > .is-up",
+            "#frame-pulse .vmb-card[data-sheet=\"plan\"][aria-haspopup=\"dialog\"] > span > small",
+            "#frame-pulse button[data-sheet=\"goals\"] > span > small",
+            "#frame-pulse .vmb-emergency-shortcut > span > small",
+            "#frame-pulse button[data-sheet=\"watching\"] > span > small",
+            "#frame-pulse .vmb-tile-sub > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF209K01XX1\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF209K01XX1\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF209K01XX1\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse li[data-holding=\"INF769K01JJ2\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF769K01JJ2\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF769K01JJ2\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse li[data-holding=\"INF204K01XF9\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF204K01XF9\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF204K01XF9\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse li[data-holding=\"INF846K013E0\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+            "#frame-pulse li[data-holding=\"INF846K013E0\"] > .vmb-row-plan > .is-add.vmb-chip",
+            "#frame-pulse li[data-holding=\"INF846K013E0\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+            "#frame-pulse .vmb-head-note",
+            "#frame-pulse .is-selected.vmb-tile > .vmb-tile-sub > .is-optional.vmb-chip",
+            "#frame-pulse .vmb-change-tiles > .is-selected.vmb-tile > .vmb-tile-foot > span",
+            "#frame-pulse .is-selected.vmb-tile > .vmb-tile-trades > .is-sell",
+            "#frame-pulse .is-selected.vmb-tile > .vmb-tile-trades > .is-sell > b",
+            "#frame-pulse .vmb-tile-trades > .is-buy",
+            "#frame-pulse .is-buy > b",
+            "#frame-pulse .vmb-tile:nth-child(2) > .vmb-tile-sub > .is-optional.vmb-chip",
+            "#frame-pulse .vmb-change-tiles > .vmb-tile:nth-child(2) > .vmb-tile-foot > span",
+            "#frame-pulse .vmb-tile:nth-child(2) > .vmb-tile-trades > .is-sell",
+            "#frame-pulse .vmb-tile:nth-child(2) > .vmb-tile-trades > .is-sell > b",
+            "#frame-pulse .vmb-tile:nth-child(3) > .vmb-tile-sub > .is-optional.vmb-chip",
+            "#frame-pulse .vmb-change-tiles > .vmb-tile:nth-child(3) > .vmb-tile-foot > span",
+            "#frame-pulse .vmb-tile:nth-child(3) > .vmb-tile-trades > .is-sell",
+            "#frame-pulse .vmb-tile:nth-child(3) > .vmb-tile-trades > .is-sell > b",
+            "#frame-pulse button[data-change-side=\"hold\"]",
+            "#frame-pulse .vmb-status",
+            "#frame-pulse div[data-search-results=\"action\"] > .vmb-quiet",
+            "#frame-pulse div:nth-child(1) > dt",
+            "#frame-pulse div:nth-child(2) > dt",
+            "#frame-pulse div:nth-child(3) > dt",
+            "#frame-pulse .vmb-note",
+            "#frame-pulse .vmb-detail:nth-child(4) > .vmb-label",
+            "#frame-pulse .vmb-detail:nth-child(4) > .vmb-gaps > li > p",
+            "#frame-pulse .vmb-retained > .vmb-label",
+            "#frame-pulse .vmb-retained > .vmb-quiet",
+            "#frame-pulse li:nth-child(1) > .vmb-chip",
+            "#frame-pulse .vmb-retained > .vmb-gaps > li:nth-child(1) > p",
+            "#frame-pulse li:nth-child(2) > .vmb-chip",
+            "#frame-pulse li:nth-child(2) > p",
+            "#frame-pulse li:nth-child(3) > .vmb-chip",
+            "#frame-pulse li:nth-child(3) > p",
+            "#frame-pulse li:nth-child(4) > .vmb-chip",
+            "#frame-pulse li:nth-child(4) > p",
+            "#frame-pulse li:nth-child(5) > .vmb-chip",
+            "#frame-pulse li:nth-child(5) > p",
+            "#frame-pulse .vmb-forward > .vmb-panel-head > span",
+            "#frame-pulse .vmb-forward > .vmb-label",
+            "#frame-pulse .vmb-split:nth-child(1) > .vmb-label",
+            "#frame-pulse .vmb-split:nth-child(1) > ul > li > .vmb-fig > small",
+            "#frame-pulse .vmb-split:nth-child(2) > .vmb-label",
+            "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > .vmb-fig > small",
+            "#frame-pulse li:nth-child(2) > .vmb-fig > small",
+            "#frame-pulse .vmb-routing > li:nth-child(1) > .vmb-row-name > small",
+            "#frame-pulse li:nth-child(1) > .vmb-route-to",
+            "#frame-pulse .vmb-routing > li:nth-child(2) > .vmb-row-name > small",
+            "#frame-pulse li:nth-child(2) > .vmb-route-to",
+            "#frame-pulse footer > span",
+            "#frame-pulse .vmb-link[data-sheet=\"plan\"][aria-haspopup=\"dialog\"]",
+            "#frame-pulse .vmb-update > .vmb-panel-head > span",
+            "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+            "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+            "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-name > small[data-slot-status=\"\"]"
+          ],
+          "affectedNodes": [
+            {
+              "selector": "#frame-pulse article:nth-child(2) > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse article:nth-child(2) > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse article:nth-child(3) > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse article:nth-child(3) > .is-up",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.39 (foreground color: #69b69c, background color: #ffffff, font size: 22.0pt (29.280001px), font weight: normal). Expected contrast ratio of 3:1",
+              "contrast": {
+                "ratio": 2.39,
+                "requiredRatio": 3,
+                "foreground": "#69b69c",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse article:nth-child(3) > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse small > .is-up",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.39 (foreground color: #69b69c, background color: #ffffff, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.39,
+                "requiredRatio": 4.5,
+                "foreground": "#69b69c",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-card[data-sheet=\"plan\"][aria-haspopup=\"dialog\"] > span > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse button[data-sheet=\"goals\"] > span > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-emergency-shortcut > span > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse button[data-sheet=\"watching\"] > span > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile-sub > .is-add.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 8.6pt (11.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF179K01UT0\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.35 (foreground color: #0e8a5f, background color: #ffffff, font size: 10.9pt (14.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.35,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF109K011O5\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.35 (foreground color: #0e8a5f, background color: #ffffff, font size: 10.9pt (14.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.35,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF209K01XX1\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.35 (foreground color: #0e8a5f, background color: #ffffff, font size: 10.9pt (14.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.35,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF209K01XX1\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF209K01XX1\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF769K01JJ2\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.35 (foreground color: #0e8a5f, background color: #ffffff, font size: 10.9pt (14.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.35,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF769K01JJ2\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF769K01JJ2\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF204K01XF9\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.35 (foreground color: #0e8a5f, background color: #ffffff, font size: 10.9pt (14.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.35,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF204K01XF9\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF204K01XF9\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF846K013E0\"] > .vmb-row-return.vmb-row-num > .is-up.vmb-fig",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.35 (foreground color: #0e8a5f, background color: #ffffff, font size: 10.9pt (14.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.35,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF846K013E0\"] > .vmb-row-plan > .is-add.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF846K013E0\"] > .vmb-row-plan > .is-add.vmb-chip > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.87 (foreground color: #0e8a5f, background color: #e6f5ee, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.87,
+                "requiredRatio": 4.5,
+                "foreground": "#0e8a5f",
+                "background": "#e6f5ee"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-head-note",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .is-selected.vmb-tile > .vmb-tile-sub > .is-optional.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.7 (foreground color: #6196f2, background color: #f0f6ff, font size: 8.6pt (11.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.7,
+                "requiredRatio": 4.5,
+                "foreground": "#6196f2",
+                "background": "#f0f6ff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-change-tiles > .is-selected.vmb-tile > .vmb-tile-foot > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .is-selected.vmb-tile > .vmb-tile-trades > .is-sell",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .is-selected.vmb-tile > .vmb-tile-trades > .is-sell > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.67 (foreground color: #d68767, background color: #f8fafe, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.67,
+                "requiredRatio": 4.5,
+                "foreground": "#d68767",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile-trades > .is-buy",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .is-buy > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.32 (foreground color: #67b59b, background color: #f8fafe, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.32,
+                "requiredRatio": 4.5,
+                "foreground": "#67b59b",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile:nth-child(2) > .vmb-tile-sub > .is-optional.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.7 (foreground color: #6196f2, background color: #f0f6ff, font size: 8.6pt (11.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.7,
+                "requiredRatio": 4.5,
+                "foreground": "#6196f2",
+                "background": "#f0f6ff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-change-tiles > .vmb-tile:nth-child(2) > .vmb-tile-foot > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile:nth-child(2) > .vmb-tile-trades > .is-sell",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile:nth-child(2) > .vmb-tile-trades > .is-sell > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.71 (foreground color: #d98968, background color: #ffffff, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.71,
+                "requiredRatio": 4.5,
+                "foreground": "#d98968",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile:nth-child(3) > .vmb-tile-sub > .is-optional.vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.7 (foreground color: #6196f2, background color: #f0f6ff, font size: 8.6pt (11.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.7,
+                "requiredRatio": 4.5,
+                "foreground": "#6196f2",
+                "background": "#f0f6ff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-change-tiles > .vmb-tile:nth-child(3) > .vmb-tile-foot > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile:nth-child(3) > .vmb-tile-trades > .is-sell",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-tile:nth-child(3) > .vmb-tile-trades > .is-sell > b",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.71 (foreground color: #d98968, background color: #ffffff, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.71,
+                "requiredRatio": 4.5,
+                "foreground": "#d98968",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse button[data-change-side=\"hold\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.48 (foreground color: #96a0b0, background color: #f6f8fb, font size: 9.8pt (13px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.48,
+                "requiredRatio": 4.5,
+                "foreground": "#96a0b0",
+                "background": "#f6f8fb"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-status",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.59 (foreground color: #ba9560, background color: #fff6e6, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.59,
+                "requiredRatio": 4.5,
+                "foreground": "#ba9560",
+                "background": "#fff6e6"
+              }
+            },
+            {
+              "selector": "#frame-pulse div[data-search-results=\"action\"] > .vmb-quiet",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse div:nth-child(1) > dt",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse div:nth-child(2) > dt",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse div:nth-child(3) > dt",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-note",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.6 (foreground color: #ba9763, background color: #fff9ef, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.6,
+                "requiredRatio": 4.5,
+                "foreground": "#ba9763",
+                "background": "#fff9ef"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-detail:nth-child(4) > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-detail:nth-child(4) > .vmb-gaps > li > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-retained > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-retained > .vmb-quiet",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(1) > .vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.69 (foreground color: #758197, background color: #f6f8fb, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.69,
+                "requiredRatio": 4.5,
+                "foreground": "#758197",
+                "background": "#f6f8fb"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-retained > .vmb-gaps > li:nth-child(1) > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(2) > .vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.69 (foreground color: #758197, background color: #f6f8fb, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.69,
+                "requiredRatio": 4.5,
+                "foreground": "#758197",
+                "background": "#f6f8fb"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(2) > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(3) > .vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.69 (foreground color: #758197, background color: #f6f8fb, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.69,
+                "requiredRatio": 4.5,
+                "foreground": "#758197",
+                "background": "#f6f8fb"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(3) > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(4) > .vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.69 (foreground color: #758197, background color: #f6f8fb, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.69,
+                "requiredRatio": 4.5,
+                "foreground": "#758197",
+                "background": "#f6f8fb"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(4) > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(5) > .vmb-chip",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.69 (foreground color: #758197, background color: #f6f8fb, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.69,
+                "requiredRatio": 4.5,
+                "foreground": "#758197",
+                "background": "#f6f8fb"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(5) > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.5 (foreground color: #96a1b1, background color: #f8fafe, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.5,
+                "requiredRatio": 4.5,
+                "foreground": "#96a1b1",
+                "background": "#f8fafe"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-forward > .vmb-panel-head > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-forward > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-split:nth-child(1) > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-split:nth-child(1) > ul > li > .vmb-fig > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-split:nth-child(2) > .vmb-label",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-split:nth-child(2) > ul > li:nth-child(1) > .vmb-fig > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(2) > .vmb-fig > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-routing > li:nth-child(1) > .vmb-row-name > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(1) > .vmb-route-to",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.77 (foreground color: #798498, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.77,
+                "requiredRatio": 4.5,
+                "foreground": "#798498",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-routing > li:nth-child(2) > .vmb-row-name > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li:nth-child(2) > .vmb-route-to",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.77 (foreground color: #798498, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.77,
+                "requiredRatio": 4.5,
+                "foreground": "#798498",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse footer > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-link[data-sheet=\"plan\"][aria-haspopup=\"dialog\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.83 (foreground color: #6799f2, background color: #ffffff, font size: 9.8pt (13px), font weight: bold). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.83,
+                "requiredRatio": 4.5,
+                "foreground": "#6799f2",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse .vmb-update > .vmb-panel-head > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-kind=\"portfolio\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-kind=\"mutualFund\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "#frame-pulse li[data-kind=\"tradebook\"] > .basic-slot-name > small[data-slot-status=\"\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.55 (foreground color: #98a3b1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.55,
+                "requiredRatio": 4.5,
+                "foreground": "#98a3b1",
+                "background": "#ffffff"
+              }
+            }
+          ],
+          "nodeCount": 78
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=playwright",
+          "wcagTags": [
+            "wcag21a",
+            "wcag253"
+          ],
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "affectedSelectors": [
+            "#user-badge",
+            "#frame-pulse button[data-vmb-tool=\"memory\"]",
+            "#frame-pulse button[data-vmb-tool=\"event\"]",
+            "#frame-pulse li[data-holding=\"INF179K01UT0\"]",
+            "#frame-pulse li[data-holding=\"INF109K011O5\"]",
+            "#frame-pulse li[data-holding=\"INF209K01XX1\"]",
+            "#frame-pulse li[data-holding=\"INF769K01JJ2\"]",
+            "#frame-pulse li[data-holding=\"INF204K01XF9\"]",
+            "#frame-pulse li[data-holding=\"INF846K013E0\"]"
+          ],
+          "affectedNodes": [
+            {
+              "selector": "#user-badge",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse button[data-vmb-tool=\"memory\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse button[data-vmb-tool=\"event\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF179K01UT0\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF109K011O5\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF209K01XX1\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF769K01JJ2\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF204K01XF9\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "#frame-pulse li[data-holding=\"INF846K013E0\"]",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ],
+          "nodeCount": 9
+        },
+        {
+          "id": "list",
+          "impact": "serious",
+          "description": "Ensure that lists are structured correctly",
+          "help": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/list?application=playwright",
+          "wcagTags": [
+            "wcag2a",
+            "wcag131"
+          ],
+          "tags": [
+            "cat.structure",
+            "wcag2a",
+            "wcag131",
+            "EN-301-549",
+            "EN-9.1.3.1",
+            "RGAAv4",
+            "RGAA-9.3.1"
+          ],
+          "affectedSelectors": [
+            "#frame-pulse div[aria-hidden=\"false\"] > .vmb-rows"
+          ],
+          "affectedNodes": [
+            {
+              "selector": "#frame-pulse div[aria-hidden=\"false\"] > .vmb-rows",
+              "failureSummary": "Fix all of the following:\n  List element has direct children that are not allowed: [role=button]"
+            }
+          ],
+          "nodeCount": 1
+        }
+      ],
+      "Moderate": [],
+      "Minor": []
+    },
+    "crossBrowserDiscrepancies": {
+      "evaluatedBrowsers": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "hasDiscrepancies": false,
+      "rules": []
+    }
+  },
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "runId": "webkit-vest-monitor-a11y-2026-11-23T03-37-45.676Z"
+}

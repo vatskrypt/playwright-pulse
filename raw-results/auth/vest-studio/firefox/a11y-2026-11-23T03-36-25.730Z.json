@@ -1,0 +1,129 @@
+{
+  "mode": "auth",
+  "pageId": "vest-studio",
+  "pageName": "VestStudio",
+  "url": "https://vestmind.in/portfolio-studio",
+  "browser": "firefox",
+  "browserVersion": "159.0",
+  "timestamp": "2026-11-23T03:36:25.730Z",
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 5000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "accessibility": {
+    "tagsUsed": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa"
+    ],
+    "totalViolationRules": {
+      "value": 1,
+      "unit": "rules",
+      "status": "measured"
+    },
+    "totalAffectedNodes": {
+      "value": 1,
+      "unit": "elements",
+      "status": "measured"
+    },
+    "countsByImpact": {
+      "Critical": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Serious": {
+        "value": 1,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Moderate": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Minor": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      }
+    },
+    "groupedByImpact": {
+      "Critical": [],
+      "Serious": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=playwright",
+          "wcagTags": [
+            "wcag21a",
+            "wcag253"
+          ],
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "affectedSelectors": [
+            "#user-badge"
+          ],
+          "affectedNodes": [
+            {
+              "selector": "#user-badge",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ],
+          "nodeCount": 1
+        }
+      ],
+      "Moderate": [],
+      "Minor": []
+    },
+    "crossBrowserDiscrepancies": {
+      "evaluatedBrowsers": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "hasDiscrepancies": false,
+      "rules": []
+    }
+  },
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "runId": "firefox-vest-studio-a11y-2026-11-23T03-36-25.730Z"
+}

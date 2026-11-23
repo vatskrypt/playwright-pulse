@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "startedAt": "2026-11-23T02:58:05.523Z",
+  "endedAt": "2026-11-23T03:38:36.045Z",
+  "gitCommit": "1dda824db32e7b985e6401f1db7a1b8f305c6eea",
+  "referenceProfile": {
+    "project": "chromium",
+    "cpuRate": 4,
+    "network": {
+      "offline": false,
+      "downloadThroughput": 1638400,
+      "uploadThroughput": 768000,
+      "latency": 40
+    },
+    "cacheMode": "cold"
+  },
+  "steps": [
+    {
+      "category": "performance",
+      "projects": [
+        "chromium",
+        "chromium-unthrottled",
+        "firefox",
+        "webkit"
+      ],
+      "requiredProjects": [
+        "chromium",
+        "chromium-unthrottled"
+      ],
+      "projectResults": {
+        "chromium": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "chromium-unthrottled": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "firefox": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "webkit": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        }
+      },
+      "expected": 240,
+      "discovered": 240,
+      "passed": 240,
+      "failed": 0,
+      "skipped": 0,
+      "interrupted": 0,
+      "exitCode": 0,
+      "state": "passed"
+    },
+    {
+      "category": "accessibility",
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "requiredProjects": [
+        "chromium"
+      ],
+      "projectResults": {
+        "chromium": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "firefox": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "webkit": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        }
+      },
+      "expected": 36,
+      "discovered": 36,
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0,
+      "interrupted": 0,
+      "exitCode": 0,
+      "state": "passed"
+    }
+  ],
+  "missingResults": [],
+  "invalidResults": [],
+  "authenticationSkips": 0,
+  "aggregationExitCode": 0,
+  "validationErrors": [],
+  "coverageGaps": [],
+  "state": "passed",
+  "scheduling": {
+    "policy": "round-robin",
+    "seed": 0,
+    "runs": 5
+  },
+  "warmup": {
+    "runsPerPage": 1,
+    "excludedFromSamples": true,
+    "failures": []
+  },
+  "environmentMetadata": {
+    "captured": true,
+    "unsupportedFields": [
+      "systemCpuUtilization",
+      "processCpuUtilization"
+    ]
+  },
+  "quickPerformance": true
+}

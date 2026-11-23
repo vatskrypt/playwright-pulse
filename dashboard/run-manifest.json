@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "batchId": "batch-2026-11-23T02-37-55-294Z-7c34c7ec",
-  "startedAt": "2026-11-23T02:37:55.334Z",
-  "endedAt": "2026-11-23T02:45:54.440Z",
-  "gitCommit": "f366bda642c6bdb8e8526c29deffcabf0f0d7c02",
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "startedAt": "2026-11-23T02:58:05.523Z",
+  "endedAt": "2026-11-23T03:38:36.045Z",
+  "gitCommit": "1dda824db32e7b985e6401f1db7a1b8f305c6eea",
   "referenceProfile": {
     "project": "chromium",
     "cpuRate": 4,
@@ -30,13 +30,55 @@
       ],
       "projectResults": {
         "chromium": {
-          "expected": 12,
-          "passed": 12,
+          "expected": 60,
+          "passed": 60,
           "failed": 0,
           "skipped": 0,
           "interrupted": 0
         },
         "chromium-unthrottled": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "firefox": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "webkit": {
+          "expected": 60,
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        }
+      },
+      "expected": 240,
+      "discovered": 240,
+      "passed": 240,
+      "failed": 0,
+      "skipped": 0,
+      "interrupted": 0,
+      "exitCode": 0,
+      "state": "passed"
+    },
+    {
+      "category": "accessibility",
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "requiredProjects": [
+        "chromium"
+      ],
+      "projectResults": {
+        "chromium": {
           "expected": 12,
           "passed": 12,
           "failed": 0,
@@ -58,9 +100,9 @@
           "interrupted": 0
         }
       },
-      "expected": 48,
-      "discovered": 48,
-      "passed": 48,
+      "expected": 36,
+      "discovered": 36,
+      "passed": 36,
       "failed": 0,
       "skipped": 0,
       "interrupted": 0,
@@ -78,7 +120,7 @@
   "scheduling": {
     "policy": "round-robin",
     "seed": 0,
-    "runs": 1
+    "runs": 5
   },
   "warmup": {
     "runsPerPage": 1,

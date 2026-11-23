@@ -1,0 +1,259 @@
+{
+  "mode": "public",
+  "pageId": "vest-folio",
+  "pageName": "VestFolio",
+  "url": "https://vestmind.in/portfolio-analysis#overview",
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.18",
+  "timestamp": "2026-11-23T03:35:53.974Z",
+  "settingsSnapshot": {
+    "runs": 5,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "defaultElementMs": 5000,
+      "testTimeoutMs": 60000
+    },
+    "slowRequestMs": 1000,
+    "slowRequestThresholdMs": 1000,
+    "axe": {
+      "tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ]
+    },
+    "throttling": {
+      "comment": "CDP network & CPU throttling applied only to chromium project in performance runs",
+      "cpuThrottlingRate": 4,
+      "network": {
+        "offline": false,
+        "downloadThroughput": 1638400,
+        "uploadThroughput": 768000,
+        "latency": 40
+      }
+    }
+  },
+  "accessibility": {
+    "tagsUsed": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa"
+    ],
+    "totalViolationRules": {
+      "value": 1,
+      "unit": "rules",
+      "status": "measured"
+    },
+    "totalAffectedNodes": {
+      "value": 12,
+      "unit": "elements",
+      "status": "measured"
+    },
+    "countsByImpact": {
+      "Critical": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Serious": {
+        "value": 1,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Moderate": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      },
+      "Minor": {
+        "value": 0,
+        "unit": "rules",
+        "status": "measured"
+      }
+    },
+    "groupedByImpact": {
+      "Critical": [],
+      "Serious": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "wcagTags": [
+            "wcag2aa",
+            "wcag143"
+          ],
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "affectedSelectors": [
+            ".is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span",
+            ".is-file.pa-source[role=\"listitem\"]:nth-child(4) > .pa-source-body > span",
+            ".is-file.pa-source[role=\"listitem\"]:nth-child(5) > .pa-source-body > span",
+            ".plan-cta__copy > p",
+            ".plan-cta__action > small",
+            "[\".footer-about > vestmind-logo\",\".brand-name__accent\"]",
+            ".legal > span:nth-child(1)",
+            ".legal > span:nth-child(2) > a[href$=\"privacy\"]",
+            "a[href=\"#\"]",
+            "a[href$=\"pricing#terms\"]",
+            "span:nth-child(2) > a[href$=\"security\"]",
+            "a[href$=\"sitemap.xml\"]"
+          ],
+          "affectedNodes": [
+            {
+              "selector": ".is-broker.pa-source[role=\"listitem\"]:nth-child(3) > .pa-source-body > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.72 (foreground color: #85838f, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.72,
+                "requiredRatio": 4.5,
+                "foreground": "#85838f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": ".is-file.pa-source[role=\"listitem\"]:nth-child(4) > .pa-source-body > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.72 (foreground color: #85838f, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.72,
+                "requiredRatio": 4.5,
+                "foreground": "#85838f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": ".is-file.pa-source[role=\"listitem\"]:nth-child(5) > .pa-source-body > span",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.72 (foreground color: #85838f, background color: #ffffff, font size: 8.6pt (11.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.72,
+                "requiredRatio": 4.5,
+                "foreground": "#85838f",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": ".plan-cta__copy > p",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.32 (foreground color: #6a4e1c, background color: #f8b63f, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.32,
+                "requiredRatio": 4.5,
+                "foreground": "#6a4e1c",
+                "background": "#f8b63f"
+              }
+            },
+            {
+              "selector": ".plan-cta__action > small",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.32 (foreground color: #6a4e1c, background color: #f8b63f, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 4.32,
+                "requiredRatio": 4.5,
+                "foreground": "#6a4e1c",
+                "background": "#f8b63f"
+              }
+            },
+            {
+              "selector": "[\".footer-about > vestmind-logo\",\".brand-name__accent\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.92 (foreground color: #c58c35, background color: #ffffff, font size: 15.0pt (20px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 2.92,
+                "requiredRatio": 4.5,
+                "foreground": "#c58c35",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": ".legal > span:nth-child(1)",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.23 (foreground color: #8490a1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.23,
+                "requiredRatio": 4.5,
+                "foreground": "#8490a1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": ".legal > span:nth-child(2) > a[href$=\"privacy\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.23 (foreground color: #8490a1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.23,
+                "requiredRatio": 4.5,
+                "foreground": "#8490a1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "a[href=\"#\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.23 (foreground color: #8490a1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.23,
+                "requiredRatio": 4.5,
+                "foreground": "#8490a1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "a[href$=\"pricing#terms\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.23 (foreground color: #8490a1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.23,
+                "requiredRatio": 4.5,
+                "foreground": "#8490a1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "span:nth-child(2) > a[href$=\"security\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.23 (foreground color: #8490a1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.23,
+                "requiredRatio": 4.5,
+                "foreground": "#8490a1",
+                "background": "#ffffff"
+              }
+            },
+            {
+              "selector": "a[href$=\"sitemap.xml\"]",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.23 (foreground color: #8490a1, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+              "contrast": {
+                "ratio": 3.23,
+                "requiredRatio": 4.5,
+                "foreground": "#8490a1",
+                "background": "#ffffff"
+              }
+            }
+          ],
+          "nodeCount": 12
+        }
+      ],
+      "Moderate": [],
+      "Minor": []
+    },
+    "crossBrowserDiscrepancies": {
+      "evaluatedBrowsers": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "hasDiscrepancies": false,
+      "rules": []
+    }
+  },
+  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
+  "runId": "chromium-vest-folio-a11y-2026-11-23T03-35-53.974Z"
+}
