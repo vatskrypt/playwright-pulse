@@ -210,8 +210,8 @@ jobs:
             playwright-perf/reports/summary.md
             playwright-perf/reports/aggregated.json
             playwright-perf/reports/dashboard/
-            playwright-perf/results/batches/
-            playwright-perf/test-results/
+            playwright-perf/results/current-batch-id.txt
+            playwright-perf/results/batches/*/run-manifest.json
 
       # 6. Sync /data/, upload to Supabase (primary DB), and build playwright-pulse static bundle
       - name: Install, Sync, Upload to Supabase & Build playwright-pulse static bundle

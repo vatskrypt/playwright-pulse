@@ -21,7 +21,7 @@ export default defineConfig({
     navigationTimeout: settings.timeouts.navigationMs || 30000,
     trace: 'off',
     video: 'off',
-    screenshot: 'only-on-failure',
+    screenshot: 'off',
   },
   projects: [
     {

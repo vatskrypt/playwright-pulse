@@ -259,8 +259,8 @@ for (const scheduled of scheduledRuns) {
           }
         }
 
-        // 8b. Capture clean initial-viewport screenshot on final cold run (after LCP & nav timings are read)
-        if (!IS_WARM_CACHE && runIndex === TOTAL_RUNS && lcpMetric.status === 'measured') {
+        // 8b. Clean initial-viewport screenshot (disabled for size optimization; re-enable via ENABLE_SCREENSHOTS=1)
+        if (process.env.ENABLE_SCREENSHOTS === '1' && !IS_WARM_CACHE && runIndex === TOTAL_RUNS && lcpMetric.status === 'measured') {
           try {
             const lcpShotDir = resultsDir(pageConfig.id, testInfo.project.name, pageConfig.mode);
             fs.mkdirSync(lcpShotDir, { recursive: true });

@@ -206,6 +206,10 @@ try {
   save();
   fs.writeFileSync(path.join(root, 'reports', 'dashboard', 'run-manifest.json'), JSON.stringify(manifest, null, 2));
   fs.writeFileSync(path.join(root, 'results', 'current-batch-id.txt'), batchId, 'utf8');
+  // Clean up transient dashboard backup on successful pass to avoid unbounded batch size
+  if (fs.existsSync(dashboardBackup)) {
+    try { fs.rmSync(dashboardBackup, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
   console.log(`[Batch] Passed ${batchId}; manifest: ${manifestPath}`);
 } catch (error) {
   if (aggregationStarted) {

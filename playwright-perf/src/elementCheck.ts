@@ -669,7 +669,7 @@ export async function runElementCheck(options: ElementCheckOptions): Promise<voi
       fs.mkdirSync(targetDir, { recursive: true });
     }
     const failShotPath = path.join(targetDir, 'element-failed.png');
-    if (hasFailed) {
+    if (process.env.ENABLE_SCREENSHOTS === '1' && hasFailed) {
       await page.screenshot({ path: failShotPath, fullPage: false });
     } else if (fs.existsSync(failShotPath)) {
       fs.unlinkSync(failShotPath);
