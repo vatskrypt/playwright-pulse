@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+@media print {
+  .resource-timeline {
+    color: #0f172a !important;
+    background: #ffffff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .resource-timeline [class*="bg-slate-9"],
+  .resource-timeline [class*="bg-slate-8"] {
+    background-color: #f8fafc !important;
+  }
+
+  .resource-timeline [class*="text-slate-1"],
+  .resource-timeline [class*="text-slate-2"],
+  .resource-timeline [class*="text-slate-3"] {
+    color: #0f172a !important;
+  }
+
+  .resource-timeline button,
+  .resource-timeline input,
+  .resource-timeline select {
+    break-inside: avoid;
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
