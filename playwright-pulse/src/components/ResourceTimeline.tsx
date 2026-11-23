@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { filterMeaningfulFixFirst } from '../insights';
-import { AlertTriangle, ChevronDown, Copy, Download, FileCode2, FileQuestion, Image as ImageIcon, Layers, Search, Type, X, Zap } from 'lucide-react';
+import { ChevronDown, Copy, Download, FileCode2, FileQuestion, Image as ImageIcon, Layers, Maximize2, Minimize2, RotateCcw, Search, Type, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface ResourceEntry { url: string; resourceType: string; status: number | null; startOffsetMs: number; durationMs: number; transferSizeBytes: number | null; renderBlockingCandidate: boolean }
 interface Props {
@@ -41,6 +42,12 @@ export const ResourceTimeline: React.FC<Props> = ({
   const [afterOpen, setAfterOpen] = useState(false);
   const [detail, setDetail] = useState<ResourceEntry|null>(null);
   const [help, setHelp] = useState<string|null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [viewStart, setViewStart] = useState(0);
+  const [viewEnd, setViewEnd] = useState<number | null>(null);
+  const panRef = useRef<{ x: number; start: number; end: number } | null>(null);
+  const closeExpanded = () => setExpanded(false);
+  const expandedDialogRef = useModalFocusTrap({ isOpen: expanded, onClose: closeExpanded });
   const triggerRef = useRef<HTMLElement | null>(null);
   const modalHeadingId = useId();
   const modalPanelRef = useRef<HTMLElement | null>(null);
@@ -112,6 +119,34 @@ export const ResourceTimeline: React.FC<Props> = ({
   // resources finishing near load don't clip at the right edge.
   const initialAxisMax = Math.min(fullEnd, Math.max(250, loadBoundary * 1.1));
   const axisEnd = range === 'full' ? fullEnd : Math.max(250, initialAxisMax * brush / 100);
+  const effectiveViewEnd = expanded ? Math.min(axisEnd, viewEnd ?? axisEnd) : axisEnd;
+  const effectiveViewStart = expanded ? Math.min(viewStart, Math.max(0, effectiveViewEnd - 25)) : 0;
+  const visibleDuration = Math.max(1, effectiveViewEnd - effectiveViewStart);
+  const zoomLevel = axisEnd / visibleDuration;
+  const project = (value: number) => ((value - effectiveViewStart) / visibleDuration) * 100;
+  const resetZoom = () => { setViewStart(0); setViewEnd(axisEnd); };
+  const setZoom = (nextZoom: number, anchor = (effectiveViewStart + effectiveViewEnd) / 2) => {
+    const clampedZoom = Math.max(1, Math.min(20, nextZoom));
+    const nextDuration = axisEnd / clampedZoom;
+    const ratio = (anchor - effectiveViewStart) / visibleDuration;
+    let start = anchor - nextDuration * ratio;
+    start = Math.max(0, Math.min(axisEnd - nextDuration, start));
+    setViewStart(start);
+    setViewEnd(start + nextDuration);
+  };
+  const panBy = (deltaMs: number) => {
+    const start = Math.max(0, Math.min(axisEnd - visibleDuration, effectiveViewStart + deltaMs));
+    setViewStart(start);
+    setViewEnd(start + visibleDuration);
+  };
+  useEffect(() => {
+    if (!expanded) return;
+    setViewStart(0);
+    setViewEnd(axisEnd);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [expanded, axisEnd]);
   const baseHost = resources.find(r => r.resourceType === 'document') ? host(resources.find(r => r.resourceType === 'document')!.url) : host(resources[0]?.url || ''); const is3p = (r:ResourceEntry) => Boolean(baseHost && host(r.url) && host(r.url) !== baseHost);
   // 1. Critical path candidates:
   // Render-blocking stylesheets and synchronous head scripts finish before FCP (or FCP + grace period).
@@ -225,8 +260,15 @@ export const ResourceTimeline: React.FC<Props> = ({
       : []),
     { label: 'LCP', value: lcpMs, c: 'border-purple-400 text-purple-300' },
     { label: 'load', value: loadMs, c: 'border-rose-400 text-rose-300' },
-  ].filter((m): m is { label: string; value: number; c: string } => m.value !== null && m.value <= axisEnd);
-  const step = axisEnd <= 1000 ? 100 : axisEnd <= 3000 ? 250 : axisEnd <= 7000 ? 500 : 1000; const ticks = Array.from({length:Math.floor(axisEnd/step)+1},(_,i)=>i*step); const bytes = resources.reduce((s,r)=>s+(r.transferSizeBytes||0),0); const lcpCandidate = resources.filter(r=>['image','document'].includes(r.resourceType)&&lcpMs!==null).sort((a,b)=>Math.abs(a.startOffsetMs+a.durationMs-(lcpMs||0))-Math.abs(b.startOffsetMs+b.durationMs-(lcpMs||0)))[0];
+  ].filter((m): m is { label: string; value: number; c: string } => m.value !== null && m.value >= effectiveViewStart && m.value <= effectiveViewEnd);
+  const targetTickCount = expanded ? 12 : 8;
+  const rawStep = visibleDuration / targetTickCount;
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, rawStep)));
+  const normalized = rawStep / magnitude;
+  const tickStep = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+  const firstTick = Math.ceil(effectiveViewStart / tickStep) * tickStep;
+  const ticks = Array.from({ length: Math.max(0, Math.floor((effectiveViewEnd - firstTick) / tickStep) + 1) }, (_, i) => firstTick + i * tickStep);
+  const bytes = resources.reduce((s,r)=>s+(r.transferSizeBytes||0),0); const lcpCandidate = resources.filter(r=>['image','document'].includes(r.resourceType)&&lcpMs!==null).sort((a,b)=>Math.abs(a.startOffsetMs+a.durationMs-(lcpMs||0))-Math.abs(b.startOffsetMs+b.durationMs-(lcpMs||0)))[0];
   const exportHar = () => {
     // Convert relative startOffsetMs to an honest ISO timestamp based on the run's start time (or now)
     const baseEpochMs = runTimestamp ? new Date(runTimestamp).getTime() : Date.now();
@@ -319,9 +361,11 @@ export const ResourceTimeline: React.FC<Props> = ({
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  return <section className="space-y-3" aria-label="Per-resource request waterfall">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="text-sm font-semibold text-slate-100">Per-resource request timeline</h4><p className="text-xs text-slate-300">Measured start offsets and durations · {browserName}</p></div><div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-1 text-xs"><button onClick={()=>setRange('initial')} className={`h-9 rounded-md px-3 ${range==='initial'?'bg-emerald-500 font-bold text-slate-950':'text-slate-300'}`}>Initial load</button><button onClick={()=>setRange('full')} className={`h-9 rounded-md px-3 ${range==='full'?'bg-emerald-500 font-bold text-slate-950':'text-slate-300'}`}>Full run</button></div></div>
-    <div className="grid gap-2 md:grid-cols-3">
+  return <>
+    {expanded && <button type="button" aria-label="Close expanded timeline" className="fixed inset-0 z-[89] cursor-default bg-slate-950/80 backdrop-blur-sm" onClick={closeExpanded} />}
+    <section ref={expandedDialogRef} role={expanded ? 'dialog' : undefined} aria-modal={expanded ? 'true' : undefined} aria-label={expanded ? 'Expanded per-resource request timeline' : 'Per-resource request waterfall'} tabIndex={expanded ? -1 : undefined} onKeyDown={(event) => { if (!expanded) return; if (event.key === '+' || event.key === '=') { event.preventDefault(); setZoom(zoomLevel * 1.5); } if (event.key === '-') { event.preventDefault(); setZoom(zoomLevel / 1.5); } if (event.key === '0') { event.preventDefault(); resetZoom(); } if (event.key === 'ArrowLeft') { event.preventDefault(); panBy(-visibleDuration * 0.1); } if (event.key === 'ArrowRight') { event.preventDefault(); panBy(visibleDuration * 0.1); } }} className={expanded ? 'fixed inset-3 z-[90] space-y-3 overflow-y-auto rounded-2xl border border-slate-700 bg-slate-950 p-4 shadow-2xl outline-none runner-scrollbar md:inset-6' : 'space-y-3'}>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="text-sm font-semibold text-slate-100">Per-resource request timeline</h4><p className="text-xs text-slate-300">{resources.length} requests · {(bytes / 1024).toFixed(1)} KB · {browserName}</p></div><div className="flex items-center gap-2"><div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-1 text-xs"><button onClick={()=>setRange('initial')} className={`h-9 rounded-md px-3 ${range==='initial'?'bg-emerald-500 font-bold text-slate-950':'text-slate-300'}`}>Initial load</button><button onClick={()=>setRange('full')} className={`h-9 rounded-md px-3 ${range==='full'?'bg-emerald-500 font-bold text-slate-950':'text-slate-300'}`}>Full run</button></div><button type="button" onClick={() => setExpanded(v => !v)} aria-label={expanded ? 'Exit expanded timeline' : 'Expand timeline'} className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-100 hover:border-emerald-500 hover:text-emerald-200">{expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}{expanded ? 'Close' : 'Expand'}</button></div></div>
+    <div className={`${expanded ? 'hidden' : 'grid'} gap-2 md:grid-cols-3`}>
       {topBlockers.map((item, i) => {
         const r = item.resource;
         return (
@@ -340,29 +384,32 @@ export const ResourceTimeline: React.FC<Props> = ({
         );
       })}
     </div>
-    <div className="flex flex-wrap gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-xs text-slate-200">
+    <div className={`${expanded ? 'hidden' : 'flex'} flex-wrap gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-xs text-slate-200`}>
       <span>{resources.length} requests</span>
       <span>· {(bytes / 1024).toFixed(1)} KB</span>
       <span>· {criticalResources.length} render-blocking</span>
       <span>· critical path {Math.round(criticalPathDuration)}ms</span>
       <span>· {resources.filter(is3p).length} third-party</span>
     </div>
-    <div className="sticky top-0 z-20 space-y-2 rounded-xl border border-slate-800 bg-slate-900/95 p-3 shadow-lg backdrop-blur"><div className="flex flex-wrap gap-2">{(['all','script','stylesheet','font','image','other'] as Kind[]).map(t=><button key={t} onClick={()=>setFilter(t)} className={`inline-flex h-9 items-center gap-1 rounded-full border px-3 text-xs font-semibold ${filter===t?'border-emerald-500 bg-emerald-950 text-emerald-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>{t!=='all'&&icon(t)}{t} <span className="font-mono">{resources.filter(r=>t==='all'||kind(r.resourceType)===t).length}</span></button>)}<button onClick={()=>setBlocking(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${blocking?'border-amber-500 bg-amber-950 text-amber-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Blocking only</button><button onClick={()=>setThirdParty(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${thirdParty?'border-purple-500 bg-purple-950 text-purple-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Third-party</button><button onClick={()=>setSlowest(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${slowest?'border-rose-500 bg-rose-950 text-rose-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Slowest 10</button><button onClick={()=>setCritical(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${critical?'border-sky-500 bg-sky-950 text-sky-200':'border-slate-700 bg-slate-800 text-slate-300'}`}><Zap className="mr-1 inline h-3.5 w-3.5"/>Critical path</button></div><div className="flex flex-wrap gap-2"><label className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3"><Search className="h-4 w-4 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search resource or domain" className="min-w-0 flex-1 bg-transparent text-xs text-slate-100 outline-none"/></label><select value={sort} onChange={e=>setSort(e.target.value as typeof sort)} className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200"><option value="start">Sort: Start</option><option value="duration">Sort: Duration</option><option value="size">Sort: Size</option></select><span title="Per-resource history was not captured for the previous run" className="inline-flex h-9 items-center rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-slate-400">Compare previous · unavailable</span><span className={`inline-flex h-9 items-center rounded-lg border px-3 text-xs ${browserName.includes('unthrottled')?'border-emerald-700 bg-emerald-950 text-emerald-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>{browserName.includes('unthrottled')?'chromium-unthrottled active':'Use global browser selector for unthrottled'}</span><button onClick={exportHar} className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-slate-200"><Download className="h-4 w-4"/>Export HAR</button></div>{range==='initial'&&<div className="grid grid-cols-[70px_1fr_90px] items-center gap-3 text-xs text-slate-300"><span>Overview</span><input aria-label="Adjust visible timeline range" type="range" min="25" max="100" value={brush} onChange={e=>setBrush(Number(e.target.value))} className="accent-emerald-500"/><span className="text-right font-mono">0–{Math.round(axisEnd)}ms</span></div>}</div>
-    <div role="grid" aria-label="Resource request waterfall grid" className="max-h-[70vh] overflow-auto rounded-xl border border-slate-800 runner-scrollbar">
+    <div className="sticky top-0 z-20 space-y-2 rounded-xl border border-slate-800 bg-slate-900/95 p-3 shadow-lg backdrop-blur"><div className="flex flex-wrap gap-2">{(['all','script','stylesheet','font','image','other'] as Kind[]).map(t=><button key={t} onClick={()=>setFilter(t)} className={`inline-flex h-9 items-center gap-1 rounded-full border px-3 text-xs font-semibold ${filter===t?'border-emerald-500 bg-emerald-950 text-emerald-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>{t!=='all'&&icon(t)}{t} <span className="font-mono">{resources.filter(r=>t==='all'||kind(r.resourceType)===t).length}</span></button>)}<button onClick={()=>setBlocking(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${blocking?'border-amber-500 bg-amber-950 text-amber-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Blocking only</button><button onClick={()=>setThirdParty(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${thirdParty?'border-purple-500 bg-purple-950 text-purple-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Third-party</button><button onClick={()=>setSlowest(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${slowest?'border-rose-500 bg-rose-950 text-rose-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>Slowest 10</button><button onClick={()=>setCritical(v=>!v)} className={`h-9 rounded-full border px-3 text-xs ${critical?'border-sky-500 bg-sky-950 text-sky-200':'border-slate-700 bg-slate-800 text-slate-300'}`}><Zap className="mr-1 inline h-3.5 w-3.5"/>Critical path</button></div><div className="flex flex-wrap gap-2"><label className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3"><Search className="h-4 w-4 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search resource or domain" className="min-w-0 flex-1 bg-transparent text-xs text-slate-100 outline-none"/></label><select aria-label="Sort resources" value={sort} onChange={e=>setSort(e.target.value as typeof sort)} className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200"><option value="start">Sort: Start</option><option value="duration">Sort: Duration</option><option value="size">Sort: Size</option></select><span title="Per-resource history was not captured for the previous run" className="inline-flex h-9 items-center rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-slate-400">Compare previous · unavailable</span><span className={`inline-flex h-9 items-center rounded-lg border px-3 text-xs ${browserName.includes('unthrottled')?'border-emerald-700 bg-emerald-950 text-emerald-200':'border-slate-700 bg-slate-800 text-slate-300'}`}>{browserName.includes('unthrottled')?'chromium-unthrottled active':'Use global browser selector for unthrottled'}</span><button onClick={exportHar} className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-slate-200"><Download className="h-4 w-4"/>Export HAR</button></div>{range==='initial'&&<div className="grid grid-cols-[70px_1fr_90px] items-center gap-3 text-xs text-slate-300"><span>Overview</span><input aria-label="Adjust visible timeline range" type="range" min="25" max="100" value={brush} onChange={e=>setBrush(Number(e.target.value))} className="accent-emerald-500"/><span className="text-right font-mono">0–{Math.round(axisEnd)}ms</span></div>}</div>
+    {expanded && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 p-2 text-xs text-slate-200"><button type="button" aria-label="Zoom in" onClick={() => setZoom(zoomLevel * 1.5)} className="rounded-lg border border-slate-700 p-2 hover:border-emerald-500"><ZoomIn className="h-4 w-4" /></button><button type="button" aria-label="Zoom out" onClick={() => setZoom(zoomLevel / 1.5)} className="rounded-lg border border-slate-700 p-2 hover:border-emerald-500"><ZoomOut className="h-4 w-4" /></button><button type="button" onClick={resetZoom} className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 hover:border-emerald-500"><RotateCcw className="h-4 w-4" />Reset</button><span className="font-mono">{zoomLevel.toFixed(1)}× · {Math.round(effectiveViewStart)}–{Math.round(effectiveViewEnd)}ms</span><span className="text-slate-400">Ctrl/⌘ + wheel to zoom · drag the axis or use ← → to pan · + / − / 0</span></div>}
+    {expanded && <div className="grid grid-cols-[70px_1fr_1fr_130px] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300"><span>Overview</span><input aria-label="Visible timeline start" type="range" min="0" max={Math.max(1, axisEnd - 25)} step="1" value={effectiveViewStart} onChange={e => setViewStart(Math.min(Number(e.target.value), effectiveViewEnd - 25))} className="accent-emerald-500"/><input aria-label="Visible timeline end" type="range" min="25" max={axisEnd} step="1" value={effectiveViewEnd} onChange={e => setViewEnd(Math.max(Number(e.target.value), effectiveViewStart + 25))} className="accent-emerald-500"/><span className="text-right font-mono">{Math.round(effectiveViewStart)}–{Math.round(effectiveViewEnd)}ms</span></div>}
+    <div role="grid" aria-label="Resource request waterfall grid" onWheel={expanded ? (event) => { if (!event.ctrlKey && !event.metaKey) return; event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); const anchor = effectiveViewStart + ((event.clientX - bounds.left) / Math.max(1, bounds.width)) * visibleDuration; setZoom(zoomLevel * (event.deltaY < 0 ? 1.25 : 0.8), anchor); } : undefined} className={`${expanded ? 'max-h-[calc(100vh-310px)]' : 'max-h-[70vh]'} overflow-auto rounded-xl border border-slate-800 runner-scrollbar`}>
       <div role="row" className="sticky top-0 z-10 grid min-w-[850px] grid-cols-[28px_220px_72px_1fr] gap-2 border-b border-slate-700 bg-slate-900 px-2 py-2 text-xs text-slate-300">
         <span role="columnheader">Type</span>
         <span role="columnheader">Name</span>
         <span role="columnheader" className="text-right">Size</span>
-        <div role="columnheader" aria-label="Timing waterfall timeline" className="relative h-7 font-mono text-xs">
-          {ticks.map(t=><span key={t} className="absolute bottom-0 -translate-x-1/2" style={{left:`${t/axisEnd*100}%`}}>{t}ms</span>)}
-          {markers.map(m=><span key={m.label} className={`absolute top-0 -translate-x-1/2 border-l border-dashed ${m.c}`} style={{left:`${m.value/axisEnd*100}%`}}><span className="ml-1 whitespace-nowrap">{m.label}</span></span>)}
+        <div role="columnheader" aria-label="Timing waterfall timeline" className={`relative ${expanded ? 'h-12 cursor-grab select-none' : 'h-7'} font-mono text-xs`} onPointerDown={expanded ? (event) => { event.currentTarget.setPointerCapture(event.pointerId); panRef.current = { x: event.clientX, start: effectiveViewStart, end: effectiveViewEnd }; } : undefined} onPointerMove={expanded ? (event) => { if (!panRef.current) return; const duration = panRef.current.end - panRef.current.start; const delta = ((panRef.current.x - event.clientX) / Math.max(1, event.currentTarget.clientWidth)) * duration; const start = Math.max(0, Math.min(axisEnd - duration, panRef.current.start + delta)); setViewStart(start); setViewEnd(start + duration); } : undefined} onPointerUp={expanded ? () => { panRef.current = null; } : undefined}>
+          {ticks.map(t=><span key={t} className="absolute bottom-0 -translate-x-1/2" style={{left:`${project(t)}%`}}>{Math.round(t)}ms</span>)}
+          {markers.map((m, markerIndex)=><span key={m.label} title={`${m.label}: ${Math.round(m.value)}ms`} className={`absolute -translate-x-1/2 border-l border-dashed ${m.c}`} style={{left:`${project(m.value)}%`, top: expanded ? `${(markerIndex % 3) * 12}px` : 0}}><span className="ml-1 whitespace-nowrap">{m.label}</span></span>)}
         </div>
       </div>
       <div className="min-w-[850px] divide-y divide-slate-800">
         {displayed.map((item, i) => {
           const r = item.resource;
-          const left = Math.min(100, (r.startOffsetMs / axisEnd) * 100);
-          const width = Math.max(0.8, Math.min(100 - left, (r.durationMs / axisEnd) * 100));
+          const left = Math.max(0, Math.min(100, project(r.startOffsetMs)));
+          const right = Math.max(0, Math.min(100, project(r.startOffsetMs + r.durationMs)));
+          const width = Math.max(0.8, right - left);
           const lcp = lcpCandidate?.url === r.url;
           const repeat = item.totalCount;
           const isExpanded = expandedUrls.has(r.url);
@@ -447,10 +494,10 @@ export const ResourceTimeline: React.FC<Props> = ({
                 className="relative h-5 rounded bg-slate-950"
               >
                 {ticks.map((t) => (
-                  <i key={t} className="absolute inset-y-0 border-l border-slate-700/40" style={{ left: `${(t / axisEnd) * 100}%` }} />
+                  <i key={t} className="absolute inset-y-0 border-l border-slate-700/40" style={{ left: `${project(t)}%` }} />
                 ))}
                 {markers.map((m) => (
-                  <i key={m.label} className={`absolute inset-y-0 border-l border-dashed opacity-60 ${m.c.split(' ')[0]}`} style={{ left: `${(m.value / axisEnd) * 100}%` }} />
+                  <i key={m.label} className={`absolute inset-y-0 border-l border-dashed opacity-60 ${m.c.split(' ')[0]}`} style={{ left: `${project(m.value)}%` }} />
                 ))}
                 <span className={`absolute top-1 h-3 rounded ${color(r.resourceType)}`} style={{ left: `${left}%`, width: `${width}%` }} />
                 <span className="absolute top-0 whitespace-nowrap font-mono text-xs text-slate-200" style={{ left: `min(calc(${left + width}% + 4px), calc(100% - 58px))` }}>
@@ -461,7 +508,7 @@ export const ResourceTimeline: React.FC<Props> = ({
           );
         })}
       </div></div>
-    <div className="flex justify-between text-xs text-slate-300"><span>{displayed.length} of {resources.length} shown</span><span className="font-mono">0–{Math.round(axisEnd)}ms</span></div>{range==='initial'&&after.length>0&&<div className="rounded-xl border border-slate-800"><button onClick={()=>setAfterOpen(v=>!v)} className="flex w-full items-center justify-between p-3 text-sm font-semibold text-slate-200">After load (app/API calls) · {after.length}<ChevronDown className={`h-4 w-4 ${afterOpen?'rotate-180':''}`}/></button>{afterOpen&&<div className="max-h-48 overflow-y-auto border-t border-slate-800 p-2 runner-scrollbar">{after.map((r, afterIdx)=><button key={`${r.url}-${r.startOffsetMs}-${afterIdx}`} onClick={()=>{setRange('full');setQuery(name(r.url))}} className="flex w-full justify-between gap-3 rounded px-2 py-1.5 text-xs hover:bg-slate-800"><span className="truncate">{name(r.url)}</span><span className="shrink-0 font-mono text-slate-400">{Math.round(r.startOffsetMs)}ms · {Math.round(r.durationMs)}ms</span></button>)}</div>}</div>}
+    <div className="flex justify-between text-xs text-slate-300"><span>{displayed.length} of {resources.length} shown</span><span className="font-mono">{Math.round(effectiveViewStart)}–{Math.round(effectiveViewEnd)}ms</span></div>{range==='initial'&&after.length>0&&<div className="rounded-xl border border-slate-800"><button onClick={()=>setAfterOpen(v=>!v)} className="flex w-full items-center justify-between p-3 text-sm font-semibold text-slate-200">After load (app/API calls) · {after.length}<ChevronDown className={`h-4 w-4 ${afterOpen?'rotate-180':''}`}/></button>{afterOpen&&<div className="max-h-48 overflow-y-auto border-t border-slate-800 p-2 runner-scrollbar">{after.map((r, afterIdx)=><button key={`${r.url}-${r.startOffsetMs}-${afterIdx}`} onClick={()=>{setRange('full');setQuery(name(r.url))}} className="flex w-full justify-between gap-3 rounded px-2 py-1.5 text-xs hover:bg-slate-800"><span className="truncate">{name(r.url)}</span><span className="shrink-0 font-mono text-slate-400">{Math.round(r.startOffsetMs)}ms · {Math.round(r.durationMs)}ms</span></button>)}</div>}</div>}
     {detail && (
       <div
         className="fixed inset-0 z-[90] flex justify-end bg-slate-950/60 backdrop-blur-xs"
@@ -524,5 +571,5 @@ export const ResourceTimeline: React.FC<Props> = ({
         </aside>
       </div>
     )}
-  </section>;
+  </section></>;
 };
