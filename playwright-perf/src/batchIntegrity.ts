@@ -131,7 +131,7 @@ export function assessManifest(manifest: RunManifest): BatchState {
 
 export function assertPublishable(manifest: RunManifest, index: any): void {
   const categories = manifest.steps.map(s => s.category).sort().join(',');
-  const expectedCategories = manifest.quickPerformance ? 'performance' : 'accessibility,elements,performance,probe';
+  const expectedCategories = manifest.quickPerformance ? 'accessibility,performance' : 'accessibility,elements,performance,probe';
   if (manifest.state !== 'passed' || assessManifest(manifest) !== 'passed' || !manifest.endedAt || manifest.aggregationExitCode !== 0 || categories !== expectedCategories || manifest.steps.some(s => s.state !== 'passed' || classifyStep(s) !== 'passed')) throw new Error(`Batch ${manifest.batchId} is not publishable (${manifest.state})`);
   for (const step of manifest.steps) for (const project of step.projects.filter(p => !step.requiredProjects.includes(p))) {
     const r = step.projectResults[project];

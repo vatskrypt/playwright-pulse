@@ -61,7 +61,9 @@ const definitions: Array<{ category: Category; target: string; projects: string[
   { category: 'elements', target: 'tests/elements', projects: projectsFor('elements'), expected: elementTargetCount * projectsFor('elements').length },
   { category: 'performance', target: 'tests/performance.spec.ts', projects: projectsFor('performance'), expected: primaryPages.length * runs * projectsFor('performance').length },
   { category: 'accessibility', target: 'tests/accessibility.spec.ts', projects: projectsFor('accessibility'), expected: primaryPages.length * projectsFor('accessibility').length },
-].filter((definition): definition is { category: Category; target: string; projects: string[]; expected: number } => process.env.QUICK_PERF !== '1' || definition.category === 'performance');
+].filter((definition): definition is { category: Category; target: string; projects: string[]; expected: number } =>
+  process.env.QUICK_PERF !== '1' || definition.category === 'performance' || definition.category === 'accessibility'
+);
 const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
 const manifest: RunManifest = {
   schemaVersion: 1, batchId, startedAt: new Date().toISOString(), endedAt: null,
