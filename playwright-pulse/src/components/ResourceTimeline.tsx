@@ -263,16 +263,24 @@ export const ResourceTimeline: React.FC<Props> = ({
     return result;
   }, [visible, repeatCounts, expandedUrls]);
   const markers = [
-    { label: 'TTFB', value: ttfbMs, c: 'border-sky-400 text-sky-300' },
-    { label: 'FP', value: firstPaintMs ?? null, c: 'border-teal-400 text-teal-300' },
-    { label: 'FCP', value: fcpMs, c: 'border-emerald-400 text-emerald-300' },
-    { label: 'DOM Interactive', value: domInteractiveMs, c: 'border-amber-400 text-amber-300' },
+    { label: 'First byte', technical: 'TTFB', value: ttfbMs, c: 'border-sky-300 text-sky-200', core: false },
+    { label: 'First paint', technical: 'FP', value: firstPaintMs ?? null, c: 'border-teal-300 text-teal-200', core: false },
+    { label: 'First content', technical: 'FCP', value: fcpMs, c: 'border-emerald-300 text-emerald-200', core: true },
+    { label: 'Interactive', technical: 'DOM Interactive', value: domInteractiveMs, c: 'border-amber-300 text-amber-200', core: false },
     ...(domContentLoadedMs !== undefined && domContentLoadedMs !== null
-      ? [{ label: 'DOMContentLoaded', value: domContentLoadedMs, c: 'border-orange-400 text-orange-300' }]
+      ? [{ label: 'DOM ready', technical: 'DOMContentLoaded', value: domContentLoadedMs, c: 'border-orange-300 text-orange-200', core: false }]
       : []),
-    { label: 'LCP', value: lcpMs, c: 'border-purple-400 text-purple-300' },
-    { label: 'load', value: loadMs, c: 'border-rose-400 text-rose-300' },
-  ].filter((m): m is { label: string; value: number; c: string } => m.value !== null && m.value >= effectiveViewStart && m.value <= effectiveViewEnd);
+    { label: 'Largest content', technical: 'LCP', value: lcpMs, c: 'border-purple-300 text-purple-200', core: true },
+    { label: 'Fully loaded', technical: 'load', value: loadMs, c: 'border-rose-300 text-rose-200', core: false },
+  ].filter((m): m is { label: string; technical: string; value: number; c: string; core: boolean } => m.value !== null && m.value >= effectiveViewStart && m.value <= effectiveViewEnd);
+  const markerLaneEnds: number[] = [];
+  const markerLayout = [...markers].sort((a, b) => a.value - b.value).map(marker => {
+    const position = project(marker.value);
+    let lane = markerLaneEnds.findIndex(lastPosition => position - lastPosition >= 13);
+    if (lane === -1) lane = markerLaneEnds.length;
+    markerLaneEnds[lane] = position;
+    return { ...marker, position, lane };
+  });
   const targetTickCount = expanded ? 12 : 8;
   const rawStep = visibleDuration / targetTickCount;
   const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, rawStep)));
@@ -410,9 +418,9 @@ export const ResourceTimeline: React.FC<Props> = ({
         <span role="columnheader">Type</span>
         <span role="columnheader">Name</span>
         <span role="columnheader" className="text-right">Size</span>
-        <div role="columnheader" aria-label="Timing waterfall timeline" className={`relative ${expanded ? 'h-12 cursor-grab select-none' : 'h-7'} font-mono text-xs`} onPointerDown={expanded ? (event) => { event.currentTarget.setPointerCapture(event.pointerId); panRef.current = { x: event.clientX, start: effectiveViewStart, end: effectiveViewEnd }; } : undefined} onPointerMove={expanded ? (event) => { if (!panRef.current) return; const duration = panRef.current.end - panRef.current.start; const delta = ((panRef.current.x - event.clientX) / Math.max(1, event.currentTarget.clientWidth)) * duration; const start = Math.max(0, Math.min(axisEnd - duration, panRef.current.start + delta)); setViewStart(start); setViewEnd(start + duration); } : undefined} onPointerUp={expanded ? () => { panRef.current = null; } : undefined}>
+        <div role="columnheader" aria-label="Timing waterfall timeline" className={`relative h-16 ${expanded ? 'cursor-grab select-none' : ''} font-mono text-xs`} onPointerDown={expanded ? (event) => { event.currentTarget.setPointerCapture(event.pointerId); panRef.current = { x: event.clientX, start: effectiveViewStart, end: effectiveViewEnd }; } : undefined} onPointerMove={expanded ? (event) => { if (!panRef.current) return; const duration = panRef.current.end - panRef.current.start; const delta = ((panRef.current.x - event.clientX) / Math.max(1, event.currentTarget.clientWidth)) * duration; const start = Math.max(0, Math.min(axisEnd - duration, panRef.current.start + delta)); setViewStart(start); setViewEnd(start + duration); } : undefined} onPointerUp={expanded ? () => { panRef.current = null; } : undefined}>
           {ticks.map(t=><span key={t} className="absolute bottom-0 -translate-x-1/2" style={{left:`${project(t)}%`}}>{Math.round(t)}ms</span>)}
-          {markers.map((m, markerIndex)=><span key={m.label} title={`${m.label}: ${Math.round(m.value)}ms`} className={`absolute -translate-x-1/2 border-l border-dashed ${m.c}`} style={{left:`${project(m.value)}%`, top: expanded ? `${(markerIndex % 3) * 12}px` : 0}}><span className="ml-1 whitespace-nowrap">{m.label}</span></span>)}
+          {markerLayout.map(m=><span key={m.technical} title={`${m.label} (${m.technical}): ${Math.round(m.value)}ms`} className={`absolute ${m.core ? 'border-l-2 border-solid font-bold' : 'border-l border-dashed'} ${m.c}`} style={{left:`${m.position}%`, top: `${m.lane * 14}px`}}><span className={`inline-block whitespace-nowrap rounded px-1 ${m.position > 88 ? '-translate-x-full' : m.position < 12 ? '' : '-translate-x-1/2'} ${m.core ? 'bg-slate-800' : 'bg-slate-900/90'}`}>{m.label}</span></span>)}
         </div>
       </div>
       <div className="min-w-[850px] divide-y divide-slate-800">
@@ -507,8 +515,8 @@ export const ResourceTimeline: React.FC<Props> = ({
                 {ticks.map((t) => (
                   <i key={t} className="absolute inset-y-0 border-l border-slate-700/40" style={{ left: `${project(t)}%` }} />
                 ))}
-                {markers.map((m) => (
-                  <i key={m.label} className={`absolute inset-y-0 border-l border-dashed opacity-60 ${m.c.split(' ')[0]}`} style={{ left: `${project(m.value)}%` }} />
+                {markerLayout.map((m) => (
+                  <i key={m.technical} className={`absolute inset-y-0 ${m.core ? 'border-l-2 border-solid opacity-90' : 'border-l border-dashed opacity-75'} ${m.c.split(' ')[0]}`} style={{ left: `${m.position}%` }} />
                 ))}
                 {r.startOffsetMs >= effectiveViewEnd ? (
                   <button type="button" onClick={(event) => { event.stopPropagation(); setShowFullRange(true); }} className="absolute right-2 top-0 font-mono text-xs font-semibold text-amber-300 hover:text-amber-200">Later · starts {Math.round(r.startOffsetMs)}ms →</button>
