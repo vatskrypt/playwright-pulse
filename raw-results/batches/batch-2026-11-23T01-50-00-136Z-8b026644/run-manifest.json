@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "batchId": "batch-2026-11-23T01-50-00-136Z-8b026644",
+  "startedAt": "2026-11-23T01:50:00.185Z",
+  "endedAt": "2026-11-23T01:58:54.157Z",
+  "gitCommit": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+  "referenceProfile": {
+    "project": "chromium",
+    "cpuRate": 4,
+    "network": {
+      "offline": false,
+      "downloadThroughput": 1638400,
+      "uploadThroughput": 768000,
+      "latency": 40
+    },
+    "cacheMode": "cold"
+  },
+  "steps": [
+    {
+      "category": "performance",
+      "projects": [
+        "chromium",
+        "chromium-unthrottled",
+        "firefox",
+        "webkit"
+      ],
+      "requiredProjects": [
+        "chromium",
+        "chromium-unthrottled"
+      ],
+      "projectResults": {
+        "chromium": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "chromium-unthrottled": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "firefox": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "webkit": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        }
+      },
+      "expected": 48,
+      "discovered": 48,
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "interrupted": 0,
+      "exitCode": 0,
+      "state": "passed"
+    }
+  ],
+  "missingResults": [],
+  "invalidResults": [],
+  "authenticationSkips": 0,
+  "aggregationExitCode": 0,
+  "validationErrors": [],
+  "coverageGaps": [],
+  "state": "passed",
+  "scheduling": {
+    "policy": "round-robin",
+    "seed": 0,
+    "runs": 1
+  },
+  "warmup": {
+    "runsPerPage": 1,
+    "excludedFromSamples": true,
+    "failures": []
+  },
+  "environmentMetadata": {
+    "captured": true,
+    "unsupportedFields": [
+      "systemCpuUtilization",
+      "processCpuUtilization"
+    ]
+  },
+  "quickPerformance": true
+}

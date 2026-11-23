@@ -1,0 +1,2100 @@
+{
+  "config": {
+    "argv": [
+      "/opt/hostedtoolcache/node/22.23.5/x64/bin/node",
+      "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/node_modules/@playwright/test/cli.js",
+      "test",
+      "tests/performance.spec.ts",
+      "--project=chromium",
+      "--project=chromium-unthrottled",
+      "--project=firefox",
+      "--project=webkit",
+      "--reporter=line,json"
+    ],
+    "configFile": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/playwright.config.ts",
+    "rootDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+        "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+        "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+      },
+      "gitCommit": {
+        "shortHash": "bac9e3f",
+        "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+        "subject": "fix: refine batch validation and web vitals handling",
+        "body": "fix: refine batch validation and web vitals handling\n",
+        "author": {
+          "name": "vatskrypt",
+          "email": "sanskar12srd@gmail.com",
+          "time": 1795378379000
+        },
+        "committer": {
+          "name": "vatskrypt",
+          "email": "sanskar12srd@gmail.com",
+          "time": 1795378379000
+        },
+        "branch": "main"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [
+          "/.*replay\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "replay",
+        "name": "replay",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/.*replay\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "firefox",
+        "name": "firefox",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [
+          "/.*replay\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [
+          "/.*replay\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "chromium-unthrottled",
+        "name": "chromium-unthrottled",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/.*performance\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "mode": "public"
+        },
+        "id": "public",
+        "name": "public",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "mode": "auth"
+        },
+        "id": "auth",
+        "name": "auth",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "snapshotDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [
+          {}
+        ],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "actionTimeout": 10000,
+          "navigationTimeout": 30000,
+          "trace": "off",
+          "video": "off",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "name": "firefox",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "snapshotDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [
+          {}
+        ],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "actionTimeout": 10000,
+          "navigationTimeout": 30000,
+          "trace": "off",
+          "video": "off",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "firefox"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "firefox"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "name": "webkit",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "snapshotDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [
+          {}
+        ],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "actionTimeout": 10000,
+          "navigationTimeout": 30000,
+          "trace": "off",
+          "video": "off",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+          "screen": {
+            "width": 1792,
+            "height": 1120
+          },
+          "deviceScaleFactor": 2,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "webkit"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "webkit"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/vatskrypt/playwright-pulse/commit/bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "commitHash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "buildHref": "https://github.com/vatskrypt/playwright-pulse/actions/runs/45096594208"
+          },
+          "gitCommit": {
+            "shortHash": "bac9e3f",
+            "hash": "bac9e3f56fcb6b28ee68c65ad171dac4e0192292",
+            "subject": "fix: refine batch validation and web vitals handling",
+            "body": "fix: refine batch validation and web vitals handling\n",
+            "author": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "committer": {
+              "name": "vatskrypt",
+              "email": "sanskar12srd@gmail.com",
+              "time": 1795378379000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "name": "chromium-unthrottled",
+        "testDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "snapshotDir": "/home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/tests",
+        "testIgnore": [],
+        "testMatch": [
+          {}
+        ],
+        "timeout": 60000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "actionTimeout": 10000,
+          "navigationTimeout": 30000,
+          "trace": "off",
+          "video": "off",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium-unthrottled"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "performance.spec.ts",
+      "file": "performance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "[vest-studio] (public) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15215,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-studio/chromium/2026-11-23T01-50-05.307Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:50:03.077Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10733,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-studio/firefox/2026-11-23T01-52-22.197Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:52:20.030Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 16112,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-studio/webkit/2026-11-23T01-54-30.662Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:54:25.568Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9593,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-studio/chromium-unthrottled/2026-11-23T01-57-08.489Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:57:08.242Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-05d3b6d92fbd815f89c1",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-studio] (auth) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13271,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-studio/chromium/2026-11-23T01-50-20.499Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:50:20.414Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15064,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-studio/firefox/2026-11-23T01-52-32.054Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:52:31.746Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11284,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-studio/webkit/2026-11-23T01-54-42.763Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:54:42.369Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9609,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-studio/chromium-unthrottled/2026-11-23T01-57-18.104Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:57:17.995Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-47a1ee9dabd3d52d123c",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-monitor] (public) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 12050,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-monitor/chromium/2026-11-23T01-50-33.769Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:50:33.697Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9500,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-monitor/firefox/2026-11-23T01-52-47.150Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:52:46.827Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 12273,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-monitor/webkit/2026-11-23T01-54-53.940Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:54:53.666Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8856,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-monitor/chromium-unthrottled/2026-11-23T01-57-27.693Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:57:27.625Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-839fa3133067d3bb773e",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-monitor] (auth) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 14581,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-monitor/chromium/2026-11-23T01-50-45.857Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:50:45.761Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 12677,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-monitor/firefox/2026-11-23T01-52-56.633Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:52:56.350Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 18523,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-monitor/webkit/2026-11-23T01-55-06.258Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:55:05.958Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9202,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-monitor/chromium-unthrottled/2026-11-23T01-57-36.589Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:57:36.497Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-5c8f4207da9ba9570e29",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-call] (public) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9550,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-call/chromium/2026-11-23T01-51-00.443Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:00.360Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9759,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-call/firefox/2026-11-23T01-53-09.363Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:53:09.043Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13864,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-call/webkit/2026-11-23T01-55-24.863Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:55:24.497Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8054,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-call/chromium-unthrottled/2026-11-23T01-57-45.775Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:57:45.710Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-e09db1f96dc3d758e12f",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-call] (auth) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9727,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-call/chromium/2026-11-23T01-51-10.001Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:09.925Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9434,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-call/firefox/2026-11-23T01-53-19.171Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:53:18.814Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 12503,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-call/webkit/2026-11-23T01-55-38.723Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:55:38.374Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8340,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-call/chromium-unthrottled/2026-11-23T01-57-53.850Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:57:53.782Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-2bad7c575e5de049616e",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-folio] (public) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10222,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-folio/chromium/2026-11-23T01-51-19.753Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:19.672Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9629,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-folio/firefox/2026-11-23T01-53-28.584Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:53:28.265Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 14469,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-folio/webkit/2026-11-23T01-55-51.328Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:55:50.889Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8342,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-folio/chromium-unthrottled/2026-11-23T01-58-02.200Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:58:02.138Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-cfff01e32b88e4393d8e",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-folio] (auth) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10159,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-folio/chromium/2026-11-23T01-51-30.009Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:29.906Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9814,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-folio/firefox/2026-11-23T01-53-38.221Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:53:37.915Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 14705,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-folio/webkit/2026-11-23T01-56-05.803Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:56:05.370Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9226,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-folio/chromium-unthrottled/2026-11-23T01-58-10.611Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:58:10.497Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-e4e65eb8c7da4b19a770",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-fire] (public) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8799,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-fire/chromium/2026-11-23T01-51-40.170Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:40.093Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8420,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-fire/firefox/2026-11-23T01-53-48.040Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:53:47.740Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9474,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-fire/webkit/2026-11-23T01-56-20.458Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:56:20.091Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8000,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-fire/chromium-unthrottled/2026-11-23T01-58-19.832Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:58:19.738Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-d365eec55de423d1487d",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-fire] (auth) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8798,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-fire/chromium/2026-11-23T01-51-49.050Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:48.912Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9347,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-fire/firefox/2026-11-23T01-53-56.487Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:53:56.177Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9820,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-fire/webkit/2026-11-23T01-56-29.822Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:56:29.576Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8015,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-fire/chromium-unthrottled/2026-11-23T01-58-27.805Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:58:27.751Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-a4e3dc1038627c7ca259",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-home] (public) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11076,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-home/chromium/2026-11-23T01-51-57.787Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:51:57.728Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9672,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-home/firefox/2026-11-23T01-54-05.893Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:54:05.540Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11932,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-home/webkit/2026-11-23T01-56-39.677Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:56:39.407Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8650,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/public/vest-home/chromium-unthrottled/2026-11-23T01-58-35.836Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:58:35.776Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-cea5a35081303b1340af",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "[vest-home] (auth) Performance Benchmark (cold load)",
+          "file": "performance.spec.ts",
+          "line": 52,
+          "column": 8,
+          "specs": [
+            {
+              "title": "run #1 of 1 - cold load navigation timing & web vitals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10687,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-home/chromium/2026-11-23T01-52-08.897Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:52:08.817Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox",
+                  "projectName": "firefox",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9585,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-home/firefox/2026-11-23T01-54-15.552Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:54:15.234Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15680,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-home/webkit/2026-11-23T01-56-51.638Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:56:51.359Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-unthrottled",
+                  "projectName": "chromium-unthrottled",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8518,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[Results] Saved cold-cache run 1/1 to /home/runner/work/playwright-pulse/playwright-pulse/playwright-perf/results/auth/vest-home/chromium-unthrottled/2026-11-23T01-58-44.508Z.json\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-23T01:58:44.439Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b15d6361b2fc38288977-099dedaa2552f2de07b1",
+              "file": "performance.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-23T01:50:02.318Z",
+    "duration": 530714.118,
+    "expected": 48,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
