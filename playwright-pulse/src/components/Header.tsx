@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity, BarChart3, Code2, Command, Compass, Download,
+  Activity, BarChart3, Code2, Command, Compass, Download, Gauge,
   Lock, Moon, MoreVertical, Play, RefreshCw, SlidersHorizontal, Sun, X,
 } from 'lucide-react';
 
@@ -8,8 +8,8 @@ interface HeaderProps {
   darkMode: boolean; onToggleDarkMode: () => void; onLockDashboard?: () => void; userEmail?: string;
   onRunActivities: () => void;
   onRefreshDashboardData?: () => void; onOpenSpecsModal: () => void; onOpenExportModal: () => void;
-  onOpenCommandPalette: () => void; activeView: 'dashboard' | 'comparison' | 'discovery' | 'profile-comparison';
-  setActiveView: (view: 'dashboard' | 'comparison' | 'discovery' | 'profile-comparison') => void;
+  onOpenCommandPalette: () => void; activeView: 'dashboard' | 'comparison' | 'discovery' | 'profile-comparison' | 'lighthouse';
+  setActiveView: (view: 'dashboard' | 'comparison' | 'discovery' | 'profile-comparison' | 'lighthouse') => void;
   isDemo?: boolean; isSample?: boolean; isStaticHost?: boolean; isTestRunning?: boolean;
 }
 
@@ -163,6 +163,23 @@ export const Header: React.FC<HeaderProps> = ({
                   <span className="font-mono text-[10px] text-slate-400">Data</span>
                 </button>
 
+                {/* 3. Lighthouse Results */}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); setActiveView('lighthouse'); }}
+                  className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    activeView === 'lighthouse'
+                      ? 'bg-teal-50 text-teal-900 font-bold dark:bg-teal-950/60 dark:text-teal-200'
+                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Gauge className={`h-4 w-4 ${activeView === 'lighthouse' ? 'text-[#2DD4BF]' : 'text-teal-600 dark:text-teal-400'}`} />
+                    <span>Lighthouse results</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-teal-600 dark:text-teal-400 font-semibold">Audit</span>
+                </button>
+
                 {/* 4. Refresh button */}
                 {onRefreshDashboardData && (
                   <button
@@ -195,6 +212,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="space-y-0.5 md:hidden">
                   <button type="button" onClick={() => { setMenuOpen(false); setActiveView('dashboard'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Activity className="h-4 w-4" /><span>Monitors</span></button>
                   <button type="button" onClick={() => { setMenuOpen(false); setActiveView('comparison'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><BarChart3 className="h-4 w-4" /><span>Overview</span></button>
+                  <button type="button" onClick={() => { setMenuOpen(false); setActiveView('lighthouse'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Gauge className="h-4 w-4 text-teal-500" /><span>Lighthouse results</span></button>
                   {!isStaticHost && <button type="button" onClick={() => { setMenuOpen(false); setActiveView('discovery'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Compass className="h-4 w-4" /><span>DOM Discovery</span></button>}
                   <button type="button" onClick={() => { setMenuOpen(false); onOpenSpecsModal(); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Code2 className="h-4 w-4" /><span>Specs</span></button>
                 </div>

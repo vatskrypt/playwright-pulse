@@ -27,6 +27,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { TopBottlenecksCard, SectionInsightsStrip } from './components/InsightsPanel';
 import { DiagnosticsOverview } from './components/DiagnosticsOverview';
 import { ProfileComparison } from './components/ProfileComparison';
+import { LighthouseView } from './features/lighthouse/LighthouseView';
 import type { ExplainResult } from './ai/types';
 import { getInsightsForPage } from './insights';
 import { formatAllPagesInsightsMarkdown, formatPageInsightsMarkdown } from './insights/exportMarkdown';
@@ -146,8 +147,15 @@ export default function App() {
   }, []);
   const [demoProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
   const [activeView, setActiveView] = useState<
-    'dashboard' | 'comparison' | 'discovery' | 'profile-comparison'
-  >(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'detail' ? 'dashboard' : 'comparison');
+    'dashboard' | 'comparison' | 'discovery' | 'profile-comparison' | 'lighthouse'
+  >(() => {
+    if (typeof window === 'undefined') return 'comparison';
+    const viewParam = new URLSearchParams(window.location.search).get('view');
+    if (viewParam === 'detail') return 'dashboard';
+    if (viewParam === 'lighthouse') return 'lighthouse';
+    if (viewParam === 'profiles') return 'profile-comparison';
+    return 'comparison';
+  });
   const [isLoading, setIsLoading] = useState<boolean>(!demoMode);
   const [loadError, setLoadError] = useState<MonitorLoadError | Error | null>(
     null
@@ -233,7 +241,10 @@ export default function App() {
     if (selectedThrottling) url.searchParams.set('throttling', selectedThrottling); else url.searchParams.delete('throttling');
     if (selectedBatch) url.searchParams.set('batch', selectedBatch); else url.searchParams.delete('batch');
     if (selectedRange) url.searchParams.set('range', selectedRange); else url.searchParams.delete('range');
-    if (activeView === 'dashboard') url.searchParams.set('view', 'detail'); else if (activeView === 'profile-comparison') url.searchParams.set('view', 'profiles'); else url.searchParams.delete('view');
+    if (activeView === 'dashboard') url.searchParams.set('view', 'detail');
+    else if (activeView === 'profile-comparison') url.searchParams.set('view', 'profiles');
+    else if (activeView === 'lighthouse') url.searchParams.set('view', 'lighthouse');
+    else url.searchParams.delete('view');
     url.searchParams.delete('mode');
     window.history.replaceState({}, '', url.toString());
   }, [selectedProductId, selectedBrowser, activeMode, selectedProfile, selectedCache, selectedThrottling, selectedBatch, selectedRange, activeView]);
@@ -253,7 +264,16 @@ export default function App() {
         batch: params.get('batch') || undefined,
         range: parseTimeRange(params.get('range')),
       }));
-      setActiveView(params.get('view') === 'detail' ? 'dashboard' : params.get('view') === 'profiles' ? 'profile-comparison' : 'comparison');
+      const viewParam = params.get('view');
+      setActiveView(
+        viewParam === 'detail'
+          ? 'dashboard'
+          : viewParam === 'profiles'
+          ? 'profile-comparison'
+          : viewParam === 'lighthouse'
+          ? 'lighthouse'
+          : 'comparison'
+      );
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -959,6 +979,17 @@ export default function App() {
               />
             ) : activeView === 'profile-comparison' ? (
               <ProfileComparison pageId={selectedProductId} reports={dataset?.acceptedReports?.[selectedProductId] ?? []} onBack={() => setActiveView('dashboard')} />
+            ) : activeView === 'lighthouse' ? (
+              <LighthouseView
+                products={products}
+                dataset={dataset}
+                activeMode={activeMode}
+                onModeChange={handleToggleActiveMode}
+                onSelectProduct={(id) => {
+                  setSelectedProductId(id);
+                  setActiveView('dashboard');
+                }}
+              />
             ) : activeView === 'comparison' ? (
               /* Multi-Product Ecosystem Comparison Matrix View */
               <>
