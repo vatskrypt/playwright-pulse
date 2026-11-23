@@ -3,7 +3,12 @@ import { filterMeaningfulFixFirst } from '../insights';
 import { AlertTriangle, ChevronDown, Copy, Download, FileCode2, FileQuestion, Image as ImageIcon, Layers, Maximize2, Minimize2, RotateCcw, Search, Type, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
-interface ResourceEntry { url: string; resourceType: string; status: number | null; startOffsetMs: number; durationMs: number; transferSizeBytes: number | null; renderBlockingCandidate: boolean }
+interface ResourceEntry {
+  url: string; resourceType: string; status: number | null; startOffsetMs: number; durationMs: number;
+  transferSizeBytes: number | null; renderBlockingCandidate: boolean;
+  decodedSizeBytes?: number | null; protocol?: string | null; priority?: string | null; initiator?: string | null;
+  timing?: { queuedMs?: number | null; dnsMs?: number | null; tcpMs?: number | null; tlsMs?: number | null; waitMs?: number | null; downloadMs?: number | null } | null;
+}
 interface Props {
   resources: ResourceEntry[];
   loadMs: number | null;
@@ -456,6 +461,8 @@ export const ResourceTimeline: React.FC<Props> = ({
           const lcp = lcpCandidate?.url === r.url;
           const repeat = item.totalCount;
           const isExpanded = expandedUrls.has(r.url);
+          const phaseValues = r.timing ? [r.timing.queuedMs, r.timing.dnsMs, r.timing.tcpMs, r.timing.tlsMs, r.timing.waitMs, r.timing.downloadMs].map(value => Math.max(0, value ?? 0)) : [];
+          const phaseTotal = phaseValues.reduce((sum, value) => sum + value, 0);
 
           const openDetail = (e: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
             triggerRef.current = e.currentTarget;
@@ -466,6 +473,7 @@ export const ResourceTimeline: React.FC<Props> = ({
             <div
               key={`${r.url}-${r.startOffsetMs}-${item.instanceIndex}-${i}`}
               role="row"
+              aria-label={`${name(r.url)}, ${r.resourceType}, ${r.transferSizeBytes == null ? 'size unavailable' : `${(r.transferSizeBytes / 1024).toFixed(1)} KB`}, started at ${Math.round(r.startOffsetMs)} ms, took ${Math.round(r.durationMs)} ms${r.renderBlockingCandidate ? ', render-blocking' : ''}`}
               data-waterfall-row
               tabIndex={0}
               onClick={openDetail}
@@ -534,7 +542,7 @@ export const ResourceTimeline: React.FC<Props> = ({
               </span>
               <div
                 role="gridcell"
-                title={`${r.url}\nStart ${r.startOffsetMs}ms · Duration ${r.durationMs}ms\nPhase breakdown unavailable`}
+                title={`${r.url}\nType ${r.resourceType} · Status ${r.status ?? 'unavailable'} · Protocol ${r.protocol ?? 'not captured'} · Priority ${r.priority ?? 'not captured'}\nInitiator ${r.initiator ?? 'not captured'}\nStart ${r.startOffsetMs}ms · End ${r.startOffsetMs + r.durationMs}ms · Duration ${r.durationMs}ms\nTransfer ${r.transferSizeBytes ?? 'unavailable'} bytes · Decoded ${r.decodedSizeBytes ?? 'not captured'}\n${phaseTotal > 0 ? `Queued ${phaseValues[0]}ms · Connect ${phaseValues[1] + phaseValues[2] + phaseValues[3]}ms · Waiting ${phaseValues[4]}ms · Download ${phaseValues[5]}ms` : 'Phase breakdown not captured'}${r.renderBlockingCandidate ? '\nFlagged because it may block rendering.' : ''}${lcp ? '\nClosest captured resource to LCP.' : ''}`}
                 className="relative h-5 rounded bg-slate-950"
               >
                 {ticks.map((t) => (
@@ -546,9 +554,11 @@ export const ResourceTimeline: React.FC<Props> = ({
                 {r.startOffsetMs >= effectiveViewEnd ? (
                   <button type="button" onClick={(event) => { event.stopPropagation(); setShowFullRange(true); }} className="absolute right-2 top-0 font-mono text-xs font-semibold text-amber-300 hover:text-amber-200">Later · starts {Math.round(r.startOffsetMs)}ms →</button>
                 ) : <>
-                  <span className={`absolute top-1 h-3 rounded ${color(r.resourceType)}`} style={{ left: `${left}%`, width: `${width}%`, backgroundImage: r.renderBlockingCandidate ? 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,.45) 4px, rgba(255,255,255,.45) 6px)' : undefined }} />
+                  <span className={`absolute top-1 flex h-3 overflow-hidden rounded ${phaseTotal > 0 ? '' : color(r.resourceType)}`} style={{ left: `${left}%`, width: `${width}%`, backgroundImage: r.renderBlockingCandidate ? 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,.45) 4px, rgba(255,255,255,.45) 6px)' : undefined }}>
+                    {phaseTotal > 0 && <><i className="bg-slate-500" style={{width:`${phaseValues[0] / phaseTotal * 100}%`}}/><i className="bg-cyan-600" style={{width:`${(phaseValues[1] + phaseValues[2] + phaseValues[3]) / phaseTotal * 100}%`}}/><i className="bg-sky-300" style={{width:`${phaseValues[4] / phaseTotal * 100}%`}}/><i className="bg-sky-600" style={{width:`${phaseValues[5] / phaseTotal * 100}%`}}/></>}
+                  </span>
                   <span className="absolute top-0 whitespace-nowrap font-mono text-xs text-slate-200" style={{ left: `min(calc(${left + width}% + 4px), calc(100% - 58px))` }}>
-                    {Math.round(r.durationMs)}ms
+                    starts {Math.round(r.startOffsetMs)}ms · {Math.round(r.durationMs)}ms
                   </span>
                 </>}
               </div>
@@ -606,8 +616,10 @@ export const ResourceTimeline: React.FC<Props> = ({
             </dd>
             <dt className="text-slate-400">Duration</dt>
             <dd>{detail.durationMs}ms</dd>
-            <dt className="text-slate-400">Initiator, priority, protocol, cache, decoded size, phases</dt>
-            <dd className="text-slate-400">Not captured in this run</dd>
+            <dt className="text-slate-400">Protocol / priority</dt><dd>{detail.protocol ?? 'Not captured'} / {detail.priority ?? 'Not captured'}</dd>
+            <dt className="text-slate-400">Initiator</dt><dd>{detail.initiator ?? 'Not captured'}</dd>
+            <dt className="text-slate-400">Decoded size</dt><dd>{detail.decodedSizeBytes == null ? 'Not captured' : `${detail.decodedSizeBytes} bytes`}</dd>
+            <dt className="text-slate-400">Request phases</dt><dd>{detail.timing ? JSON.stringify(detail.timing) : 'Not captured in this run'}</dd>
           </dl>
           <button
             onClick={() => navigator.clipboard.writeText(JSON.stringify(detail, null, 2))}
