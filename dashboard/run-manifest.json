@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "batchId": "batch-2026-11-23T02-31-54-752Z-941c6e75",
-  "startedAt": "2026-11-23T02:31:54.789Z",
-  "endedAt": "2026-11-23T02:33:49.645Z",
+  "batchId": "batch-2026-11-23T02-37-55-294Z-7c34c7ec",
+  "startedAt": "2026-11-23T02:37:55.334Z",
+  "endedAt": "2026-11-23T02:45:54.440Z",
   "gitCommit": "f366bda642c6bdb8e8526c29deffcabf0f0d7c02",
   "referenceProfile": {
     "project": "chromium",
@@ -19,10 +19,14 @@
     {
       "category": "performance",
       "projects": [
-        "chromium"
+        "chromium",
+        "chromium-unthrottled",
+        "firefox",
+        "webkit"
       ],
       "requiredProjects": [
-        "chromium"
+        "chromium",
+        "chromium-unthrottled"
       ],
       "projectResults": {
         "chromium": {
@@ -31,11 +35,32 @@
           "failed": 0,
           "skipped": 0,
           "interrupted": 0
+        },
+        "chromium-unthrottled": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "firefox": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
+        },
+        "webkit": {
+          "expected": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0
         }
       },
-      "expected": 12,
-      "discovered": 12,
-      "passed": 12,
+      "expected": 48,
+      "discovered": 48,
+      "passed": 48,
       "failed": 0,
       "skipped": 0,
       "interrupted": 0,
