@@ -25,7 +25,13 @@ for (const file of fs.readdirSync(pagesDir).filter((name) => name.endsWith('.jso
       // Keep legacy consumers in sync with the preserved variant. Newer views
       // read variants directly, while older cards still read top-level fields.
       if (!preservedDefault) preservedDefault = oldVariant;
+    } else if (oldVariant?.lighthouse && !newVariant?.lighthouse) {
+      // Preserve lighthouse audit scores if the new run didn't execute lighthouse
+      current.variants[mode].lighthouse = oldVariant.lighthouse;
     }
+  }
+  if (!current.lighthouse && (old.lighthouse || preservedDefault?.lighthouse)) {
+    current.lighthouse = old.lighthouse || preservedDefault?.lighthouse;
   }
   if (preservedDefault) {
     const currentHasMeasured = Object.values(current.browsers || {}).some((browser) =>

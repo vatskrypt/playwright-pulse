@@ -329,10 +329,27 @@ export interface MonitorConfigElement {
   multiple?: boolean;
 }
 
+export interface MonitorLighthouseMetrics {
+  lcp: number | null;
+  fcp: number | null;
+  cls: number | null;
+  tbt: number | null;
+  speedIndex: number | null;
+}
+
+export interface MonitorLighthouseAudit {
+  performanceScore: number | null;
+  accessibilityScore: number | null;
+  bestPracticesScore: number | null;
+  seoScore: number | null;
+  metrics: MonitorLighthouseMetrics;
+}
+
 export interface MonitorPageVariantEntry {
   mode: Mode;
   requiresAuth: boolean;
   url: string;
+  lighthouse?: MonitorLighthouseAudit;
   elements?: MonitorConfigElement[];
   browsers: Partial<Record<MonitorBrowser, MonitorBrowserPageReport>>;
 }
@@ -344,6 +361,7 @@ export interface MonitorPageReport {
   pageName: string;
   url: string;
   requiresAuth: boolean;
+  lighthouse?: MonitorLighthouseAudit;
   elements?: MonitorConfigElement[];
   browsers: Partial<Record<MonitorBrowser, MonitorBrowserPageReport>>;
   variants?: Partial<Record<Mode, MonitorPageVariantEntry>>;

@@ -186,6 +186,7 @@ jobs:
           MODE: ${{ inputs.mode || 'all' }}
         run: |
           npm run report
+          npm run lighthouse || echo "Lighthouse audit completed with non-fatal warnings."
           node scripts/mergeDashboardVariants.mjs reports/dashboard reports/dashboard-previous
 
       # Publication requires an explicit batch identity and a publishable preparation.

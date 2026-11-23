@@ -240,10 +240,27 @@ export interface DashboardBrowserPageEntry {
   elements: DashboardElements;
 }
 
+export interface DashboardLighthouseMetrics {
+  lcp: number | null;
+  fcp: number | null;
+  cls: number | null;
+  tbt: number | null;
+  speedIndex: number | null;
+}
+
+export interface DashboardLighthouseAudit {
+  performanceScore: number | null;
+  accessibilityScore: number | null;
+  bestPracticesScore: number | null;
+  seoScore: number | null;
+  metrics: DashboardLighthouseMetrics;
+}
+
 export interface DashboardPageVariantEntry {
   mode: 'public' | 'auth';
   requiresAuth: boolean;
   url: string;
+  lighthouse?: DashboardLighthouseAudit;
   elements?: {
     name: string;
     selector: string;
@@ -265,6 +282,7 @@ export interface DashboardPageFile {
   pageName: string;
   url: string;
   requiresAuth: boolean;
+  lighthouse?: DashboardLighthouseAudit;
   elements?: {
     name: string;
     selector: string;
