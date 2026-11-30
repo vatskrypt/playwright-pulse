@@ -33,17 +33,20 @@ import {
   Clock,
   AlertTriangle,
   ExternalLink,
+  Sparkles,
 } from 'lucide-react';
 import {
   TestRunRequest,
   TestRunStatus,
   TestRunnerActionType,
+  CustomRunStages,
   fetchResultsCount,
   getReportFileUrl,
   openReportFolder,
   stopDiscoverWatch,
 } from '../data/testRunnerClient';
 import { SaveAuthGuideModal } from './SaveAuthGuideModal';
+import { CustomTestRunModal } from './CustomTestRunModal';
 import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 
 interface LiveTestRunnerModalProps {
@@ -99,6 +102,7 @@ const LAST_RUNS_STORAGE_KEY = 'vm_runner_last_runs_v1';
 const ACTION_DISPLAY_NAMES: Record<TestRunnerActionType, string> = {
   all: 'Run All Tests',
   'full-monitor': 'Full Monitoring Run',
+  custom: 'Custom Test Run',
   vitals: 'Performance Benchmark',
   accessibility: 'A11y Audit',
   elements: 'Element Check',
@@ -533,6 +537,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   const [watchMinutes, setWatchMinutes] = useState<number>(2);
   const [stoppingWatch, setStoppingWatch] = useState<boolean>(false);
   const [isAuthGuideOpen, setIsAuthGuideOpen] = useState<boolean>(false);
+  const [isCustomRunModalOpen, setIsCustomRunModalOpen] = useState<boolean>(false);
 
   // Shell dialect for copied commands (default to PowerShell on Windows)
   const [shellType, setShellType] = useState<'powershell' | 'bash' | 'cmd'>('powershell');
@@ -765,7 +770,8 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
   const executeAction = (
     type: TestRunnerActionType,
     overridePage?: string,
-    overrideWatchMinutes?: number
+    overrideWatchMinutes?: number,
+    customStages?: CustomRunStages
   ) => {
     setPreviewAction(type);
     const mins = overrideWatchMinutes ?? watchMinutes;
@@ -778,10 +784,15 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
       watchMinutes: type === 'discover-watch' ? mins : undefined,
       warmCache,
       headed: headedMode,
+      customStages,
     });
   };
 
   const triggerAction = (type: TestRunnerActionType, overridePage?: string, overrideWatchMinutes?: number) => {
+    if (type === 'auth-save') {
+      setIsAuthGuideOpen(true);
+      return;
+    }
     pendingRowRef.current = document.activeElement as HTMLElement;
     setPreviewAction(type);
     setPendingRun({ type, overridePage, overrideWatchMinutes });
@@ -1613,7 +1624,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                     <Play className="w-3.5 h-3.5 text-emerald-500 fill-current" />
                     <span>1. Core Test &amp; Audit ({resolvedPageLabel})</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">6 Commands</span>
+                  <span className="text-[10px] text-slate-400 font-mono">3 Commands</span>
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -1696,148 +1707,41 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                     />
                   </div>
 
-                  {/* 1.3 Run A11y Audit */}
+                  {/* 1.3 Custom Test Run */}
                   <div className="group flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isRunning}
-                      onClick={() => triggerAction('accessibility')}
-                      className={neutralRowClass}
+                      onClick={() => setIsCustomRunModalOpen(true)}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-indigo-900 dark:text-indigo-100 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 border border-indigo-300 dark:border-indigo-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                     >
                       <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <Eye className="w-3.5 h-3.5 shrink-0 text-purple-400" />
-                        <span className="truncate">Run A11y Audit</span>
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                        <span className="truncate">Custom Test Run...</span>
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('accessibility')}
-                        <span className={primaryTagClass}>WCAG Audit</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        {renderLastRunBadge('custom')}
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-indigo-200 text-indigo-950 dark:bg-indigo-900 dark:text-indigo-100 border border-indigo-400/40 shrink-0">
+                          Configure Stages
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-indigo-400/80 shrink-0" />
                       </div>
                     </button>
                     <RowSecondaryActions
-                      actionKey="accessibility"
-                      actionLabel="Run A11y Audit"
-                      tooltipTitle="Accessibility Audit (WCAG)"
-                      tooltipDescription="Scans the page using @axe-core/playwright on a clean load to detect WCAG 2.0 / 2.1 A and AA compliance issues without distorting performance metrics."
+                      actionKey="custom"
+                      actionLabel="Configure Custom Test Run"
+                      tooltipTitle="Custom Test Run (Modular Pipeline)"
+                      tooltipDescription="Choose exact stages to run: select or deselect any of the 4 collection categories (Probe, Elements, Performance, Accessibility), include Stage 2 statistical analysis, and auto-verify with Stage 3 dashboard sync."
                       tooltipPoints={[
-                        'Categorized by Critical, Serious, Moderate, and Minor',
-                        'Surfaces affected selectors and failure summaries',
-                      ]}
-                      tooltipColor="text-purple-400"
-                      copied={copiedActionKey === 'accessibility'}
-                      onCopy={() => {
-                        setPreviewAction('accessibility');
-                        copyTextToClipboard(getCmdForAction('accessibility'), 'accessibility');
-                      }}
-                    />
-                  </div>
-
-                  {/* 1.4 Run Element Check */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('elements')}
-                      className={neutralRowClass}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <CheckSquare className="w-3.5 h-3.5 shrink-0 text-rose-400" />
-                        <span className="truncate">Run Element Check</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('elements')}
-                        <span className={primaryTagClass}>DOM Baseline</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="elements"
-                      actionLabel="Run Element Check"
-                      tooltipTitle="Run Element Check (Phase 1 Baseline)"
-                      tooltipDescription="Verifies that all baseline DOM selectors defined in config/pages.json are present, visible, and interactable."
-                      tooltipPoints={[
-                        'Uses parallel soft assertions (expect.soft)',
-                        'Catches broken selectors and missing nodes in ~5–10s',
-                      ]}
-                      tooltipColor="text-rose-400"
-                      copied={copiedActionKey === 'elements'}
-                      onCopy={() => {
-                        setPreviewAction('elements');
-                        copyTextToClipboard(getCmdForAction('elements'), 'elements');
-                      }}
-                    />
-                  </div>
-
-                  {/* 1.5 Probe Browser Capabilities */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('probe', 'all')}
-                      className={neutralRowClass}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <Cpu className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                        <span className="truncate">Probe Browser Capabilities</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('probe')}
-                        <span className={neutralTagClass}>Engine Probe</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="probe"
-                      actionLabel="Probe Browser Capabilities"
-                      tooltipTitle="Probe Browser Capabilities"
-                      tooltipDescription="Boots Chromium, Firefox, and WebKit to feature-detect what APIs and speed meters each engine genuinely supports."
-                      tooltipPoints={[
-                        'Validates CDP throttling support',
-                        'Checks supported PerformanceObserver entry types',
+                        'Stage 1: Multi-select Probe, Elements, Perf, A11y',
+                        'Stage 2: Statistical percentiles & aggregation',
+                        'Stage 3: Validation & dashboard sync (mandatory)',
                       ]}
                       tooltipColor="text-indigo-400"
-                      copied={copiedActionKey === 'probe'}
+                      copied={copiedActionKey === 'custom'}
                       onCopy={() => {
-                        setPreviewAction('probe');
-                        copyTextToClipboard(getCmdForAction('probe', 'all'), 'probe');
-                      }}
-                    />
-                  </div>
-
-                  {/* 1.6 Run All Stages for Target Page */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('page')}
-                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-100 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <Play className="w-3.5 h-3.5 text-emerald-500 fill-current shrink-0" />
-                        <span className="truncate">All Stages: {resolvedPageLabel}</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('page')}
-                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-200 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100 border border-emerald-400/40 shrink-0">
-                          Single Page
-                        </span>
-                        <ChevronRight className="w-3.5 h-3.5 text-emerald-400/80 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="page"
-                      actionLabel={`Run All Stages for ${resolvedPageLabel}`}
-                      tooltipTitle={`Run All Stages for ${resolvedPageLabel}`}
-                      tooltipDescription={`Executes Element Baseline verification, Performance Benchmarking, and Accessibility WCAG audit specifically for ${resolvedPageLabel}.`}
-                      tooltipPoints={[
-                        'Runs test:elements, test:perf, and test:a11y',
-                        'Refreshes dashboard JSON automatically',
-                      ]}
-                      tooltipColor="text-emerald-400"
-                      copied={copiedActionKey === 'page'}
-                      onCopy={() => {
-                        setPreviewAction('page');
-                        copyTextToClipboard(getCmdForAction('page'), 'page');
+                        setPreviewAction('custom');
+                        copyTextToClipboard(getCmdForAction('custom', targetPage), 'custom');
                       }}
                     />
                   </div>
@@ -1854,7 +1758,7 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                     <Compass className="w-3.5 h-3.5 text-teal-400" />
                     <span>2. DOM Discovery &amp; Auth Session</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">5 Commands</span>
+                  <span className="text-[10px] text-slate-400 font-mono">4 Commands</span>
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -1982,97 +1886,17 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                     />
                   </div>
 
-                  {/* 2.2 Fast Static Scan */}
+                  {/* 2.2 Unified Save Auth */}
                   <div className="group flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isRunning}
-                      onClick={() =>
-                        triggerAction(
-                          'discover-fast',
-                          targetPage === 'all' ? currentPageId : targetPage
-                        )
-                      }
-                      className={neutralRowClass}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <Compass className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                        <span className="truncate">Fast Static Scan</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('discover-fast')}
-                        <span className={neutralTagClass}>Static Scan</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="discover-fast"
-                      actionLabel="Fast Static Scan"
-                      tooltipTitle="Fast Static Scan (--no-monitor)"
-                      tooltipDescription="Analyzes elements present at initial page load without waiting through the 15-second mutation window."
-                      tooltipPoints={[
-                        'Completes in under 3 seconds',
-                        'Skips delayed transitions and late-loading widgets',
-                      ]}
-                      tooltipColor="text-sky-400"
-                      copied={copiedActionKey === 'discover-fast'}
-                      onCopy={() => {
-                        setPreviewAction('discover-fast');
-                        copyTextToClipboard(
-                          getCmdForAction('discover-fast', targetPage === 'all' ? currentPageId : targetPage),
-                          'discover-fast'
-                        );
-                      }}
-                    />
-                  </div>
-
-                  {/* 2.3 Build Auth (.env) */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('auth-build', 'all')}
-                      className={neutralRowClass}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">Build Auth (.env)</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('auth-build')}
-                        <span className={neutralTagClass}>Token Build</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="auth-build"
-                      actionLabel="Build Auth (.env)"
-                      tooltipTitle="Build Auth State (.env)"
-                      tooltipDescription="Generates .auth/vest.json containing vestmindSSOToken and portfolioPulseToken from your secret VEST_TOKEN env variable."
-                      tooltipPoints={[
-                        'Reads VEST_TOKEN safely without printing to logs',
-                        'Allows protected pages to run',
-                      ]}
-                      tooltipColor="text-amber-400"
-                      copied={copiedActionKey === 'auth-build'}
-                      onCopy={() => {
-                        setPreviewAction('auth-build');
-                        copyTextToClipboard(getCmdForAction('auth-build', 'all'), 'auth-build');
-                      }}
-                    />
-                  </div>
-
-                  {/* 2.4 Save Auth (CDP 9222) */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('auth-save', 'all')}
+                      onClick={() => setIsAuthGuideOpen(true)}
                       className={neutralRowClass}
                     >
                       <span className="flex items-center gap-2 min-w-0 flex-1">
                         <KeyRound className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-                        <span className="truncate">Save Auth (CDP 9222)</span>
+                        <span className="truncate">Save Auth</span>
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
                         {renderLastRunBadge('auth-save')}
@@ -2082,12 +1906,13 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                     </button>
                     <RowSecondaryActions
                       actionKey="auth-save"
-                      actionLabel="Save Auth (CDP 9222)"
-                      tooltipTitle="Save Auth State via CDP (Port 9222)"
-                      tooltipDescription="Connects over Chrome DevTools Protocol to an existing browser logged into VestMind and exports .auth/vest.json."
+                      actionLabel="Save Auth"
+                      tooltipTitle="Save & Update Auth State (.auth/vest.json)"
+                      tooltipDescription="Follow guided steps to launch Chrome, log into VestMind, and export the fresh session into .auth/vest.json."
                       tooltipPoints={[
-                        'Respects Google sign-in and OTP security policies',
-                        'Opens step-by-step launch instructions modal',
+                        'Copies remote debugging command for your terminal',
+                        'Connects via CDP (port 9222) after manual login',
+                        'Updates both portfolioPulseToken and vestmindSSOToken',
                       ]}
                       tooltipColor="text-orange-400"
                       copied={copiedActionKey === 'auth-save'}
@@ -2100,158 +1925,57 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
                 </div>
               </div>
 
-              {/* GROUP 3: Dashboard Data & Maintenance */}
+              {/* GROUP 3: Dashboard Maintenance */}
               <div
                 ref={group3Ref}
                 className="space-y-2 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs scroll-mt-3"
               >
                 <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>3. Dashboard Data &amp; Maintenance</span>
+                    <Database className="w-3.5 h-3.5 text-rose-400" />
+                    <span>3. Reset &amp; Maintenance</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">4 Commands</span>
+                  <span className="text-[10px] text-slate-400 font-mono">1 Command</span>
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  {/* 3.1 Refresh Dashboard Data */}
+                  {/* Clear History / Results */}
                   <div className="group flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isRunning}
-                      onClick={() => triggerAction('emit-dashboard', 'all')}
-                      className={neutralRowClass}
+                      onClick={() => triggerAction('clean-results', 'all')}
+                      className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-800 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
                     >
                       <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <RefreshCw className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span className="truncate">Refresh Dashboard Data</span>
+                        <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <span className="truncate">
+                          Clear History / Results ({resultsCount})
+                        </span>
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('emit-dashboard')}
-                        <span className={neutralTagClass}>Sync Metrics</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        {renderLastRunBadge('clean-results')}
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-200 text-rose-950 dark:bg-rose-900/90 dark:text-rose-100 border border-rose-400/40 shrink-0">
+                          Reset Data
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-rose-400/80 shrink-0" />
                       </div>
                     </button>
                     <RowSecondaryActions
-                      actionKey="emit-dashboard"
-                      actionLabel="Refresh Dashboard Data"
-                      tooltipTitle="Refresh Dashboard Data"
-                      tooltipDescription="Parses raw benchmark JSON files in results/, computes medians and deltas, and syncs index.json and page data into public/data/."
-                      tooltipColor="text-emerald-400"
-                      copied={copiedActionKey === 'emit-dashboard'}
+                      actionKey="clean-results"
+                      actionLabel="Clear History / Results"
+                      tooltipTitle="Clear History & Results"
+                      tooltipDescription="Deletes all raw test result JSON files in results/ and reports/ to reset benchmarks after confirmation."
+                      tooltipColor="text-rose-400"
+                      copied={copiedActionKey === 'clean-results'}
                       onCopy={() => {
-                        setPreviewAction('emit-dashboard');
+                        setPreviewAction('clean-results');
                         copyTextToClipboard(
-                          getCmdForAction('emit-dashboard', 'all'),
-                          'emit-dashboard'
+                          getCmdForAction('clean-results', 'all'),
+                          'clean-results'
                         );
                       }}
                     />
-                  </div>
-
-                  {/* 3.2 Load Mock Demo Data */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('emit-sample', 'all')}
-                      className={neutralRowClass}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <Database className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                        <span className="truncate">Load Mock Demo Data</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('emit-sample')}
-                        <span className={neutralTagClass}>Demo Data</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="emit-sample"
-                      actionLabel="Load Mock Demo Data"
-                      tooltipTitle="Load Mock Demo Data"
-                      tooltipDescription="Generates realistic offline mock benchmark runs and history trends across all 6 pages."
-                      tooltipColor="text-sky-400"
-                      copied={copiedActionKey === 'emit-sample'}
-                      onCopy={() => {
-                        setPreviewAction('emit-sample');
-                        copyTextToClipboard(getCmdForAction('emit-sample', 'all'), 'emit-sample');
-                      }}
-                    />
-                  </div>
-
-                  {/* 3.3 Generate HTML/MD Report — consistent neutral fill, no selected tint */}
-                  <div className="group flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => triggerAction('report', 'all')}
-                      className={neutralRowClass}
-                    >
-                      <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                        <span className="truncate">Generate HTML/MD Report</span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {renderLastRunBadge('report')}
-                        <span className={neutralTagClass}>HTML &amp; MD</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      </div>
-                    </button>
-                    <RowSecondaryActions
-                      actionKey="report"
-                      actionLabel="Generate HTML/MD Report"
-                      tooltipTitle="Generate HTML & Markdown Reports"
-                      tooltipDescription="Compiles aggregated metrics into standalone human-readable reports: reports/summary.md and reports/summary.html."
-                      tooltipColor="text-indigo-400"
-                      copied={copiedActionKey === 'report'}
-                      onCopy={() => {
-                        setPreviewAction('report');
-                        copyTextToClipboard(getCmdForAction('report', 'all'), 'report');
-                      }}
-                    />
-                  </div>
-
-                  {/* 3.4 Clear History / Results — separated with extra spacing & confirm dialog */}
-                  <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800/90">
-                    <div className="group flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={isRunning}
-                        onClick={() => triggerAction('clean-results', 'all')}
-                        className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-800 disabled:opacity-50 rounded-lg shadow-xs transition-colors text-left ${FOCUS_RING}`}
-                      >
-                        <span className="flex items-center gap-2 min-w-0 flex-1">
-                          <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                          <span className="truncate">
-                            Clear History / Results ({resultsCount})
-                          </span>
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {renderLastRunBadge('clean-results')}
-                          <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-200 text-rose-950 dark:bg-rose-900/90 dark:text-rose-100 border border-rose-400/40 shrink-0">
-                            Reset Data
-                          </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-rose-400/80 shrink-0" />
-                        </div>
-                      </button>
-                      <RowSecondaryActions
-                        actionKey="clean-results"
-                        actionLabel="Clear History / Results"
-                        tooltipTitle="Clear History & Results"
-                        tooltipDescription="Deletes all raw test result JSON files in results/ and reports/ to reset benchmarks after confirmation."
-                        tooltipColor="text-rose-400"
-                        copied={copiedActionKey === 'clean-results'}
-                        onCopy={() => {
-                          setPreviewAction('clean-results');
-                          copyTextToClipboard(
-                            getCmdForAction('clean-results', 'all'),
-                            'clean-results'
-                          );
-                        }}
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -2657,9 +2381,185 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
            ======================================================== */}
         {pendingRun && (
           <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" onMouseDown={(event) => event.target === event.currentTarget && closePendingRun()}>
-            <div ref={pendingDialogRef} role="dialog" aria-modal="true" aria-labelledby="confirm-run-title" className="w-full max-w-[560px] rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
-              <div className="flex items-start gap-3"><span className="rounded-lg border border-emerald-800 bg-emerald-950 p-2 text-emerald-300"><Play className="h-5 w-5" /></span><div><h3 id="confirm-run-title" className="text-lg font-bold">Run {ACTION_DISPLAY_NAMES[pendingRun.type]}?</h3><p className="mt-1 text-sm text-slate-300">Review the active configuration and exact terminal command before starting this run.</p></div></div>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs">{[targetPage, targetBrowser, targetMode === 'both' ? 'Both Modes' : targetMode === 'auth' ? 'Auth' : 'Public', `${runsCount} runs`, warmCache ? 'Warm cache' : 'Cold cache', headedMode ? 'Headed' : 'Headless'].map(value => <span key={value} className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono text-slate-200">{value}</span>)}</div>
+            <div ref={pendingDialogRef} role="dialog" aria-modal="true" aria-labelledby="confirm-run-title" className="w-full max-w-[640px] rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
+              <div className="flex items-start gap-3"><span className="rounded-lg border border-emerald-800 bg-emerald-950 p-2 text-emerald-300"><Play className="h-5 w-5" /></span><div><h3 id="confirm-run-title" className="text-lg font-bold">Run {ACTION_DISPLAY_NAMES[pendingRun.type]}?</h3><p className="mt-1 text-sm text-slate-300">Review or adjust the active configuration and exact terminal command before starting this run.</p></div></div>
+              
+              {/* Interactive Execution Parameters inside Confirmation Popup (2 rows, 3 columns) */}
+              <div className="mt-4 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                {/* 1. Target Page */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <label htmlFor="confirm-page-select" className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Target Page</span>
+                    <span className="text-[10px] font-mono text-slate-400">PAGE=</span>
+                  </label>
+                  <select
+                    id="confirm-page-select"
+                    value={targetPage}
+                    onChange={(e) => setTargetPage(e.target.value)}
+                    className="w-full cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate"
+                  >
+                    <option value="all">All {availablePages.length} Pages</option>
+                    {availablePages.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.id})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* 2. Browser Engine */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <label htmlFor="confirm-browser-select" className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Browser Engine</span>
+                    <span className="text-[10px] font-mono text-slate-400">--project</span>
+                  </label>
+                  <select
+                    id="confirm-browser-select"
+                    value={targetBrowser}
+                    onChange={(e) => setTargetBrowser(e.target.value)}
+                    className="w-full cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate"
+                  >
+                    {BROWSER_TARGETS.map((b) => (
+                      <option key={b.value} value={b.value}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* 3. Auth Session */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Auth Session</span>
+                    <span className="text-[10px] font-mono text-slate-400">MODE={targetMode}</span>
+                  </div>
+                  <div role="group" aria-label="Auth Session Mode" className="inline-flex h-[32px] w-full rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs shadow-xs">
+                    <button
+                      type="button"
+                      onClick={() => setTargetMode('public')}
+                      className={`flex-1 rounded-md px-2 py-0.5 text-xs font-medium transition-all ${
+                        targetMode === 'public'
+                          ? 'bg-slate-100 text-slate-900 shadow-xs font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Public
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTargetMode('auth')}
+                      className={`flex-1 rounded-md px-2 py-0.5 text-xs font-medium transition-all ${
+                        targetMode === 'auth'
+                          ? 'bg-amber-500 text-slate-950 shadow-xs font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Auth
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTargetMode('both')}
+                      className={`flex-1 rounded-md px-2 py-0.5 text-xs font-medium transition-all ${
+                        targetMode === 'both'
+                          ? 'bg-emerald-500 text-slate-950 shadow-xs font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Both
+                    </button>
+                  </div>
+                </div>
+
+                {/* 4. Samples */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <label htmlFor="confirm-runs-input" className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Samples</span>
+                    <span className={`text-[10px] font-mono ${runsValidationMsg ? 'text-rose-400 font-semibold' : 'text-slate-400'}`}>
+                      {runsValidationMsg || 'RUNS=1–10'}
+                    </span>
+                  </label>
+                  <div className={`flex items-center h-[32px] rounded-lg bg-slate-900 border overflow-hidden ${runsValidationMsg ? 'border-rose-500' : 'border-slate-700'}`}>
+                    <button
+                      type="button"
+                      disabled={runsCount <= 1}
+                      onClick={() => stepRuns(-1)}
+                      className="px-2.5 py-1 text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition-colors h-full flex items-center justify-center"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <input
+                      id="confirm-runs-input"
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={runsDraft}
+                      onChange={(e) => handleRunsInput(e.target.value)}
+                      onBlur={commitRunsInput}
+                      className="w-full text-center bg-transparent text-slate-100 font-mono text-xs py-1 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={runsCount >= 10}
+                      onClick={() => stepRuns(1)}
+                      className="px-2.5 py-1 text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition-colors h-full flex items-center justify-center"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 5. Warm Cache */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Warm Cache</span>
+                    <span className="text-[10px] font-mono text-slate-400">WARM_CACHE={warmCache ? '1' : '0'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={warmCache}
+                    onClick={handleWarmCacheToggle}
+                    className={`flex items-center justify-between h-[32px] px-3 rounded-lg border text-xs transition-colors ${
+                      warmCache
+                        ? 'bg-amber-950/50 border-amber-700 text-amber-100 font-semibold'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 font-medium'
+                    }`}
+                  >
+                    <span>{warmCache ? 'Warm On' : 'Cold Baseline'}</span>
+                    <span className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${warmCache ? 'bg-amber-500' : 'bg-slate-700'}`}>
+                      <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${warmCache ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
+                    </span>
+                  </button>
+                </div>
+
+                {/* 6. Headed Window */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Headed Window</span>
+                    <span className="text-[10px] font-mono text-slate-400">{headedMode ? '--headed' : 'headless'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={headedMode}
+                    onClick={() => {
+                      const next = !headedMode;
+                      setHeadedMode(next);
+                      onChangeHeaded?.(next);
+                    }}
+                    className={`flex items-center justify-between h-[32px] px-3 rounded-lg border text-xs transition-colors ${
+                      headedMode
+                        ? 'bg-indigo-950/50 border-indigo-700 text-indigo-100 font-semibold'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 font-medium'
+                    }`}
+                  >
+                    <span>{headedMode ? 'Headed' : 'Headless'}</span>
+                    <span className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${headedMode ? 'bg-indigo-500' : 'bg-slate-700'}`}>
+                      <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${headedMode ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
+                    </span>
+                  </button>
+                </div>
+              </div>
               <div className="mt-4 inline-flex rounded-lg border border-slate-700 bg-slate-950 p-1 text-xs"><button type="button" onClick={() => setShellType('powershell')} className={`rounded px-3 py-1.5 ${shellType === 'powershell' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>PowerShell</button><button type="button" onClick={() => setShellType('bash')} className={`rounded px-3 py-1.5 ${shellType === 'bash' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>Bash</button><button type="button" onClick={() => setShellType('cmd')} className={`rounded px-3 py-1.5 ${shellType === 'cmd' ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-300'}`}>CMD</button></div>
               <div className="relative mt-3 rounded-xl border border-slate-700 bg-slate-950 p-4 pr-20"><code className="block whitespace-pre-wrap break-words font-mono text-xs leading-5 text-emerald-200">{getCmdForAction(pendingRun.type, pendingRun.overridePage)}</code><button type="button" onClick={() => copyTextToClipboard(getCmdForAction(pendingRun.type, pendingRun.overridePage), `confirm-${pendingRun.type}`)} className="absolute right-2 top-2 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs hover:bg-slate-700">{copiedActionKey === `confirm-${pendingRun.type}` ? 'Copied' : 'Copy'}</button></div>
               {isStaticHost && <p className="mt-3 text-xs text-amber-200">Remote execution is handled by GitHub Actions. Copy and run locally.</p>}
@@ -2724,8 +2624,40 @@ export const LiveTestRunnerModal: React.FC<LiveTestRunnerModalProps> = ({
       <SaveAuthGuideModal
         isOpen={isAuthGuideOpen}
         onClose={() => setIsAuthGuideOpen(false)}
-        onSaveAuth={() => triggerAction('auth-save', 'all')}
+        onSaveAuth={() => executeAction('auth-save', 'all')}
         isRunning={isRunning}
+      />
+
+      {/* Custom Test Run Modular Stages Modal */}
+      <CustomTestRunModal
+        isOpen={isCustomRunModalOpen}
+        onClose={() => setIsCustomRunModalOpen(false)}
+        onRunCustom={(stages) => {
+          executeAction('custom', targetPage, undefined, stages);
+        }}
+        isRunning={isRunning}
+        pageLabel={resolvedPageLabel}
+        targetPage={targetPage}
+        onTargetPageChange={setTargetPage}
+        availablePages={availablePages}
+        targetBrowser={targetBrowser}
+        onTargetBrowserChange={setTargetBrowser}
+        targetMode={targetMode}
+        onTargetModeChange={setTargetMode}
+        runsCount={runsCount}
+        runsDraft={runsDraft}
+        runsValidationMsg={runsValidationMsg}
+        onRunsInput={handleRunsInput}
+        onCommitRunsInput={commitRunsInput}
+        onStepRuns={stepRuns}
+        warmCache={warmCache}
+        onWarmCacheToggle={handleWarmCacheToggle}
+        headedMode={headedMode}
+        onHeadedToggle={() => {
+          const next = !headedMode;
+          setHeadedMode(next);
+          onChangeHeaded?.(next);
+        }}
       />
     </div>
   );

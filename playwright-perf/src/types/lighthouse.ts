@@ -12,12 +12,25 @@ export interface LighthouseMetrics {
   speedIndex: number | null;
 }
 
+export interface LighthouseNetworkItem {
+  url: string;
+  startTime: number;
+  endTime: number;
+  responseReceivedTime?: number;
+  transferSize?: number;
+  resourceSize?: number;
+  statusCode?: number;
+  mimeType?: string;
+  resourceType?: string;
+}
+
 export interface LighthouseAuditResult {
   performanceScore: number | null;
   accessibilityScore: number | null;
   bestPracticesScore: number | null;
   seoScore: number | null;
   metrics: LighthouseMetrics;
+  networkRequests?: LighthouseNetworkItem[];
 }
 
 export interface LighthouseRunArtifact {

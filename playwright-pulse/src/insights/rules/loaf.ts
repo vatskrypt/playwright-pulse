@@ -96,7 +96,7 @@ export function loafRules(report: MonitorBrowserPageReport): Insight[] {
     });
   }
 
-  // Multiple unattributed / anonymous / inline handlers among long frames
+  // Missing script attribution does not establish that a frame ran inline scripts.
   const unattributedFrames = frames.filter((f) => {
     if (f.duration <= THRESHOLDS.LOAF_MIN_DURATION_MS) return false;
     const scripts = f.scripts ?? [];
@@ -113,16 +113,16 @@ export function loafRules(report: MonitorBrowserPageReport): Insight[] {
       id: 'loaf-anonymous-inline-handlers',
       section: 'loaf',
       severity: 'info',
-      title: `${unattributedFrames.length} long frames from unattributed/inline handlers`,
-      evidence: `${unattributedFrames.length} LoAF(s) (${durations}) have no named script or function attribution.`,
-      why: 'Unattributed or anonymous inline handlers are harder to trace in flamegraphs and may come from inline event handlers or third-party scripts without source attribution.',
+      title: `${unattributedFrames.length} long frames lack source attribution`,
+      evidence: `${unattributedFrames.length} captured long frames (${durations}) have no named script or source URL. This does not establish whether scripting, rendering, or browser work caused them.`,
+      why: 'Chrome did not identify a source file for these frames. Layout, paint, browser work, and callbacks without attribution remain possible causes.',
       fix: [
-        'Enable script attribution / Timing-Allow-Origin headers for third-party scripts.',
-        'Name handler functions and move inline handlers into bundled modules so they can be profiled cleanly.',
+        'Capture a Chrome Performance trace using the same browser profile and match each long frame to its main-thread work.',
+        'Inspect the scripting and rendering tracks before changing source files.',
       ],
       confidence,
-      plainTitle: `${unattributedFrames.length} page freezes came from unlabelled scripts`,
-      plainWhy: 'Some background scripts caused brief freezes, but they are not labelled clearly enough to pinpoint which file is responsible.',
+      plainTitle: `${unattributedFrames.length} slow frames need a trace to identify the cause`,
+      plainWhy: 'The browser measured the slow frames but did not identify their cause. A performance trace can show whether scripts or rendering were busy.',
     });
   }
 

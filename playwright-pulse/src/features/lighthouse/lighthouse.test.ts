@@ -74,6 +74,9 @@ test('dataset with lighthouse block surfaces audit results for pages', () => {
   const mockDataset: MonitorDataset = {
     index: {
       schemaVersion: 2,
+      batchId: 'batch-test-123',
+      runsPerPage: 1,
+      notes: [],
       generatedAt: '2026-11-23T08:48:14.620Z',
       pages: [
         { id: 'vest-studio', name: 'VestStudio', url: 'https://vestmind.in/portfolio-studio', requiresAuth: false },

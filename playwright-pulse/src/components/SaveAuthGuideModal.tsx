@@ -240,7 +240,7 @@ export const SaveAuthGuideModal: React.FC<SaveAuthGuideModalProps> = ({
               <span>Save and Export State</span>
             </span>
             <p className="text-slate-500 text-[11px] pl-6.5">
-              Once logged in, click below to extract the session tokens into{' '}
+              Once logged in, click below to extract the session tokens (capturing <code className="font-mono text-[10px] px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">portfolioPulseToken</code> and <code className="font-mono text-[10px] px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">vestmindSSOToken</code>) into{' '}
               <code className="font-mono text-[10px] px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">
                 .auth/vest.json
               </code>

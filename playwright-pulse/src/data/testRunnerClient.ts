@@ -1,6 +1,7 @@
 export type TestRunnerActionType =
   | 'all'
   | 'full-monitor'
+  | 'custom'
   | 'page'
   | 'vitals'
   | 'accessibility'
@@ -17,6 +18,18 @@ export type TestRunnerActionType =
   | 'auth-build'
   | 'auth-save';
 
+export interface CustomRunStages {
+  // Stage 1 collection sub-steps
+  probe?: boolean;
+  elements?: boolean;
+  performance?: boolean;
+  accessibility?: boolean;
+  // Stage 2 analysis & aggregation
+  analyze?: boolean;
+  // Stage 3 verification & dashboard synchronization (mandatory)
+  pipeline?: boolean;
+}
+
 export interface TestRunRequest {
   type: TestRunnerActionType;
   pageId?: string;
@@ -26,6 +39,7 @@ export interface TestRunRequest {
   watchMinutes?: number;
   warmCache?: boolean;
   headed?: boolean;
+  customStages?: CustomRunStages;
 }
 
 export interface TestRunStatus {

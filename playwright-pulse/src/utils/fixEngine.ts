@@ -393,41 +393,43 @@ export function buildFixesForPage(
   if (inp !== null && unattributedFrames.length > 0) {
     const count = unattributedFrames.length;
     const totalMs = Math.round(unattributedFrames.reduce((s, f) => s + f.duration, 0));
-    const est = capSaving(totalMs * 0.5, inp);
+    const diagnostics = browserReport.footprint.mainThreadDiagnostics;
+    const layoutMs = diagnostics?.styleLayoutMs;
+    const scriptMs = diagnostics?.scriptEvaluationMs;
+    const workSummary = layoutMs != null && scriptMs != null
+      ? ` The captured run reported ${Math.round(layoutMs)} ms of style/layout work and ${Math.round(scriptMs)} ms of script evaluation overall; these totals do not identify the work inside these particular frames.`
+      : '';
     const where: FixWhereItem[] = unattributedFrames.map((f, idx) => ({
-      kind: 'script',
-      label: `Long frame #${idx + 1}: ${Math.round(f.duration)} ms duration (${Math.round(f.blockingDuration)} ms blocking) — Culprit file: not identified because the browser reported no script source`,
-      timings: { durationMs: Math.round(f.duration), blockingMs: Math.round(f.blockingDuration) },
+      kind: 'frame',
+      label: `Frame #${idx + 1}: starts ${Math.round(f.startTime)} ms after navigation; lasts ${Math.round(f.duration)} ms (${Math.round(f.blockingDuration)} ms blocking). Chrome did not attribute a source file.`,
+      timings: { startMs: Math.round(f.startTime), durationMs: Math.round(f.duration), blockingMs: Math.round(f.blockingDuration) },
     }));
 
     rawFixes.push({
       id: 'unattributed-loaf',
       rank: 0,
-      title: `${count} ${count === 1 ? 'long frame comes' : 'long frames come'} from inline or anonymous scripts`,
+      title: `${count} long ${count === 1 ? 'frame lacks' : 'frames lack'} source attribution`,
       metric: 'INP',
       metricLabel: `${count} unattributed frames · ${totalMs} ms`,
       category: 'interaction',
-      primaryCulprit: `${count} inline/anonymous frames`,
+      primaryCulprit: `${count} unattributed long frames`,
       where,
-      why: `${count} frames ran longer than 50 ms (${totalMs} ms combined), but the browser reported no file name, which usually means inline <script> blocks or anonymous callbacks. Each one delays painting and input handling.`,
+      why: `${count} captured frames exceeded 50 ms (${totalMs} ms combined). Chrome supplied no script source for these frames; they could involve layout, paint, browser work, or an unattributed callback.${workSummary} Frame durations are not equivalent to INP or savings and may overlap other measurements.`,
       how: {
-        summary: 'Move inline scripts into named external files so the next run attributes the time to a file and line, then defer non-first-paint work.',
+        summary: 'Record a Chrome performance trace for the same page and profile, then inspect these frame start times to identify the actual work.',
         steps: [
-          'Move inline scripts into named external files so the next run attributes the time to a file and line. (Moving them does not make them faster by itself.)',
-          'Once attributed, apply the yield-in-chunks fix to the slowest one.',
-          'Defer work that is not needed for the first paint using a timeout or requestIdleCallback.',
+          'Match each frame start time to the Performance trace main-thread track and inspect scripting, style, layout, paint, and garbage collection.',
+          'Compare frames with named script attribution and inspect their call stacks if the work repeats.',
+          'Change the measured cause, then rerun the same profile to verify the frame and input delay improved.',
         ],
-        snippet: {
-          lang: 'html',
-          code: `<!-- Example, adapt to your code: a named, deferred file replaces an inline block -->\n<script type="module" src="/assets/js/page-handlers.js"></script>`,
-        },
       },
       saving: {
-        ms: est,
-        low: Math.round(est * 0.4),
-        high: est,
+        ms: 0,
+        low: 0,
+        high: 0,
         method: 'estimate',
       },
+      symptomOnly: true,
       effort: 'medium',
       group: 'inp-main-thread',
       dedupKey: `INP:main-thread:unattributed`,
@@ -438,7 +440,7 @@ export function buildFixesForPage(
         value: Math.round(inp),
         budget: 200,
         culprits: where.map((w) => w.label),
-        instructions: 'Extract inline/anonymous scripts into named external modules and defer non-critical work.',
+        instructions: 'Trace the long frames at their recorded start times and distinguish rendering from script work before suggesting a fix.',
       },
       evidenceRef: 'loaf',
       status: markedDoneIds.has('unattributed-loaf') ? 'marked-done' : 'open',

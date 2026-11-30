@@ -240,11 +240,11 @@ function validatePageConfig(page: any, index: number, filePath: string): PageCon
     );
   }
 
-  if (!Array.isArray(page.elements) || (page.elements.length === 0 && page.enabled !== false)) {
+  if (!Array.isArray(page.elements)) {
     throw configError(
       filePath,
-      `${prefix} must have a non-empty "elements" array.`,
-      `Add at least one baseline element object with "name" and "selector".`
+      `${prefix} must have an "elements" array.`,
+      `Provide "elements": [] or add baseline element objects.`
     );
   }
 

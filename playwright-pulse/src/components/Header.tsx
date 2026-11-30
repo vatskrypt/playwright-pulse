@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity, BarChart3, Code2, Command, Compass, Download, Gauge,
-  Lock, Moon, MoreVertical, Play, RefreshCw, SlidersHorizontal, Sun, X,
+  Layers, Lock, Moon, MoreVertical, Play, RefreshCw, SlidersHorizontal, Sun, X, Route,
 } from 'lucide-react';
 
 interface HeaderProps {
   darkMode: boolean; onToggleDarkMode: () => void; onLockDashboard?: () => void; userEmail?: string;
   onRunActivities: () => void;
   onRefreshDashboardData?: () => void; onOpenSpecsModal: () => void; onOpenExportModal: () => void;
-  onOpenCommandPalette: () => void; activeView: 'dashboard' | 'comparison' | 'discovery' | 'profile-comparison' | 'lighthouse';
-  setActiveView: (view: 'dashboard' | 'comparison' | 'discovery' | 'profile-comparison' | 'lighthouse') => void;
+  onOpenCommandPalette: () => void; activeView: 'dashboard' | 'comparison' | 'discovery' | 'baselines' | 'profile-comparison' | 'lighthouse' | 'flows' | 'page-auditor';
+  setActiveView: (view: 'dashboard' | 'comparison' | 'discovery' | 'baselines' | 'profile-comparison' | 'lighthouse' | 'flows' | 'page-auditor') => void;
   isDemo?: boolean; isSample?: boolean; isStaticHost?: boolean; isTestRunning?: boolean;
 }
 
@@ -45,11 +45,14 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'comparison' as const, label: 'Overview', icon: BarChart3 },
     { id: 'dashboard' as const, label: 'Monitors', icon: Activity },
     { id: 'discovery' as const, label: 'DOM Discovery', icon: Compass },
-  ].filter((item) => !isStaticHost || item.id !== 'discovery');
+    { id: 'baselines' as const, label: 'Baselines', icon: Layers },
+    { id: 'flows' as const, label: 'Flows', icon: Route },
+    { id: 'page-auditor' as const, label: 'Page Auditor', icon: Gauge },
+  ].filter((item) => !isStaticHost || (item.id !== 'discovery' && item.id !== 'baselines'));
   const iconButton = 'flex h-10 w-10 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white';
 
   return <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white transition-colors dark:border-slate-800 dark:bg-slate-900">
-    <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 min-[1100px]:gap-3 min-[1100px]:px-5">
+    <div className="flex h-16 w-full items-center gap-2 px-3 sm:px-4 lg:px-6">
       {/* Brand cluster */}
       <div className="flex h-10 shrink-0 items-center gap-2 pr-3">
         <img
@@ -74,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setActiveView(id)}
             title={label}
             aria-current={activeView === id ? 'page' : undefined}
-            className={`relative flex h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] ${
+            className={`relative flex h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-[15px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] ${
               activeView === id
                 ? 'bg-emerald-50 text-emerald-950 font-bold border border-emerald-300 shadow-xs dark:bg-[#202F46] dark:text-[#F1F5F9] dark:border-[#2DD4BF]/60 dark:shadow-[0_0_12px_rgba(45,212,191,0.15)]'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-[#B4C3D6] dark:hover:bg-[#202F46]/60 dark:hover:text-[#F1F5F9]'
@@ -102,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onRunActivities}
             title="Open runner & activities configured for this page · Shortcut: Shift+R"
-            className="flex h-10 items-center gap-2.5 whitespace-nowrap rounded-lg bg-[#2DD4BF] px-3.5 text-xs font-bold text-[#0B1220] shadow-sm hover:bg-[#20BEAA] active:bg-[#149E8C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B1220] cursor-pointer transition-colors"
+            className="flex h-10 items-center gap-2.5 whitespace-nowrap rounded-lg bg-[#2DD4BF] px-3.5 text-[13px] font-bold text-[#0B1220] shadow-sm hover:bg-[#20BEAA] active:bg-[#149E8C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B1220] cursor-pointer transition-colors"
           >
             <Play className="h-4 w-4 fill-current" />
             <span>Run Activities</span>
@@ -116,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Open controls and options menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <span className="hidden sm:inline">Options</span>
@@ -126,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
           {menuOpen && (
             <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-slate-300 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
               <div className="mb-1 flex items-center justify-between border-b border-slate-100 px-2.5 py-1.5 dark:border-slate-800">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Options & Tools</span>
+                <span className="text-[13px] font-bold text-slate-700 dark:text-slate-200">Options & Tools</span>
                 <button
                   aria-label="Close menu"
                   onClick={() => setMenuOpen(false)}
@@ -141,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); onOpenCommandPalette(); }}
-                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <span className="flex items-center gap-2.5">
                     <Command className="h-4 w-4 text-slate-500" />
@@ -154,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); onOpenExportModal(); }}
-                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <span className="flex items-center gap-2.5">
                     <Download className="h-4 w-4 text-sky-500" />
@@ -167,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); setActiveView('lighthouse'); }}
-                  className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                     activeView === 'lighthouse'
                       ? 'bg-teal-50 text-teal-900 font-bold dark:bg-teal-950/60 dark:text-teal-200'
                       : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -186,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
                     type="button"
                     disabled={isTestRunning}
                     onClick={() => { setMenuOpen(false); onRefreshDashboardData(); }}
-                    className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <span className="flex items-center gap-2.5">
                       <RefreshCw className={`h-4 w-4 text-emerald-500 ${isTestRunning ? 'animate-spin' : ''}`} />
@@ -199,7 +202,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); onToggleDarkMode(); }}
-                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <span className="flex items-center gap-2.5">
                     {darkMode ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4 text-indigo-500" />}
@@ -214,6 +217,8 @@ export const Header: React.FC<HeaderProps> = ({
                   <button type="button" onClick={() => { setMenuOpen(false); setActiveView('comparison'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><BarChart3 className="h-4 w-4" /><span>Overview</span></button>
                   <button type="button" onClick={() => { setMenuOpen(false); setActiveView('lighthouse'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Gauge className="h-4 w-4 text-teal-500" /><span>Lighthouse results</span></button>
                   {!isStaticHost && <button type="button" onClick={() => { setMenuOpen(false); setActiveView('discovery'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Compass className="h-4 w-4" /><span>DOM Discovery</span></button>}
+                  {!isStaticHost && <button type="button" onClick={() => { setMenuOpen(false); setActiveView('baselines'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Layers className="h-4 w-4 text-teal-500" /><span>Baselines</span></button>}
+                  <button type="button" onClick={() => { setMenuOpen(false); setActiveView('flows'); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Route className="h-4 w-4" /><span>Flows</span></button>
                   <button type="button" onClick={() => { setMenuOpen(false); onOpenSpecsModal(); }} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Code2 className="h-4 w-4" /><span>Specs</span></button>
                 </div>
 

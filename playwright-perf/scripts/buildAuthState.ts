@@ -16,7 +16,13 @@ import dotenv from 'dotenv';
 // Load variables from .env if present
 dotenv.config();
 
-const OUTPUT_PATH = path.resolve(process.cwd(), '.auth/vest.json');
+// Target all output locations used across playwright-perf, playwright-pulse, and root
+const OUTPUT_PATHS = [
+  path.resolve(process.cwd(), '.auth/vest.json'),
+  path.resolve(process.cwd(), '../playwright-pulse/.auth/vest.json'),
+  path.resolve(process.cwd(), '../.auth/vest.json'),
+];
+const OUTPUT_PATH = OUTPUT_PATHS[0];
 
 /**
  * Decodes only the `exp` claim from a JWT payload locally without ever logging the token.
@@ -149,12 +155,21 @@ function main() {
     ],
   };
 
-  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(authState, null, 2), 'utf-8');
+  const content = JSON.stringify(authState, null, 2);
+  for (const outPath of OUTPUT_PATHS) {
+    try {
+      const dir = path.dirname(outPath);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(outPath, content, 'utf-8');
+      const stat = fs.statSync(outPath);
+      console.log(`[buildAuthState] Successfully created ${outPath} (${stat.size} bytes).`);
+    } catch (err: any) {
+      console.warn(`[buildAuthState] Warning: could not write to ${outPath}:`, err?.message || err);
+    }
+  }
 
-  // Verify file was written without logging any secret contents
-  const stat = fs.statSync(OUTPUT_PATH);
   const configuredKeys = localStorageEntries.map((e) => e.name).join(', ');
-  console.log(`[buildAuthState] Successfully created ${OUTPUT_PATH} (${stat.size} bytes).`);
+  console.log(`[buildAuthState] Configured localStorage keys: ${configuredKeys} for https://vestmind.in.`);
   console.log(`[buildAuthState] Configured localStorage keys: ${configuredKeys} for https://vestmind.in.`);
   logJwtExpiry(token);
 }

@@ -28,6 +28,10 @@ import { TopBottlenecksCard, SectionInsightsStrip } from './components/InsightsP
 import { DiagnosticsOverview } from './components/DiagnosticsOverview';
 import { ProfileComparison } from './components/ProfileComparison';
 import { LighthouseView } from './features/lighthouse/LighthouseView';
+import { BaselinesView } from './features/baselines/BaselinesView';
+import { FlowsView } from './features/flows/FlowsView';
+import { PageAuditorView } from './features/pageAuditor/PageAuditorView';
+import { EmptyDashboardState } from './components/EmptyDashboardState';
 import type { ExplainResult } from './ai/types';
 import { getInsightsForPage } from './insights';
 import { formatAllPagesInsightsMarkdown, formatPageInsightsMarkdown } from './insights/exportMarkdown';
@@ -53,7 +57,7 @@ import {
   TestRunnerActionType,
 } from './data/testRunnerClient';
 import { MonitorBrowser } from './types/monitor';
-import type { MonitorDataset } from './types/monitor';
+import type { MonitorDataset, MonitorBrowserPageReport } from './types/monitor';
 import { getBrowserReport } from './types/monitorGuards';
 import { ProductItem, PlaywrightErrorItem } from './types/playwright';
 
@@ -147,11 +151,23 @@ export default function App() {
   }, []);
   const [demoProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
   const [activeView, setActiveView] = useState<
-    'dashboard' | 'comparison' | 'discovery' | 'profile-comparison' | 'lighthouse'
+    'dashboard' | 'comparison' | 'discovery' | 'baselines' | 'profile-comparison' | 'lighthouse' | 'flows' | 'page-auditor'
   >(() => {
     if (typeof window === 'undefined') return 'comparison';
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path === '/overview') return 'comparison';
+    if (path === '/monitors') return 'dashboard';
+    if (path === '/discovery') return 'discovery';
+    if (path === '/baselines') return 'baselines';
+    if (path === '/flows') return 'flows';
+    if (path === '/lighthouse') return 'lighthouse';
+    if (path === '/page-auditor') return 'page-auditor';
+    if (path === '/profiles') return 'profile-comparison';
+
     const viewParam = new URLSearchParams(window.location.search).get('view');
     if (viewParam === 'detail') return 'dashboard';
+    if (viewParam === 'discovery') return 'discovery';
+    if (viewParam === 'baselines') return 'baselines';
     if (viewParam === 'lighthouse') return 'lighthouse';
     if (viewParam === 'profiles') return 'profile-comparison';
     return 'comparison';
@@ -233,24 +249,47 @@ export default function App() {
     if (typeof window === 'undefined') return;
     localStorage.setItem('pulse_active_mode', activeMode);
     const url = new URL(window.location.href);
-    url.searchParams.set('page', selectedProductId);
-    url.searchParams.set('browser', selectedBrowser);
-    url.searchParams.set('auth', activeMode);
-    if (selectedProfile) url.searchParams.set('profile', selectedProfile); else url.searchParams.delete('profile');
-    if (selectedCache) url.searchParams.set('cache', selectedCache); else url.searchParams.delete('cache');
-    if (selectedThrottling) url.searchParams.set('throttling', selectedThrottling); else url.searchParams.delete('throttling');
-    if (selectedBatch) url.searchParams.set('batch', selectedBatch); else url.searchParams.delete('batch');
-    if (selectedRange) url.searchParams.set('range', selectedRange); else url.searchParams.delete('range');
-    if (activeView === 'dashboard') url.searchParams.set('view', 'detail');
-    else if (activeView === 'profile-comparison') url.searchParams.set('view', 'profiles');
-    else if (activeView === 'lighthouse') url.searchParams.set('view', 'lighthouse');
-    else url.searchParams.delete('view');
+
+    if (activeView === 'comparison') {
+      // Clean Overview route: /overview with no query params
+      url.pathname = '/overview';
+      url.search = '';
+    } else if (activeView === 'dashboard') {
+      // Monitors tab: keep page and browser diagnostics details
+      url.pathname = '/monitors';
+      url.searchParams.set('page', selectedProductId);
+      url.searchParams.set('browser', selectedBrowser);
+      url.searchParams.set('auth', activeMode);
+      if (selectedProfile) url.searchParams.set('profile', selectedProfile); else url.searchParams.delete('profile');
+      if (selectedCache) url.searchParams.set('cache', selectedCache); else url.searchParams.delete('cache');
+      if (selectedThrottling) url.searchParams.set('throttling', selectedThrottling); else url.searchParams.delete('throttling');
+      if (selectedBatch) url.searchParams.set('batch', selectedBatch); else url.searchParams.delete('batch');
+      if (selectedRange) url.searchParams.set('range', selectedRange); else url.searchParams.delete('range');
+      url.searchParams.delete('view');
+    } else {
+      url.searchParams.set('page', selectedProductId);
+      url.searchParams.set('browser', selectedBrowser);
+      url.searchParams.set('auth', activeMode);
+      if (selectedProfile) url.searchParams.set('profile', selectedProfile); else url.searchParams.delete('profile');
+      if (selectedCache) url.searchParams.set('cache', selectedCache); else url.searchParams.delete('cache');
+      if (selectedThrottling) url.searchParams.set('throttling', selectedThrottling); else url.searchParams.delete('throttling');
+      if (selectedBatch) url.searchParams.set('batch', selectedBatch); else url.searchParams.delete('batch');
+      if (selectedRange) url.searchParams.set('range', selectedRange); else url.searchParams.delete('range');
+      if (activeView === 'discovery') url.pathname = '/discovery';
+      else if (activeView === 'baselines') url.pathname = '/baselines';
+      else if (activeView === 'flows') url.pathname = '/flows';
+      else if (activeView === 'profile-comparison') url.pathname = '/profiles';
+      else if (activeView === 'lighthouse') url.pathname = '/lighthouse';
+      else if (activeView === 'page-auditor') url.pathname = '/page-auditor';
+      url.searchParams.delete('view');
+    }
     url.searchParams.delete('mode');
-    window.history.replaceState({}, '', url.toString());
+    window.history.replaceState({}, '', url.pathname + (url.search ? url.search : ''));
   }, [selectedProductId, selectedBrowser, activeMode, selectedProfile, selectedCache, selectedThrottling, selectedBatch, selectedRange, activeView]);
 
   useEffect(() => {
     const onPopState = () => {
+      const path = window.location.pathname.replace(/\/+$/, '');
       const params = new URLSearchParams(window.location.search);
       const browser = params.get('browser');
       setSelection((current) => ({
@@ -265,15 +304,39 @@ export default function App() {
         range: parseTimeRange(params.get('range')),
       }));
       const viewParam = params.get('view');
-      setActiveView(
-        viewParam === 'detail'
-          ? 'dashboard'
-          : viewParam === 'profiles'
-          ? 'profile-comparison'
-          : viewParam === 'lighthouse'
-          ? 'lighthouse'
-          : 'comparison'
-      );
+      if (path === '/overview') {
+        setActiveView('comparison');
+      } else if (path === '/monitors') {
+        setActiveView('dashboard');
+      } else if (path === '/discovery') {
+        setActiveView('discovery');
+      } else if (path === '/baselines') {
+        setActiveView('baselines');
+      } else if (path === '/flows') {
+        setActiveView('flows');
+      } else if (path === '/profiles') {
+        setActiveView('profile-comparison');
+      } else if (path === '/lighthouse') {
+        setActiveView('lighthouse');
+      } else if (path === '/page-auditor') {
+        setActiveView('page-auditor');
+      } else {
+        setActiveView(
+          viewParam === 'detail'
+            ? 'dashboard'
+            : viewParam === 'discovery'
+            ? 'discovery'
+            : viewParam === 'baselines'
+            ? 'baselines'
+            : viewParam === 'profiles'
+            ? 'profile-comparison'
+            : viewParam === 'lighthouse'
+            ? 'lighthouse'
+            : viewParam === 'page-auditor'
+            ? 'page-auditor'
+            : 'comparison'
+        );
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -522,6 +585,65 @@ export default function App() {
     return products.map((p) => ({ id: p.id, name: p.name }));
   }, [products]);
 
+  // Check if any tests have been recorded yet across all pages & browsers
+  const hasAnyTestRuns = useMemo(() => {
+    // 1. If any history points exist in dataset for any page
+    if (dataset?.history) {
+      for (const pageId of Object.keys(dataset.history)) {
+        const hist = dataset.history[pageId];
+        if (hist && Array.isArray(hist.points) && hist.points.length > 0) {
+          return true;
+        }
+      }
+    }
+
+    // 2. If any page has runs or measured data in pages JSON
+    if (dataset?.pages) {
+      for (const pageId of Object.keys(dataset.pages)) {
+        const page = dataset.pages[pageId];
+        if (!page) continue;
+        const checkReport = (r?: MonitorBrowserPageReport) => {
+          if (!r) return false;
+          if ((r.runCount ?? 0) > 0) return true;
+          if (r.vitals?.lcp?.status === 'measured' || r.vitals?.inp?.status === 'measured' || r.vitals?.cls?.status === 'measured') return true;
+          if (r.elements?.status && r.elements.status !== 'not_measured') return true;
+          if (r.accessibility?.status && r.accessibility.status !== 'not_measured') return true;
+          return false;
+        };
+        // Check root browsers
+        if (page.browsers) {
+          for (const b of Object.keys(page.browsers) as MonitorBrowser[]) {
+            if (checkReport(page.browsers[b])) return true;
+          }
+        }
+        // Check variant browsers
+        if (page.variants) {
+          for (const mode of ['public', 'auth'] as const) {
+            const v = page.variants[mode];
+            if (v?.browsers) {
+              for (const b of Object.keys(v.browsers) as MonitorBrowser[]) {
+                if (checkReport(v.browsers[b])) return true;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Fallback check adapted products
+    return products.some((p) => {
+      if ((p.historicalRuns?.length ?? 0) > 0) return true;
+      const report = p.monitorReport;
+      if (!report) return false;
+      const count = typeof report.runCount === 'number' ? report.runCount : 0;
+      if (count > 0) return true;
+      if (report.vitals?.lcp?.status === 'measured' || report.vitals?.inp?.status === 'measured') return true;
+      if (report.elements?.status && report.elements.status !== 'not_measured') return true;
+      if (report.accessibility?.status && report.accessibility.status !== 'not_measured') return true;
+      return false;
+    });
+  }, [dataset, products]);
+
   const handleCloseTestRunner = useCallback(() => {
     setIsTestRunnerOpen(false);
   }, []);
@@ -681,6 +803,7 @@ export default function App() {
     { id: 'view-monitors', label: 'Monitors', group: 'Views' as const, run: () => setActiveView('dashboard') },
     { id: 'view-overview', label: 'Overview', group: 'Views' as const, run: () => setActiveView('comparison') },
     { id: 'view-discovery', label: 'DOM Discovery', group: 'Views' as const, run: () => setActiveView('discovery') },
+    { id: 'view-baselines', label: 'Baselines', group: 'Views' as const, run: () => setActiveView('baselines') },
     { id: 'view-specs', label: 'Specs', group: 'Views' as const, run: () => setIsSpecsModalOpen(true) },
     { id: 'export-report', label: 'Export Telemetry & Contract Data (JSON)', group: 'Actions' as const, keywords: 'export download json report telemetry contract', run: () => setIsExportModalOpen(true) },
   ], [availablePageOptions, globalBrowserOptions, activeMode, setSelectedProductId, setSelectedBrowser, handleToggleActiveMode]);
@@ -757,7 +880,7 @@ export default function App() {
         onLockDashboard={authEnabled ? handleLockDashboard : undefined}
         userEmail={userEmail}
         onRunActivities={() => {
-          setRunnerTargetPage(selectedProductId || 'all');
+          setRunnerTargetPage(activeView === 'comparison' ? 'all' : (selectedProductId || 'all'));
           setIsTestRunnerOpen(true);
         }}
         onRefreshDashboardData={() =>
@@ -827,7 +950,7 @@ export default function App() {
       )}
 
       {/* Loading State */}
-      {isLoading && (
+      {activeView !== 'flows' && activeView !== 'page-auditor' && isLoading && (
         <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-16 flex flex-col items-center justify-center text-center">
           <RefreshCw className="w-8 h-8 text-emerald-600 dark:text-emerald-400 animate-spin mb-3" />
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -841,7 +964,7 @@ export default function App() {
       )}
 
       {/* Clear Error State (No silent fallback to mock data) */}
-      {!isLoading && loadError && (
+      {activeView !== 'flows' && activeView !== 'page-auditor' && !isLoading && loadError && (
         <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-12">
           <div
             role="alert"
@@ -929,14 +1052,40 @@ export default function App() {
         </main>
       )}
 
+      {activeView === 'page-auditor' && <PageAuditorView />}
+
+      {activeView === 'flows' && (
+        <main className="mx-auto w-full max-w-[1680px] flex-1 px-4 py-6 sm:px-6">
+          <FlowsView
+            selectedProductId={selectedProductId}
+            onSelectProduct={setSelectedProductId}
+            activeMode={activeMode}
+            onModeChange={handleToggleActiveMode}
+            selectedBrowser={selectedBrowser}
+          />
+        </main>
+      )}
+
       {/* Normal Dashboard Content */}
-      {!isLoading && !loadError && currentProduct && (
+      {activeView !== 'flows' && activeView !== 'page-auditor' && !isLoading && !loadError && currentProduct && (
         <>
           {/* 3. Main Content Container */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-            {(activeView === 'comparison' || activeView === 'dashboard') && (
-              <BrowserProfileBar products={products} reports={selectedReportsByPage} activeMode={activeMode} onModeChange={handleToggleActiveMode} selectedBrowser={selectedBrowser} browserOptions={globalBrowserOptions} onBrowserChange={setSelectedBrowser} />
-            )}
+            {!hasAnyTestRuns && (activeView === 'comparison' || activeView === 'dashboard') ? (
+              <EmptyDashboardState
+                pageCount={products.length}
+                isStaticHost={isStaticHost}
+                onRunActivities={() => {
+                  setRunnerTargetPage('all');
+                  setIsTestRunnerOpen(true);
+                }}
+                onOpenBaselines={() => setActiveView('baselines')}
+              />
+            ) : (
+              <>
+                {(activeView === 'comparison' || activeView === 'dashboard') && (
+                  <BrowserProfileBar products={products} reports={selectedReportsByPage} activeMode={activeMode} onModeChange={handleToggleActiveMode} selectedBrowser={selectedBrowser} browserOptions={globalBrowserOptions} onBrowserChange={setSelectedBrowser} />
+                )}
             {profileOptions.length > 1 && (
               <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
                 Performance profile
@@ -989,6 +1138,22 @@ export default function App() {
                   setSelectedProductId(id);
                   setActiveView('dashboard');
                 }}
+              />
+            ) : activeView === 'baselines' ? (
+              <BaselinesView
+                products={products}
+                dataset={dataset}
+                activeMode={activeMode}
+                onModeChange={handleToggleActiveMode}
+                onSelectProduct={(id) => {
+                  setSelectedProductId(id);
+                  setActiveView('dashboard');
+                }}
+                onOpenDiscovery={(id) => {
+                  if (id) setSelectedProductId(id);
+                  setActiveView('discovery');
+                }}
+                onRefreshData={() => void fetchMonitorDataset()}
               />
             ) : activeView === 'comparison' ? (
               /* Multi-Product Ecosystem Comparison Matrix View */
@@ -1082,6 +1247,8 @@ export default function App() {
                 )}
                 isStaticHost={isStaticHost}
               />
+            )}
+              </>
             )}
           </main>
 

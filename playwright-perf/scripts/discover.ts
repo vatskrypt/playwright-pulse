@@ -242,9 +242,18 @@ export async function runDiscoveryCli(rawArgs: string[] = process.argv.slice(2))
 
     console.log(`[DOM Discovery] Loaded ${finalUrl} (HTTP ${response?.status() ?? 'unknown'}, Mode: ${resolvedMode} verified)`);
     if (options.interactiveWatch) {
+      // Proactively inject the interactive recorder HUD dock on the loaded page as well as on load
+      const { RECORDER_HUD_SCRIPT } = await import('../src/discover/recorderHud.ts');
+      try {
+        await page.addInitScript({ content: RECORDER_HUD_SCRIPT });
+        await page.evaluate(RECORDER_HUD_SCRIPT).catch(() => {});
+      } catch (hudErr) {
+        console.warn(`[DOM Watch] Warning injecting HUD dock:`, hudErr);
+      }
+
       const maxMins = Math.max(1, Math.round(options.monitoringTimeoutMs / 60000));
       console.log(
-        `[DOM Watch] Polling every 0.5s for up to ${maxMins}m. Interact freely — click "Stop & Save Scan", close the browser window, or press Ctrl+C anytime to finish.`
+        `[DOM Watch] Polling every 0.5s for up to ${maxMins}m. In-browser dock active. Interact freely — assert expectations in dock or click "Done" anytime.`
       );
     }
 
@@ -317,6 +326,8 @@ export async function runDiscoveryCli(rawArgs: string[] = process.argv.slice(2))
 
             let addedCount = 0;
             for (const rec of report.recordedInteractions) {
+              // Only stage standard executable Playwright user actions (skip checks/assertions containers)
+              if (!rec.action || rec.action === 'initial-check') continue;
               const alreadyExists = variantObj.interactions.some(
                 (existing: any) =>
                   existing.selector === rec.selector &&

@@ -19,6 +19,7 @@ import type { ElementInteractionMetadata } from '../interactionSchema.ts';
 import { guardDiscoveryPage } from '../interactionReplay.ts';
 import { exploreInteractions, type ExplorationOptions, type ExplorationAttempt } from './exploration.ts';
 import { assertProductionExecutionAllowed } from '../productionGuard.ts';
+import { RECORDER_HUD_SCRIPT } from './recorderHud.ts';
 
 export type DynamicUIClassification =
   | 'modal'
@@ -252,12 +253,59 @@ export interface RecordedUserInteraction {
   value?: string;
   frame?: string;
   timestampMs?: number;
+  isOptionSample?: boolean;
+  questionGroup?: string;
+  sampleOptions?: string[];
   expectedState?: {
     selector: string;
     state: 'visible' | 'hidden' | 'checked' | 'selected' | 'expanded';
     text?: string;
     value?: string;
   };
+  functionalContext?: InteractionFunctionalContext;
+}
+
+export interface FunctionalElementGeometry {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface FunctionalViewportContext {
+  width: number;
+  height: number;
+  scrollX: number;
+  scrollY: number;
+  devicePixelRatio?: number;
+}
+
+/** Bounded, local observations. These are evidence, not acceptance criteria. */
+export interface FunctionalElementState {
+  selector: string;
+  frameId: string;
+  role: string;
+  visible: boolean;
+  text?: string;
+  value?: string;
+  enabled?: boolean;
+  checked?: boolean;
+  inDom?: boolean;
+  fragile: boolean;
+  geometry?: FunctionalElementGeometry;
+}
+export interface FunctionalStateSnapshot {
+  url: string;
+  observedAtMs: number;
+  elements: FunctionalElementState[];
+  viewport?: FunctionalViewportContext;
+  screenshot?: string;
+}
+export interface InteractionFunctionalContext {
+  before: FunctionalStateSnapshot;
+  after?: FunctionalStateSnapshot;
+  locatorCandidates: { selector: string; fragile: boolean; reason: string }[];
+  observation: 'settled' | 'pending';
 }
 
 export interface DiscoveryTimelineEntry {
@@ -2139,6 +2187,8 @@ export async function installTemporalMonitor(
           }
         }
       }
+      // A later response can change the page after the first click handler completes.
+      queueMicrotask(() => updateFunctionalContexts());
     });
 
     observer.observe(document.body, {
@@ -2150,6 +2200,161 @@ export async function installTemporalMonitor(
 
     const recordedInteractions: any[] = [];
     const seenInteractions = new Set<string>();
+    const pendingContexts: Array<{ record: any; began: number; timer?: number }> = [];
+    const focusedBefore = new WeakMap<HTMLElement, FunctionalStateSnapshot>();
+
+    function safeObservation(raw: string): string | undefined {
+      const value = raw.replace(/\s+/g, ' ').trim().slice(0, 100);
+      if (!value || /(?:password|otp|token|secret|account|phone|email|address|\b\d{10,16}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(value)) return undefined;
+      return value;
+    }
+    function generateCompactVisualScreenshot(stateLabel: string, activeSelector: string, textSnippet?: string): string {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+        // Background
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 320, 180);
+        // Header bar
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 320, 28);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.fillText('VESTMIND CAPTURE', 10, 18);
+        // State badge
+        const isVis = stateLabel.toLowerCase().includes('vis');
+        ctx.fillStyle = isVis ? '#0d9488' : '#e11d48';
+        ctx.fillRect(230, 6, 80, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(isVis ? '● VISIBLE' : '○ HIDDEN', 240, 18);
+        // Target outline box
+        ctx.strokeStyle = isVis ? '#14b8a6' : '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(12, 38, 296, 128);
+        ctx.fillStyle = isVis ? 'rgba(20, 184, 166, 0.08)' : 'rgba(148, 163, 184, 0.04)';
+        ctx.fillRect(12, 38, 296, 128);
+        // Selector text
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 11px monospace';
+        const displaySelector = activeSelector.length > 36 ? activeSelector.slice(0, 34) + '...' : activeSelector;
+        ctx.fillText(displaySelector, 22, 60);
+        // Snippet text preview
+        if (textSnippet) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '10px sans-serif';
+          const line1 = textSnippet.slice(0, 42);
+          const line2 = textSnippet.length > 42 ? textSnippet.slice(42, 84) : '';
+          ctx.fillText(line1, 22, 85);
+          if (line2) ctx.fillText(line2, 22, 102);
+        }
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9px monospace';
+        ctx.fillText(`Recorded @ ${Math.round(performance.now() - startTime)}ms`, 22, 148);
+        // Convert downscaled and compressed to high-efficiency format (webp if supported, or jpeg 20%)
+        const webpUrl = canvas.toDataURL('image/webp', 0.2);
+        return webpUrl.startsWith('data:image/webp') ? webpUrl : canvas.toDataURL('image/jpeg', 0.2);
+      } catch {
+        return '';
+      }
+    }
+
+    function functionalSnapshot(targetSelector?: string): FunctionalStateSnapshot {
+      const elements: FunctionalElementState[] = [];
+      const nodes = document.querySelectorAll<HTMLElement>('[data-testid], [data-test], [id], [role="dialog"], [role="alert"], [role="status"], [aria-live], dialog, output, h1, h2, h3, input, textarea, select');
+      let primarySnippet: string | undefined;
+      let primaryVisible = false;
+      for (const el of Array.from(nodes).slice(0, 250)) {
+        if (elements.length >= 100) break;
+        const tag = el.tagName.toLowerCase();
+        const testId = el.getAttribute('data-testid') || el.getAttribute('data-test');
+        const selector = testId ? `[${el.hasAttribute('data-testid') ? 'data-testid' : 'data-test'}="${CSS.escape(testId)}"]`
+          : el.id && !/^(ember|react|ng|svelte)-|^\d+$/.test(el.id) ? `#${CSS.escape(el.id)}`
+          : el.getAttribute('aria-label') ? `${tag}[aria-label="${CSS.escape(el.getAttribute('aria-label')!)}"]`
+          : buildSimpleSelector(el);
+        if (/(?:password|otp|token|secret|account|phone|mobile|email|address|\b\d{10,16}\b)/i.test(selector)) continue;
+        let unique = false;
+        try { unique = document.querySelectorAll(selector).length === 1; } catch {}
+        const fragile = (!testId && !el.id && !el.getAttribute('aria-label')) || !unique;
+        const text = safeObservation(el.innerText || el.textContent || '');
+        const privateField = /(?:password|otp|token|secret|account|phone|mobile|email|address|full.?name|first.?name|last.?name|dob|birth|balance|portfolio|holding|income|salary)/i.test(`${selector} ${el.getAttribute('name') || ''} ${el.getAttribute('aria-label') || ''}`);
+        const value = /^(input|textarea|select)$/.test(tag) && !privateField && !['password','email','tel'].includes((el as HTMLInputElement).type) ? safeObservation((el as HTMLInputElement).value || '') : undefined;
+        const visible = isElementVisible(el);
+        const disabled = (el as any).disabled === true || el.getAttribute('aria-disabled') === 'true';
+        const enabled = !disabled;
+        const checked = typeof (el as HTMLInputElement).checked === 'boolean' ? (el as HTMLInputElement).checked : undefined;
+        let geometry: FunctionalElementGeometry | undefined = undefined;
+        try {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0 || rect.height > 0) {
+            geometry = {
+              x: Math.round(rect.x + (window.scrollX || window.pageXOffset || 0)),
+              y: Math.round(rect.y + (window.scrollY || window.pageYOffset || 0)),
+              width: Math.round(rect.width),
+              height: Math.round(rect.height)
+            };
+          }
+        } catch {}
+        elements.push({
+          selector,
+          frameId: fId,
+          role: el.getAttribute('role') || tag,
+          visible,
+          inDom: true,
+          enabled,
+          ...(checked !== undefined ? { checked } : {}),
+          ...(text ? { text } : {}),
+          ...(value !== undefined ? { value } : {}),
+          fragile,
+          ...(geometry ? { geometry } : {})
+        });
+        if (targetSelector && (selector === targetSelector || (el.id && targetSelector === `#${el.id}`))) {
+          primarySnippet = text;
+          primaryVisible = visible;
+        }
+      }
+      const screenshot = targetSelector ? generateCompactVisualScreenshot(primaryVisible ? 'visible' : 'hidden', targetSelector, primarySnippet) : undefined;
+      const viewport: FunctionalViewportContext = {
+        width: window.innerWidth || document.documentElement.clientWidth || 1280,
+        height: window.innerHeight || document.documentElement.clientHeight || 720,
+        scrollX: Math.round(window.scrollX || window.pageXOffset || 0),
+        scrollY: Math.round(window.scrollY || window.pageYOffset || 0),
+        devicePixelRatio: window.devicePixelRatio || 1
+      };
+      return {
+        url: location.origin === 'null' ? location.href.split(/[?#]/)[0] : `${location.origin}${location.pathname}`,
+        observedAtMs: Math.round(performance.now() - startTime),
+        elements,
+        viewport,
+        ...(screenshot ? { screenshot } : {})
+      };
+    }
+    function updateFunctionalContexts() {
+      const now = performance.now();
+      for (const item of pendingContexts) {
+        if (now - item.began > 6000) continue;
+        if (item.timer) clearTimeout(item.timer);
+        item.timer = window.setTimeout(() => {
+          try { item.record.functionalContext.after = functionalSnapshot(item.record?.selector); item.record.functionalContext.observation = 'settled'; } catch {}
+        }, 180);
+      }
+    }
+    function attachFunctionalContext(record: any, before: FunctionalStateSnapshot, selector: string) {
+      for (const prior of pendingContexts.splice(0)) {
+        if (prior.timer) clearTimeout(prior.timer);
+        try { prior.record.functionalContext.after = before; prior.record.functionalContext.observation = 'settled'; } catch {}
+      }
+      const safeSelector = /(?:password|otp|token|secret|account|phone|mobile|email|address|\b\d{10,16}\b)/i.test(selector) ? '[data-review-required]' : selector;
+      record.functionalContext = { before, locatorCandidates: [{ selector: safeSelector, fragile: !before.elements.some(el => el.selector === safeSelector && !el.fragile), reason: 'Recorder selector; compare with discovery candidates before use' }], observation: 'pending' };
+      const item = { record, began: performance.now(), timer: undefined as number | undefined };
+      pendingContexts.push(item);
+      // Final bounded observation also catches input changes with no DOM mutation.
+      item.timer = window.setTimeout(() => { try { record.functionalContext.after = functionalSnapshot(record?.selector); record.functionalContext.observation = 'settled'; } catch {} }, 700);
+      window.setTimeout(() => { if (item.timer) clearTimeout(item.timer); const index = pendingContexts.indexOf(item); if (index >= 0) pendingContexts.splice(index, 1); }, 6200);
+    }
 
     function buildInteractionSelector(el: HTMLElement): { selector: string; accessibleName: string } {
       const tag = el.tagName.toLowerCase();
@@ -2173,6 +2378,80 @@ export async function installTemporalMonitor(
             selector: posSelector,
             accessibleName: `Holding item ${itemNum}`,
           };
+        }
+      }
+
+      // Disambiguate form inputs/textareas/selects using labels, placeholders, aria-describedby, or preceding heading/question prompt
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+        const inputType = (el as HTMLInputElement).type || 'text';
+        const nameAttr = el.getAttribute('name');
+        if (nameAttr && !/^(data-v-|data-react|data-timestamp|data-idx)/i.test(nameAttr)) {
+          return { selector: `${tag}[name="${CSS.escape(nameAttr)}"]`, accessibleName: nameAttr };
+        }
+        const placeholder = el.getAttribute('placeholder');
+        if (placeholder && placeholder.trim() && placeholder.length < 50) {
+          const cleanPh = placeholder.trim().replace(/\s+/g, ' ');
+          return { selector: `${tag}[placeholder="${cleanPh.replace(/"/g, '\\"')}"]`, accessibleName: cleanPh };
+        }
+
+        // Associated label via for="id"
+        if (el.id) {
+          try {
+            const label = document.querySelector<HTMLElement>(`label[for="${CSS.escape(el.id)}"]`);
+            if (label) {
+              const labelText = (label.innerText || label.textContent || '').trim().replace(/\s+/g, ' ');
+              if (labelText) {
+                return { selector: `#${CSS.escape(el.id)}`, accessibleName: labelText.slice(0, 50) };
+              }
+            }
+          } catch {}
+        }
+
+        // Closest enclosing label or field container (e.g. <label>...<input/></label> or fieldset)
+        const parentLabel = el.closest('label');
+        if (parentLabel) {
+          const labelText = (parentLabel.innerText || parentLabel.textContent || '').trim().replace(/\s+/g, ' ');
+          if (labelText && labelText.length <= 60) {
+            return { selector: `label:has-text("${labelText.slice(0, 40).replace(/"/g, '\\"')}") >> ${tag}`, accessibleName: labelText.slice(0, 50) };
+          }
+        }
+
+        // Find preceding or surrounding question / heading / prompt (e.g. "What this money is for", "Lump sum to start with", "Household spending")
+        const questionPromptEl = el.closest('fieldset, .form-group, .field, .vmb-field, section, div:has(> input), div:has(> textarea)') || el.parentElement;
+        if (questionPromptEl) {
+          const headingOrLabel = questionPromptEl.querySelector<HTMLElement>('legend, label, h1, h2, h3, h4, h5, h6, strong, p.question, p.title, [class*="label"], [class*="question"], [class*="title"]');
+          if (headingOrLabel && headingOrLabel !== el) {
+            const promptText = (headingOrLabel.innerText || headingOrLabel.textContent || '').trim().replace(/\s+/g, ' ');
+            if (promptText && promptText.length <= 70) {
+              const cleanPrompt = cleanVolatileData(promptText) || promptText;
+              // Check if heading has an ID or container has an ID
+              if (questionPromptEl.id) {
+                return {
+                  selector: `#${CSS.escape(questionPromptEl.id)} >> ${tag}`,
+                  accessibleName: cleanPrompt.slice(0, 50)
+                };
+              }
+              const shortPrompt = cleanPrompt.slice(0, 35).replace(/"/g, '\\"');
+              return {
+                selector: `div:has(> :text-matches("${shortPrompt}", "i")) >> ${tag}, label:has-text("${shortPrompt}") >> ${tag}, :text("${shortPrompt}") >> xpath=ancestor::div[1]//${tag}`,
+                accessibleName: cleanPrompt.slice(0, 50)
+              };
+            }
+          }
+        }
+
+        // Positional fallback within the dialog or form if multiple inputs exist
+        const container = el.closest('dialog, [role="dialog"], form, main, #workspace') || document.body;
+        const allInputsInContainer = Array.from(container.querySelectorAll<HTMLElement>(tag));
+        if (allInputsInContainer.length > 1) {
+          const idx = allInputsInContainer.indexOf(el);
+          if (idx !== -1) {
+            const containerPrefix = container.id ? `#${CSS.escape(container.id)} >> ` : (container.getAttribute('role') === 'dialog' ? 'div[role="dialog"] >> ' : '');
+            return {
+              selector: `${containerPrefix}${tag} >> nth=${idx}`,
+              accessibleName: `${tag} field ${idx + 1}`
+            };
+          }
         }
       }
 
@@ -2236,12 +2515,173 @@ export async function installTemporalMonitor(
       return { selector: buildSimpleSelector(el), accessibleName: cleanName || tag };
     }
 
+    const isIgnoredElement = (el: HTMLElement | null, ev?: Event) => {
+      if (!el) return true;
+      if (el.tagName && (el.tagName.toLowerCase() === 'body' || el.tagName.toLowerCase() === 'html')) return true;
+      if (el.id === 'vestmind-recorder-dock-host' || el.id === 'vestmind-recorder-highlight' || el.id === 'vestmind-recorder-tooltip') return true;
+      if (el.closest('#vestmind-recorder-dock-host, #vestmind-recorder-highlight, #vestmind-recorder-tooltip')) return true;
+      if (ev && typeof (ev as any).composedPath === 'function') {
+        const path = (ev as any).composedPath();
+        if (Array.isArray(path)) {
+          for (let i = 0; i < path.length; i++) {
+            const n = path[i];
+            if (n && (n.id === 'vestmind-recorder-dock-host' || n.id === 'vestmind-recorder-highlight' || n.id === 'vestmind-recorder-tooltip')) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    };
+
+    const isAssertionPickingActive = () => {
+      try {
+        const topState = (window.top as any)?.__vestmindRecorderState || (window as any).__vestmindRecorderState;
+        const topPicking = (window.top as any)?.__vestmindPickingMode || (window as any).__vestmindPickingMode;
+        if (topPicking) return true;
+        if (topState && topState.startsWith('assert_')) return true;
+        return false;
+      } catch {
+        const localPicking = (window as any).__vestmindPickingMode;
+        const localState = (window as any).__vestmindRecorderState;
+        return Boolean(localPicking || (localState && localState.startsWith('assert_')));
+      }
+    };
+
+    const getActivePickingMode = (): string | null => {
+      try {
+        const topState = (window.top as any)?.__vestmindRecorderState || (window as any).__vestmindRecorderState;
+        if (topState && topState.startsWith('assert_')) return topState;
+        return (window as any).__vestmindRecorderState?.startsWith('assert_') ? (window as any).__vestmindRecorderState : null;
+      } catch {
+        return (window as any).__vestmindRecorderState?.startsWith('assert_') ? (window as any).__vestmindRecorderState : null;
+      }
+    };
+
+    // If running inside an iframe, listen for messages from parent dock
+    if (window !== window.top) {
+      window.addEventListener('message', (ev) => {
+        try {
+          const data = ev.data;
+          if (data && typeof data === 'object') {
+            if (data.type === 'vestmind-recorder-set-mode') {
+              (window as any).__vestmindRecorderState = data.mode || 'normal';
+              (window as any).__vestmindPickingMode = Boolean(data.mode);
+            } else if (data.type === 'vestmind-recorder-set-sample-mode') {
+              (window as any).__vestmindSampleMode = Boolean(data.sampleMode);
+            } else if (data.type === 'vestmind-recorder-detect-form') {
+              if (typeof (window as any).__vestmindDetectAllQuestions === 'function') {
+                (window as any).__vestmindDetectAllQuestions();
+              }
+            }
+          }
+        } catch {}
+      }, false);
+    }
+
+    const notifyHudStep = (rawName: string, kind: string) => {
+      try {
+        if ((window as any).__vestmindHud?.addStep) {
+          (window as any).__vestmindHud.addStep(rawName, kind);
+        } else if (window.top && (window.top as any).__vestmindHud?.addStep) {
+          (window.top as any).__vestmindHud.addStep(rawName, kind);
+        }
+      } catch {}
+    };
+
+    // Global Assertion Picking inside Frames
+    const inspectorClickListener = (e: MouseEvent) => {
+      const mode = getActivePickingMode();
+      if (!mode) return;
+
+      const target = e.target as HTMLElement | null;
+      if (!target || isIgnoredElement(target, e)) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof (e as any).stopImmediatePropagation === 'function') {
+        (e as any).stopImmediatePropagation();
+      }
+
+      const info = buildInteractionSelector(target);
+      const rawName = info.accessibleName || target.getAttribute('aria-label') || target.tagName.toLowerCase();
+      const textContent = (target.innerText || target.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+
+      const assertionPayload = {
+        kind: mode === 'assert_hidden' ? 'hidden' : mode === 'assert_text' ? 'text' : 'visible',
+        target: info.selector,
+        pattern: mode === 'assert_text' ? textContent : undefined,
+        name: rawName,
+        frame: fId === 'main' ? undefined : fId
+      };
+
+      // 1. Reset local picking mode
+      (window as any).__vestmindRecorderState = 'normal';
+      (window as any).__vestmindPickingMode = false;
+
+      // 2. Dispatch to top window via direct call or postMessage
+      try {
+        if (typeof (window as any).__vestmindAddAssertion === 'function') {
+          (window as any).__vestmindAddAssertion(assertionPayload);
+        } else if (window.top && typeof (window.top as any).__vestmindAddAssertion === 'function') {
+          (window.top as any).__vestmindAddAssertion(assertionPayload);
+        }
+      } catch {}
+
+      try {
+        if (window !== window.top) {
+          window.top?.postMessage({
+            type: 'vestmind-recorder-assertion-captured',
+            assertion: assertionPayload
+          }, '*');
+        }
+      } catch {}
+
+      // 3. Attach directly to local recorder monitor as well if present
+      if (recordedInteractions.length === 0) {
+        recordedInteractions.push({
+          name: 'Initial Page State',
+          action: 'initial-check',
+          selector: info.selector || 'body',
+          frame: fId === 'main' ? undefined : fId,
+          timestampMs: 0,
+          manualAssertions: []
+        });
+      }
+      const last = recordedInteractions[recordedInteractions.length - 1];
+      if (!last.manualAssertions) last.manualAssertions = [];
+      const isDuplicate = last.manualAssertions.some((existing: any) =>
+        existing.kind === assertionPayload.kind &&
+        existing.target === assertionPayload.target &&
+        existing.frame === assertionPayload.frame &&
+        existing.attribute === (assertionPayload as any).attribute &&
+        existing.pattern === assertionPayload.pattern
+      );
+      if (!isDuplicate) {
+        last.manualAssertions.push({
+          kind: assertionPayload.kind,
+          target: assertionPayload.target,
+          pattern: assertionPayload.pattern,
+          name: assertionPayload.name,
+          frame: assertionPayload.frame,
+          criterion: { source: 'user-defined', verified: true }
+        });
+      }
+    };
+
+    window.addEventListener('click', inspectorClickListener, true);
+
     const clickListener = (e: MouseEvent) => {
       try {
+        // If the user is currently in inspector/assertion picking mode, do not record this as a click action
+        if (isAssertionPickingActive()) {
+          return;
+        }
+
         const target = e.target as HTMLElement | null;
-        if (!target) return;
+        if (!target || isIgnoredElement(target, e)) return;
         const interactiveEl = target.closest('button, a, input, select, textarea, [role="button"], [role="tab"], [role="link"], [role="checkbox"], [role="menuitem"], summary') as HTMLElement | null || target;
-        if (interactiveEl.tagName.toLowerCase() === 'body' || interactiveEl.tagName.toLowerCase() === 'html') return;
+        if (isIgnoredElement(interactiveEl, e)) return;
         const info = buildInteractionSelector(interactiveEl);
         // If this click is on a close button inside a modal/sheet (e.g. × / Close)
         // and the previous recorded interaction opened this modal, nest it into that interaction rather than creating a separate disconnected action
@@ -2265,23 +2705,147 @@ export async function installTemporalMonitor(
         }
 
         const dedupeKey = `click:${fId}:${info.selector}`;
-        if (!seenInteractions.has(dedupeKey)) {
+        const lastAction = recordedInteractions[recordedInteractions.length - 1];
+        const isRepeatedImmediateClick = lastAction && lastAction.action === 'click' && lastAction.selector === info.selector && (lastAction.frame || 'main') === (fId === 'main' ? 'main' : fId);
+
+        if (!isRepeatedImmediateClick) {
           seenInteractions.add(dedupeKey);
           const rawName = info.accessibleName || interactiveEl.tagName.toLowerCase();
+
+          // Check if option sampling mode is active or user clicked an option button
+          const isSampleMode = Boolean((window as any).__vestmindSampleMode || (window.top as any)?.__vestmindSampleMode);
+          
+          // Never treat top-level navigation, sidebar, or global toolbar buttons as questionnaire options
+          const isGlobalNavOrUtility = interactiveEl.closest('nav, aside, header, footer, #studioInsightTabs, .vmb-sidebar, #vm-sidebar, [role="navigation"]');
+
+          let questionContainer: HTMLElement | null = null;
+          let questionPrompt: string | undefined = undefined;
+          let detectedSiblingOptions: string[] = [];
+
+          // Only treat as an option click if the clicked element is an actual button, radio, tab, or chip (not a text input or general link)
+          const isClickableOption = !isGlobalNavOrUtility && interactiveEl.matches('button, [role="button"], [role="radio"], [role="tab"], input[type="radio"] + label, [class*="chip"], [class*="choice"], [class*="option"]') &&
+            !interactiveEl.matches('input[type="text"], input[type="number"], textarea, input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"])');
+
+          if (isClickableOption || isSampleMode) {
+            // Find the closest question block
+            // In VestStudio modal questions, choices live inside div[role="radiogroup"], div.basic-part, or fieldset.basic-q
+            let curr: HTMLElement | null = interactiveEl.parentElement;
+            while (curr && curr !== document.body && curr !== document.documentElement) {
+              const tag = curr.tagName.toLowerCase();
+              const cls = curr.className && typeof curr.className === 'string' ? curr.className.toLowerCase() : '';
+              const role = curr.getAttribute('role') || '';
+
+              if (tag === 'nav' || tag === 'aside' || tag === 'header' || cls.includes('sidebar') || cls.includes('navbar')) {
+                break;
+              }
+
+              if (
+                role === 'radiogroup' ||
+                cls.includes('radiogroup') ||
+                cls.includes('choice-row') ||
+                cls.includes('basic-part') ||
+                cls.includes('basic-q') ||
+                tag === 'fieldset' ||
+                cls.includes('question') ||
+                cls.includes('survey-card') ||
+                cls.includes('quiz-card') ||
+                cls.includes('step-card') ||
+                (cls.includes('card') && !cls.includes('layout') && !cls.includes('dashboard'))
+              ) {
+                questionContainer = curr;
+                break;
+              }
+
+              curr = curr.parentElement;
+            }
+
+            // If found a radiogroup/part container, see if we can resolve its prompt from itself, its sibling label, or parent fieldset
+            if (questionContainer) {
+              let promptEl = questionContainer.querySelector('legend, h1, h2, h3, h4, [class*="prompt"], [class*="question-title"], [class*="part-label"], [class*="title"], strong');
+              if (!promptEl && questionContainer.parentElement) {
+                promptEl = questionContainer.parentElement.querySelector('legend, h1, h2, h3, h4, [class*="prompt"], [class*="part-label"], p.basic-part-label, strong');
+              }
+              if (!promptEl && questionContainer.closest('fieldset')) {
+                promptEl = questionContainer.closest('fieldset')!.querySelector('legend, h1, h2, h3, h4, p, strong');
+              }
+
+              if (promptEl) {
+                const text = (promptEl.innerText || promptEl.textContent || '').trim().replace(/\s+/g, ' ');
+                if (text.length >= 3 && text.length <= 140) {
+                  questionPrompt = text;
+                }
+              }
+
+              // Specifically query BUTTONS and radio labels inside the question card/radiogroup, NOT input placeholders or table cells
+              const optionElements = Array.from(questionContainer.querySelectorAll<HTMLElement>(
+                'button, [role="radio"], [role="button"], input[type="radio"] + label, label[for], [class*="chip"], [class*="choice-btn"]'
+              ));
+
+              const seenOptions = new Set<string>();
+              for (const btn of optionElements) {
+                // Ignore navigation/utility buttons and close buttons
+                if (btn.matches('.close, [aria-label*="close" i], [aria-label*="dismiss" i], button.btn-finish, button.btn-undo, [class*="nav-"], [class*="tab-"]')) continue;
+
+                // Extract the clean button label (prefer aria-label, data-label, or direct button text)
+                const btnLabel = (btn.getAttribute('data-label') || btn.getAttribute('data-value') || btn.innerText || btn.textContent || '').trim().replace(/\s+/g, ' ');
+
+                // Discard empty text, huge paragraphs, navigation triggers, or input placeholders
+                if (
+                  btnLabel &&
+                  btnLabel.length >= 1 &&
+                  btnLabel.length <= 60 &&
+                  !/^(next|back|submit|cancel|done|close|continue|proceed|save|show table|hide table)$/i.test(btnLabel) &&
+                  !/^(or type your answer|in rupees|or type it|what would you like to spend|or type the amount)/i.test(btnLabel) &&
+                  !seenOptions.has(btnLabel.toLowerCase())
+                ) {
+                  seenOptions.add(btnLabel.toLowerCase());
+                  detectedSiblingOptions.push(btnLabel);
+                }
+              }
+            }
+          }
+
+          // Extract clicked button label
+          const clickedLabel = (interactiveEl.getAttribute('data-label') || interactiveEl.getAttribute('data-value') || rawName).trim();
+          if (
+            isClickableOption &&
+            clickedLabel &&
+            !/^(or type your answer|in rupees|or type it)/i.test(clickedLabel) &&
+            !detectedSiblingOptions.some(o => o.toLowerCase() === clickedLabel.toLowerCase())
+          ) {
+            detectedSiblingOptions.unshift(clickedLabel);
+          }
+
+          // Trigger auto-option sampling whenever multiple sibling options exist in the radiogroup/fieldset
+          const shouldSample = !isGlobalNavOrUtility && (isSampleMode || detectedSiblingOptions.length >= 2);
 
           // Pre-capture element characteristics
           const initialAriaExpanded = interactiveEl.getAttribute('aria-expanded');
           const initialAriaSelected = interactiveEl.getAttribute('aria-selected');
           const initialOpenDialogs = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"], .modal, .vmb-sheet, [aria-modal="true"]'));
 
+          const before = functionalSnapshot(info.selector);
           const record: any = {
             name: `Click ${rawName}`,
             action: 'click',
             selector: info.selector,
             frame: fId === 'main' ? undefined : fId,
             timestampMs: Math.round(performance.now() - startTime),
+            ...(shouldSample ? {
+              isOptionSample: true,
+              questionGroup: questionPrompt,
+              optionValue: rawName,
+              sampleOptions: detectedSiblingOptions.length ? detectedSiblingOptions : [rawName]
+            } : {})
           };
           recordedInteractions.push(record);
+          attachFunctionalContext(record, before, info.selector);
+          notifyHudStep(
+            shouldSample && detectedSiblingOptions.length >= 2
+              ? `[Auto-Option] ${rawName} (${detectedSiblingOptions.length} choices detected)`
+              : (shouldSample ? `[Option] ${rawName}` : rawName),
+            shouldSample ? 'sample' : 'click'
+          );
 
           // Observe post-click state after brief microtask/event-handling delay (~350ms)
           setTimeout(() => {
@@ -2370,19 +2934,34 @@ export async function installTemporalMonitor(
 
     const changeListener = (e: Event) => {
       try {
+        if (isAssertionPickingActive()) return;
         const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;
-        if (!target) return;
-        const tag = target.tagName.toLowerCase();
+        if (!target || isIgnoredElement(target, e)) return;
+        const tag = target.tagName ? target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea') {
           const type = (target as HTMLInputElement).type || '';
           if (type === 'password') return;
           const info = buildInteractionSelector(target);
           const dedupeKey = `type:${fId}:${info.selector}`;
+          const rawName = info.accessibleName || target.name || tag;
+          const typedVal = target.value ? target.value.slice(0, 50) : undefined;
+
+          // If an interaction for this input was already created, update its typed value
+          const existing = recordedInteractions.find(
+            (r: any) => r.action === 'type' && r.selector === info.selector && (r.frame || 'main') === (fId === 'main' ? 'main' : fId)
+          );
+          if (existing) {
+            existing.value = typedVal;
+            if (existing.expectedState) {
+              if (typedVal) existing.expectedState.value = typedVal;
+              else delete existing.expectedState.value;
+            }
+            return;
+          }
+
           if (!seenInteractions.has(dedupeKey)) {
             seenInteractions.add(dedupeKey);
-            const rawName = info.accessibleName || target.name || tag;
-            const typedVal = target.value ? target.value.slice(0, 50) : undefined;
-            recordedInteractions.push({
+            const record: any = {
               name: `Type into ${rawName}`,
               action: 'type',
               selector: info.selector,
@@ -2394,14 +2973,119 @@ export async function installTemporalMonitor(
                 state: 'visible',
                 ...(typedVal ? { value: typedVal } : {}),
               },
-            });
+            };
+            recordedInteractions.push(record);
+            attachFunctionalContext(record, focusedBefore.get(target) || functionalSnapshot(info.selector), info.selector);
+            notifyHudStep(rawName, 'type');
           }
         }
       } catch {}
     };
 
+    // One-Click Questionnaire & Form Auto-Detector
+    (window as any).__vestmindDetectAllQuestions = () => {
+      let detectedCount = 0;
+      try {
+        // Query visible fieldsets, radiogroups, and question parts
+        const questionBlocks = Array.from(document.querySelectorAll<HTMLElement>(
+          'fieldset, [role="radiogroup"], .basic-part, .basic-q, [data-key], [class*="question-card"], [class*="quiz-card"]'
+        )).filter(el => isElementVisible(el));
+
+        const seenPrompts = new Set<string>();
+
+        for (const block of questionBlocks) {
+          // Find prompt / question title
+          let promptEl = block.querySelector('legend, h1, h2, h3, h4, p.basic-part-label, [class*="prompt"], [class*="title"], strong');
+          if (!promptEl && block.parentElement) {
+            promptEl = block.parentElement.querySelector('legend, h1, h2, h3, h4, p.basic-part-label, [class*="prompt"], strong');
+          }
+          const promptText = (promptEl ? (promptEl.innerText || promptEl.textContent || '') : '').trim().replace(/\s+/g, ' ');
+          if (promptText.length < 3 || seenPrompts.has(promptText.toLowerCase())) continue;
+
+          // Find selectable options inside this question block
+          const optionBtns = Array.from(block.querySelectorAll<HTMLElement>(
+            'button, [role="radio"], [role="button"], input[type="radio"] + label'
+          )).filter(b => isElementVisible(b));
+
+          const choices: { label: string; element: HTMLElement }[] = [];
+          for (const btn of optionBtns) {
+            if (btn.matches('.close, [aria-label*="close" i], button.btn-finish, button.btn-undo, [class*="nav-"], [class*="tab-"]')) continue;
+            const label = (btn.getAttribute('data-label') || btn.getAttribute('data-value') || btn.innerText || btn.textContent || '').trim().replace(/\s+/g, ' ');
+            if (
+              label &&
+              label.length >= 1 &&
+              label.length <= 60 &&
+              !/^(next|back|submit|cancel|done|close|continue|proceed|save|show table|hide table)$/i.test(label) &&
+              !/^(or type your answer|in rupees|or type it|what would you like to spend|or type the amount)/i.test(label) &&
+              !choices.some(c => c.label.toLowerCase() === label.toLowerCase())
+            ) {
+              choices.push({ label, element: btn });
+            }
+          }
+
+          if (choices.length >= 2) {
+            seenPrompts.add(promptText.toLowerCase());
+            const firstChoice = choices[0];
+            const info = buildInteractionSelector(firstChoice.element);
+            const rawName = info.accessibleName || firstChoice.label;
+
+            const record: any = {
+              name: `Click ${rawName}`,
+              action: 'click',
+              selector: info.selector,
+              frame: fId === 'main' ? undefined : fId,
+              timestampMs: Math.round(performance.now() - startTime),
+              isOptionSample: true,
+              questionGroup: promptText,
+              optionValue: firstChoice.label,
+              sampleOptions: choices.map(c => c.label)
+            };
+
+            recordedInteractions.push(record);
+            attachFunctionalContext(record, functionalSnapshot(info.selector), info.selector);
+            notifyHudStep(`[⚡ Auto-Q] ${promptText.slice(0, 30)} (${choices.length} options)`, 'sample');
+            detectedCount++;
+          }
+
+          // Check if there's an associated "Or type your answer" text input in this block
+          const textInputs = Array.from(block.querySelectorAll<HTMLInputElement>('input[type="text"], input[type="number"], input:not([type])')).filter(i => isElementVisible(i));
+          for (const inputEl of textInputs) {
+            const inputInfo = buildInteractionSelector(inputEl);
+            const inputName = inputInfo.accessibleName || inputEl.placeholder || inputEl.name || 'Custom Answer';
+            const dedupeKey = `type:${fId}:${inputInfo.selector}`;
+            if (!seenInteractions.has(dedupeKey)) {
+              seenInteractions.add(dedupeKey);
+              const defaultVal = inputEl.placeholder ? inputEl.placeholder.replace(/^e\.g\.\s*/i, '').trim() : '10000';
+              const inputRecord: any = {
+                name: `Type into ${inputName}`,
+                action: 'type',
+                selector: inputInfo.selector,
+                value: defaultVal,
+                frame: fId === 'main' ? undefined : fId,
+                timestampMs: Math.round(performance.now() - startTime),
+                expectedState: {
+                  selector: inputInfo.selector,
+                  state: 'visible',
+                  value: defaultVal
+                }
+              };
+              recordedInteractions.push(inputRecord);
+              attachFunctionalContext(inputRecord, functionalSnapshot(inputInfo.selector), inputInfo.selector);
+              notifyHudStep(`[⚡ Input] ${inputName.slice(0, 30)}`, 'type');
+              detectedCount++;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Auto question scan error:', err);
+      }
+      return detectedCount;
+    };
+
+    window.addEventListener('focusin', event => { const target = event.target; if (target instanceof HTMLElement && target.matches('input, textarea, select')) focusedBefore.set(target, functionalSnapshot(target.id ? `#${target.id}` : target.tagName.toLowerCase())); }, true);
     window.addEventListener('click', clickListener, true);
     window.addEventListener('change', changeListener, true);
+    window.addEventListener('input', changeListener, true);
 
     (window as any).__vestmindTemporalMonitor = {
       observer,
@@ -2409,8 +3093,18 @@ export async function installTemporalMonitor(
       mutations,
       transitions,
       recordedInteractions,
+      snapshot: functionalSnapshot,
     };
   }, frameId);
+}
+
+/** Read a bounded state snapshot from the same installed discovery monitor. */
+export async function captureFunctionalSnapshot(target: Page | Frame): Promise<FunctionalStateSnapshot> {
+  return target.evaluate(() => {
+    const snapshot = (window as any).__vestmindTemporalMonitor?.snapshot;
+    if (typeof snapshot !== 'function') throw new Error('Temporal monitor is not installed');
+    return snapshot();
+  });
 }
 
 /**
@@ -2427,6 +3121,15 @@ export async function harvestTemporalData(
     (window as any).__name = (window as any).__name || ((fn: any) => fn);
     const monitor = (window as any).__vestmindTemporalMonitor;
     if (!monitor) return { mutations: [], transitions: [], recordedInteractions: [] };
+    // Flush any pending before/after context snapshots
+    if (typeof monitor.snapshot === 'function' && Array.isArray(monitor.recordedInteractions)) {
+      for (const rec of monitor.recordedInteractions) {
+        if (rec.functionalContext && !rec.functionalContext.after) {
+          rec.functionalContext.after = monitor.snapshot(rec?.selector);
+          rec.functionalContext.observation = 'settled';
+        }
+      }
+    }
     return {
       mutations: [...monitor.mutations],
       transitions: [...monitor.transitions],
@@ -2467,13 +3170,135 @@ export async function discoverPageElements(
   }
   const discoveryStarted = Date.now();
   // In interactive manual watch, the user freely explores the UI in a headed browser.
-  // We monitor violations to stop automated loops, but we do not crash or abort report generation
-  // if background analytics/telemetry or user exploration dispatches a harmless POST/telemetry event.
+  // We inject the non-intrusive floating HUD dock and bi-directional bridge functions.
+  let finishRequested = false;
+  if (options.interactiveWatch) {
+    try {
+      // Unified chronological undo stack tracking both actions and assertions
+      // Entries: { type: 'action' } | { type: 'assertion', stepIndex: number, assertionIndex: number }
+      const undoStack: Array<
+        | { type: 'action' }
+        | { type: 'assertion'; stepIndex: number; assertionIndex: number }
+      > = [];
+
+      await page.exposeFunction('__vestmindAddAssertion', async (assertion: any) => {
+        console.log(`[Recorder HUD] Assertion captured from browser:`, assertion);
+        await page.evaluate((a) => {
+          const monitor = (window as any).__vestmindTemporalMonitor;
+          if (!monitor) return;
+          if (!Array.isArray(monitor.recordedInteractions)) {
+            monitor.recordedInteractions = [];
+          }
+
+          // If no previous interaction exists, create an explicit initial page state container step
+          // instead of dropping the assertion or fabricating a click step
+          if (monitor.recordedInteractions.length === 0) {
+            monitor.recordedInteractions.push({
+              name: 'Initial Page State',
+              action: 'initial-check',
+              selector: a.target || 'body',
+              frame: a.frame || undefined,
+              timestampMs: 0,
+              manualAssertions: []
+            });
+          }
+
+          const last = monitor.recordedInteractions[monitor.recordedInteractions.length - 1];
+          if (!last.manualAssertions) last.manualAssertions = [];
+          const isDuplicate = last.manualAssertions.some((existing: any) =>
+            existing.kind === (a.kind || 'visible') &&
+            existing.target === (a.target || '') &&
+            existing.frame === a.frame &&
+            existing.attribute === (a as any).attribute &&
+            existing.pattern === a.pattern
+          );
+          if (!isDuplicate) {
+            last.manualAssertions.push({
+              kind: a.kind || 'visible',
+              target: a.target || '',
+              pattern: a.pattern,
+              name: a.name,
+              frame: a.frame,
+              criterion: { source: 'user-defined', verified: true }
+            });
+          }
+        }, assertion).catch(() => {});
+
+        // Track assertion on undo stack
+        undoStack.push({
+          type: 'assertion',
+          stepIndex: -1, // resolved dynamically from last step
+          assertionIndex: -1
+        });
+      }).catch(() => {});
+
+      await page.exposeFunction('__vestmindUndoStep', async () => {
+        console.log(`[Recorder HUD] Undo requested from browser dock`);
+        const topItem = undoStack.pop();
+
+        if (topItem && topItem.type === 'assertion') {
+          // Undo the topmost assertion
+          await page.evaluate(() => {
+            const monitor = (window as any).__vestmindTemporalMonitor;
+            if (monitor && Array.isArray(monitor.recordedInteractions) && monitor.recordedInteractions.length > 0) {
+              const last = monitor.recordedInteractions[monitor.recordedInteractions.length - 1];
+              if (Array.isArray(last.manualAssertions) && last.manualAssertions.length > 0) {
+                last.manualAssertions.pop();
+                if ((window as any).__vestmindHud?.removeLastAssertion) {
+                  (window as any).__vestmindHud.removeLastAssertion();
+                }
+                // If it was an initial-check step and has no more assertions left, remove the container step
+                if (last.action === 'initial-check' && last.manualAssertions.length === 0) {
+                  monitor.recordedInteractions.pop();
+                  if ((window as any).__vestmindHud?.removeLastStep) {
+                    (window as any).__vestmindHud.removeLastStep();
+                  }
+                }
+              }
+            }
+          }).catch(() => {});
+        } else {
+          // Undo the topmost interaction step
+          await page.evaluate(() => {
+            const monitor = (window as any).__vestmindTemporalMonitor;
+            if (monitor && Array.isArray(monitor.recordedInteractions) && monitor.recordedInteractions.length > 0) {
+              monitor.recordedInteractions.pop();
+              if ((window as any).__vestmindHud?.removeLastStep) {
+                (window as any).__vestmindHud.removeLastStep();
+              }
+            }
+          }).catch(() => {});
+        }
+      }).catch(() => {});
+
+      await page.exposeFunction('__vestmindFinishRecording', async () => {
+        console.log(`[Recorder HUD] Finish recording requested from browser dock`);
+        finishRequested = true;
+      }).catch(() => {});
+
+      await page.addInitScript({ content: RECORDER_HUD_SCRIPT });
+      await page.evaluate(RECORDER_HUD_SCRIPT).catch(() => {});
+
+      // Proactively re-attach monitor and recorder HUD to any new or navigated frame
+      page.on('framenavigated', (frame) => {
+        try {
+          installTemporalMonitor(frame, frame === page.mainFrame() ? 'main' : (frame.name() || 'frame')).catch(() => {});
+        } catch {}
+      });
+      page.on('frameattached', (frame) => {
+        try {
+          installTemporalMonitor(frame, frame === page.mainFrame() ? 'main' : (frame.name() || 'frame')).catch(() => {});
+        } catch {}
+      });
+    } catch (err) {
+      console.warn(`[Recorder HUD] Warning exposing functions:`, err);
+    }
+  }
   const guard = options.interactiveWatch ? null : await guardDiscoveryPage(page, options.exploration?.urlPolicy);
   try {
     const report = await observePageElements(page, { ...options,
       includeHidden: options.includeHidden || Boolean(options.exploration),
-      shouldStop: () => Boolean(options.shouldStop?.() || (guard && guard.violations.length)),
+      shouldStop: () => Boolean(finishRequested || options.shouldStop?.() || (guard && guard.violations.length)),
     });
     if (guard) {
       await guard.assert();
@@ -2625,7 +3450,22 @@ async function observePageElements(
       }
       for (const ri of data.recordedInteractions || []) {
         const key = `${ri.action}|${ri.frame || 'main'}|${ri.selector}`;
-        if (!seenRecordedInteractionKeys.has(key)) {
+        const existingIdx = allRecordedInteractions.findIndex(item => `${item.action}|${item.frame || 'main'}|${item.selector}` === key);
+        if (existingIdx >= 0) {
+          // If manual assertions or updated context arrived after initial click, update the existing entry!
+          if (Array.isArray((ri as any).manualAssertions) && (ri as any).manualAssertions.length > 0) {
+            (allRecordedInteractions[existingIdx] as any).manualAssertions = [...(ri as any).manualAssertions];
+          }
+          if ((ri as any).expectedState) {
+            (allRecordedInteractions[existingIdx] as any).expectedState = (ri as any).expectedState;
+          }
+          if ((ri as any).closeAction) {
+            (allRecordedInteractions[existingIdx] as any).closeAction = (ri as any).closeAction;
+          }
+          if ((ri as any).functionalContext) {
+            (allRecordedInteractions[existingIdx] as any).functionalContext = (ri as any).functionalContext;
+          }
+        } else {
           seenRecordedInteractionKeys.add(key);
           allRecordedInteractions.push(ri);
         }

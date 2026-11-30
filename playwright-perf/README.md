@@ -1,5 +1,8 @@
 # Playwright Monitoring & Web Performance Suite
 
+The dashboard and beginner-friendly project guide are in [../playwright-pulse/docs/README.md](../playwright-pulse/docs/README.md).
+Verification status is recorded in [../playwright-pulse/docs/DOCUMENTATION_VERIFICATION.md](../playwright-pulse/docs/DOCUMENTATION_VERIFICATION.md).
+
 A native `@playwright/test` (TypeScript) monitoring, web performance, runtime health, and accessibility benchmarking suite for VestMind (`https://vestmind.in`).
 
 ---
@@ -158,3 +161,14 @@ Running `npm run report` produces:
 - **Percentile Sample Requirements**: High percentiles (`P95`, `P99`) require sufficient sample counts (`n >= 20` for P95, `n >= 100` for P99). Always inspect `n` and `⚠️low-conf` badges.
 - **Headless / Bot Protection**: Headless browser engines may be treated differently by bot protection or consent banners.
 - **Automated Accessibility Scope**: `@axe-core/playwright` detects only rules that can be verified programmatically and covers a subset of WCAG criteria.
+# User flows
+
+The local dashboard's **Flows** tab can create, edit, duplicate, reorder, import and delete flows for the selected product. Choose **Create Manually**, or **Import from Recording** after an interactive DOM discovery watch has produced `reports/dom-discovery/<product>.<mode>.json`. Imported expectations remain unverified until you review them. The editor can select existing discovery locators, add supported actions and criteria, and validate before saving. See [Stage 2 editor guide](docs/FLOW_EDITOR_STAGE_2.md).
+
+Use **Suggest Checks** in the editor to inspect before and after observations from a recording. Suggestions are unverified drafts that you can edit, accept or dismiss. See [Stage 3 discovery guide](docs/FLOW_SUGGESTIONS_STAGE_3.md).
+
+Use **Generate with AI** to create a bounded, unapproved draft from existing evidence and live read-only discovery. Review its actions, assumptions and checks in the same editor. See [Stage 4 AI guide](docs/FLOW_AI_STAGE_4.md).
+
+Use **Analyse Failure** on an unsuccessful run to review an AI hypothesis and optional maintenance draft. See [Stage 5 diagnosis guide](docs/FLOW_DIAGNOSIS_STAGE_5.md).
+
+Definitions remain in one `config/flows/<product-id>.json` file per product. The existing VestMonitor legacy definition still works; editing it opens a version 1 draft and saving explicitly converts that definition. URLs and storage state paths remain in `config/pages.json`. The runner uses a fresh Chromium context, saved auth state for authenticated flows, and the existing production guard and interaction approvals. Missing or expired authentication is blocked. Run history and failure artifacts remain in ignored `results/flows/<flow-id>/`, including after a definition is deleted.

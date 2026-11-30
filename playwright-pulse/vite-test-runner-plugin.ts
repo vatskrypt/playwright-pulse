@@ -2591,6 +2591,20 @@ export function playwrightTestRunnerPlugin(): Plugin {
                 },
               );
               res.end(JSON.stringify({ success: true }));
+            } else if (process.platform === "darwin") {
+              spawn(
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                [
+                  "--remote-debugging-port=9222",
+                  "--user-data-dir=/tmp/chrome-auth-profile",
+                  "https://vestmind.in",
+                ],
+                {
+                  detached: true,
+                  stdio: "ignore",
+                },
+              );
+              res.end(JSON.stringify({ success: true }));
             } else {
               spawn(
                 "google-chrome",

@@ -55,7 +55,7 @@ export class GeminiProvider implements AiProvider {
           contents: [
             {
               role: 'user',
-              parts: [{ text: input.user }],
+              parts: [{ text: input.user }, ...(input.image ? [{ inlineData: { mimeType: input.image.mimeType, data: input.image.data } }] : [])],
             },
           ],
           generationConfig: {
@@ -65,9 +65,10 @@ export class GeminiProvider implements AiProvider {
             responseSchema: input.schema,
           },
         }),
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs),
       });
     } catch (err) {
+      if (input.signal?.aborted) throw new AiProviderError('unavailable', 'Generation cancelled');
       if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
         throw new AiProviderError('timeout', `Gemini request timed out after ${this.timeoutMs}ms`);
       }

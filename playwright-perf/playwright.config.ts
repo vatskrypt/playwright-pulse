@@ -5,8 +5,8 @@ const settings = getSettings();
 
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : (process.env.PLAYWRIGHT_WORKERS ? parseInt(process.env.PLAYWRIGHT_WORKERS, 10) : 3),
   timeout: settings.timeouts.testTimeoutMs || 60000,
   expect: {
     timeout: settings.timeouts.defaultElementMs || 10000,
@@ -58,12 +58,11 @@ export default defineConfig({
     },
     {
       name: 'chromium-unthrottled',
+      testIgnore: [/.*replay\.spec\.ts/],
       use: {
         ...devices['Desktop Chrome'],
         viewport: settings.viewport,
       },
-      // Restricted exclusively to performance specs as a clean control group
-      testMatch: [/.*performance\.spec\.ts/],
     },
     // Mode-specific projects for direct invocation e.g. --project=public or --project=auth
     {

@@ -42,7 +42,7 @@ const TOTAL_RUNS = process.env.RUNS ? parseInt(process.env.RUNS, 10) : settings.
 const IS_WARM_CACHE =
   process.env.WARM_CACHE === '1' || process.env.WARM_CACHE?.toLowerCase() === 'true';
 const SCHEDULE_SEED = Number(process.env.PERF_SCHEDULE_SEED || 0);
-const WARMUP_RUNS = Math.max(0, Number(process.env.WARMUP_RUNS ?? 1));
+const WARMUP_RUNS = Math.max(0, Number(process.env.WARMUP_RUNS ?? 0));
 const scheduledRuns = schedulePerformanceRuns(activePages, TOTAL_RUNS, SCHEDULE_SEED);
 
 for (const scheduled of scheduledRuns) {

@@ -157,6 +157,25 @@ test('missing evidence: states what is unknown instead of inventing a culprit fi
   assert.ok(inpFix.where[0].label.includes('not identified because the browser reported no script source'));
 });
 
+test('unattributed frames report timing and possible rendering work without assigning a script cause', () => {
+  const report = makeBrowserReport();
+  report.footprint.mainThreadDiagnostics!.loafFrames = [
+    { startTime: 820, duration: 105, blockingDuration: 29, scripts: [] },
+    { startTime: 1150, duration: 89, blockingDuration: 0, scripts: [] },
+  ];
+  report.footprint.mainThreadDiagnostics!.styleLayoutMs = 511;
+  report.footprint.mainThreadDiagnostics!.scriptEvaluationMs = 100;
+  const result = buildFixesForPage('https://vestmind.in/', 'chromium-unthrottled', report, [], new Set());
+  const finding = [...result.top5, ...result.more].find(fix => fix.id === 'unattributed-loaf');
+  assert.ok(finding);
+  assert.match(finding.title, /lack source attribution/);
+  assert.match(finding.where[0].label, /starts 820 ms/);
+  assert.match(finding.why, /511 ms of style\/layout work/);
+  assert.match(finding.how.summary, /Chrome performance trace/);
+  assert.equal(finding.saving.high, 0);
+  assert.equal(finding.why.includes('usually means inline'), false);
+});
+
 test('dedup: multiple INP findings on the same script collapse into one card with relatedFindings', () => {
   const report = makeBrowserReport(); // triggers both inp-over-budget and forced-layout-loaf on stock-intel.js
   const insights: Insight[] = [

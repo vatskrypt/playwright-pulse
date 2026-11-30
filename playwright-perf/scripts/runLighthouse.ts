@@ -9,11 +9,12 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import lighthouse from 'lighthouse';
+import lighthouse, { generateReport } from 'lighthouse';
 import { chromium } from '@playwright/test';
 import { getActivePages } from '../src/config.ts';
 import type { PageConfig } from '../src/types.ts';
 import type { LighthouseAuditResult, LighthouseRunArtifact } from '../src/types/lighthouse.ts';
+import { printLighthouseWaterfall } from '../src/utils/lighthouseWaterfall.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const resultsLighthouseDir = path.join(root, 'results', 'lighthouse');
@@ -22,6 +23,8 @@ const dashboardPagesDir = path.join(root, 'reports', 'dashboard', 'pages');
 const requestedPage = process.env.PAGE?.trim();
 const requestedMode = process.env.MODE?.trim().toLowerCase(); // 'public', 'auth', or 'all'
 const includeAuth = process.env.LIGHTHOUSE_AUTH === '1' || requestedMode === 'auth' || requestedMode === 'all';
+const saveHtmlReport = process.env.LIGHTHOUSE_HTML === '1' || process.env.LIGHTHOUSE_HTML === 'true' || true;
+const showWaterfall = process.env.LIGHTHOUSE_WATERFALL !== '0' && process.env.LIGHTHOUSE_WATERFALL !== 'false';
 const authStatePath = path.join(root, '.auth', 'vest.json');
 
 function extractAudit(lhr: any): LighthouseAuditResult {
@@ -29,6 +32,21 @@ function extractAudit(lhr: any): LighthouseAuditResult {
   const audits = lhr?.audits || {};
 
   const num = (val: any): number | null => (typeof val === 'number' && Number.isFinite(val) ? val : null);
+
+  const rawRequests = audits['network-requests']?.details?.items;
+  const networkRequests = Array.isArray(rawRequests)
+    ? rawRequests.map((r: any) => ({
+        url: String(r.url || ''),
+        startTime: Number(r.startTime) || 0,
+        endTime: Number(r.endTime) || 0,
+        responseReceivedTime: typeof r.responseReceivedTime === 'number' ? r.responseReceivedTime : undefined,
+        transferSize: typeof r.transferSize === 'number' ? r.transferSize : undefined,
+        resourceSize: typeof r.resourceSize === 'number' ? r.resourceSize : undefined,
+        statusCode: typeof r.statusCode === 'number' ? r.statusCode : undefined,
+        mimeType: typeof r.mimeType === 'string' ? r.mimeType : undefined,
+        resourceType: typeof r.resourceType === 'string' ? r.resourceType : undefined,
+      }))
+    : undefined;
 
   return {
     performanceScore: num(cats['performance']?.score),
@@ -42,7 +60,14 @@ function extractAudit(lhr: any): LighthouseAuditResult {
       tbt: num(audits['total-blocking-time']?.numericValue),
       speedIndex: num(audits['speed-index']?.numericValue),
     },
+    networkRequests,
   };
+}
+
+interface AuditExecutionResult {
+  auditResult: LighthouseAuditResult;
+  htmlReport?: string;
+  lhr?: any;
 }
 
 async function runAuditForPage(
@@ -50,7 +75,7 @@ async function runAuditForPage(
   mode: 'public' | 'auth',
   port: number,
   storageStateObj: any | null
-): Promise<LighthouseAuditResult | null> {
+): Promise<AuditExecutionResult | null> {
   const browser = await chromium.launch({
     headless: true,
     args: [`--remote-debugging-port=${port}`],
@@ -89,7 +114,7 @@ async function runAuditForPage(
     console.warn(`[Lighthouse] Pre-navigation warning for ${pageConfig.id} (${mode}): ${err}`);
   }
 
-  let auditResult: LighthouseAuditResult | null = null;
+  let executionResult: AuditExecutionResult | null = null;
   try {
     console.log(`[Lighthouse] Running audit on ${pageConfig.id} (${mode}) at ${pageConfig.url}...`);
     const runnerResult = await lighthouse(pageConfig.url, {
@@ -100,7 +125,21 @@ async function runAuditForPage(
     });
 
     if (runnerResult?.lhr) {
-      auditResult = extractAudit(runnerResult.lhr);
+      const auditResult = extractAudit(runnerResult.lhr);
+      let htmlReport: string | undefined;
+      try {
+        if (saveHtmlReport) {
+          htmlReport = generateReport(runnerResult.lhr, 'html') as string;
+        }
+      } catch (reportErr) {
+        console.warn(`[Lighthouse] Could not generate HTML report for ${pageConfig.id}:`, reportErr);
+      }
+
+      executionResult = {
+        auditResult,
+        htmlReport,
+        lhr: runnerResult.lhr,
+      };
     }
   } catch (auditErr) {
     console.error(`[Lighthouse] Audit failed for ${pageConfig.id} (${mode}):`, auditErr);
@@ -108,7 +147,7 @@ async function runAuditForPage(
     await browser.close().catch(() => {});
   }
 
-  return auditResult;
+  return executionResult;
 }
 
 async function main() {
@@ -155,13 +194,15 @@ async function main() {
   const timestamp = now.toISOString();
 
   for (const { page, mode } of auditTasks) {
-    const result = await runAuditForPage(page, mode, port, storageStateObj);
-    if (!result) {
+    const execResult = await runAuditForPage(page, mode, port, storageStateObj);
+    if (!execResult) {
       console.warn(`[Lighthouse] Skipping saving result for ${page.id} (${mode}) due to audit error.`);
       continue;
     }
 
-    // 1. Save artifact under results/lighthouse/<page>/<timestamp>.json
+    const { auditResult: result, htmlReport, lhr } = execResult;
+
+    // 1. Save artifact under results/lighthouse/<page>/<timestamp>.json (and HTML report)
     const pageResultDir = path.join(resultsLighthouseDir, page.id, mode);
     fs.mkdirSync(pageResultDir, { recursive: true });
     const safeTimestamp = timestamp.replace(/[:.]/g, '-');
@@ -178,6 +219,16 @@ async function main() {
 
     fs.writeFileSync(artifactPath, JSON.stringify(artifact, null, 2), 'utf8');
     console.log(`[Lighthouse] Saved artifact: ${path.relative(root, artifactPath)}`);
+
+    if (htmlReport) {
+      const htmlPath = path.join(pageResultDir, `${safeTimestamp}.html`);
+      fs.writeFileSync(htmlPath, htmlReport, 'utf8');
+      console.log(`[Lighthouse] Saved interactive HTML report: ${path.relative(root, htmlPath)}`);
+    }
+
+    if (showWaterfall && lhr) {
+      printLighthouseWaterfall(lhr);
+    }
 
     // 2. Enrich dashboard JSON under reports/dashboard/pages/<page.id>.json
     const dashboardPagePath = path.join(dashboardPagesDir, `${page.id}.json`);

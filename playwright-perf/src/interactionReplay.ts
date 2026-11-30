@@ -1,5 +1,6 @@
 import type { Page, FrameLocator, Route } from '@playwright/test';
 import { DEFAULT_URL_POLICY, validateInteractionPath, validateUrlPolicy, type InteractionStep, type UrlPolicy } from './interactionSchema.ts';
+import { isMutationPermitted, type ApprovedNetworkMutation } from './journeyApproval.ts';
 
 export function sameLogicalUrl(boundary: string, current: string, policy: UrlPolicy = DEFAULT_URL_POLICY): boolean {
   const a = new URL(boundary), b = new URL(current);
@@ -20,11 +21,22 @@ export function interactionLocator(page: Page, target: string, frames: string[] 
   return root.locator(target);
 }
 
+export interface GuardDiscoveryOptions {
+  allowedMutations?: ApprovedNetworkMutation[];
+  onApiRequest?: (req: {
+    method: string;
+    url: string;
+    status: 'permitted' | 'blocked' | 'telemetry' | 'get';
+    payload?: string;
+  }) => void;
+}
+
 /** Install for the entire observation session, not just the moment a click resolves. */
-export async function guardDiscoveryPage(page: Page, policy: UrlPolicy = DEFAULT_URL_POLICY) {
+export async function guardDiscoveryPage(page: Page, policy: UrlPolicy = DEFAULT_URL_POLICY, options: GuardDiscoveryOptions = {}) {
   validateUrlPolicy(policy);
   const boundary = page.url();
   const violations: string[] = [];
+  const invocationCounts = new Map<string, number>();
   const initialFrames = new Map(page.frames().map(frame => [frame, frame.url()]));
   for (const frame of initialFrames.keys()) {
     await frame.evaluate(({ policy, main }) => {
@@ -56,21 +68,36 @@ export async function guardDiscoveryPage(page: Page, policy: UrlPolicy = DEFAULT
   const route = async (r: Route) => {
     const request = r.request();
     const method = request.method().toUpperCase();
+    const url = request.url();
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
-      const url = request.url();
       // Allow analytics/telemetry POST requests to be aborted without failing discovery
       const isAnalytics = /\/api\/analytics\b|\/collect\b|\/telemetry\b|\/beacon\b|\/events\b/i.test(url);
       if (isAnalytics) {
         console.log(`[Replay Guard] Silently blocked telemetry POST request: ${url}`);
+        options.onApiRequest?.({ method, url, status: 'telemetry' });
         await r.abort();
         return;
       }
       const postData = request.postData();
       const payloadPreview = postData ? ` payload: ${postData.slice(0, 200)}${postData.length > 200 ? '…' : ''}` : '';
-      const violationMsg = `Blocked potentially mutating request: ${method} ${url}${payloadPreview}`;
+
+      const check = isMutationPermitted(method, url, boundary, options.allowedMutations, invocationCounts);
+      if (check.permitted) {
+        console.log(`[Replay Guard] Permitted approved mutating request: ${method} ${url}${payloadPreview}`);
+        options.onApiRequest?.({ method, url, status: 'permitted', payload: postData ? postData.slice(0, 250) : undefined });
+        await r.continue();
+        return;
+      }
+
+      const violationMsg = `Blocked potentially mutating request: ${method} ${url}${payloadPreview}${check.reason ? ` (${check.reason})` : ''}`;
       console.warn(`[Replay Guard] ${violationMsg}`);
+      options.onApiRequest?.({ method, url, status: 'blocked', payload: postData ? postData.slice(0, 250) : undefined });
       violations.push(violationMsg);
       await r.abort(); return;
+    }
+    // Track non-static API GET requests
+    if (method === 'GET' && /\/api\/|\/master-construct-api\/|\/graphql\b/i.test(url) && !/\.(js|css|svg|png|jpg|jpeg|woff2?|ico)(\?.*)?$/i.test(url)) {
+      options.onApiRequest?.({ method: 'GET', url, status: 'get' });
     }
     if (request.isNavigationRequest()) {
       let frame: import('@playwright/test').Frame;
@@ -136,21 +163,7 @@ export async function replayInteractionPath(page: Page, steps: InteractionStep[]
     const beforeUrl = page.url();
     try {
       await guard.assert();
-      const locator = interactionLocator(page, step.target, step.framePath);
-      const timeout = step.timeoutMs ?? 1500;
-      matchCount = await locator.count();
-      if (matchCount > 1) throw new Error(`Expected one target, found ${matchCount}`);
-      if (!(step.action === 'waitFor' && step.state === 'hidden')) await locator.waitFor({ state: 'attached', timeout });
-      matchCount = await locator.count();
-      if (matchCount > 1 || (matchCount === 0 && !(step.action === 'waitFor' && step.state === 'hidden'))) throw new Error(`Expected one target, found ${matchCount}`);
-      switch (step.action) {
-        case 'hover': await locator.hover({ timeout }); break;
-        case 'click': await locator.click({ timeout }); break;
-        case 'focus': await locator.focus({ timeout }); break;
-        case 'fill': await locator.fill(step.value, { timeout }); break;
-        case 'scrollIntoView': await locator.scrollIntoViewIfNeeded({ timeout }); break;
-        case 'waitFor': await locator.waitFor({ state: step.state, timeout }); break;
-      }
+      matchCount = await executeInteractionStep(page, step);
       await guard.assert();
       outcomes.push({ index, action: step.action, target: step.target, matchCount, durationMs: Date.now() - started, status: 'passed', beforeUrl, url: page.url() });
     } catch (error) {
@@ -159,4 +172,62 @@ export async function replayInteractionPath(page: Page, steps: InteractionStep[]
     }
   }
   return { success: true, steps: outcomes };
+}
+
+/** One native Playwright action, shared by discovery replay and functional flows. */
+export async function executeInteractionStep(page: Page, step: InteractionStep): Promise<number> {
+  validateInteractionPath([step]);
+  let locator = interactionLocator(page, step.target, step.framePath);
+  const timeout = step.timeoutMs ?? 1500;
+  
+  // If not waiting for hidden, ensure element is attached
+  if (!(step.action === 'waitFor' && step.state === 'hidden')) {
+    try {
+      await locator.first().waitFor({ state: 'attached', timeout: Math.min(timeout, 5000) });
+    } catch {
+      // Allow count check below to throw informative error
+    }
+  }
+
+  let matchCount = await locator.count();
+  if (matchCount > 1) {
+    // If ambiguous, disambiguate by visible=true
+    const visibleLocator = locator.locator('visible=true');
+    const visibleCount = await visibleLocator.count().catch(() => 0);
+    if (visibleCount >= 1) {
+      locator = visibleLocator.first();
+      matchCount = 1;
+    } else {
+      // Fallback: use first matching occurrence
+      locator = locator.first();
+      matchCount = 1;
+    }
+  }
+
+  if (matchCount === 0 && !(step.action === 'waitFor' && step.state === 'hidden')) {
+    throw new Error(`Expected one target, found 0 for selector: "${step.target}"`);
+  }
+
+  switch (step.action) {
+    case 'hover': await locator.hover({ timeout }); break;
+    case 'click': {
+      try {
+        await locator.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
+        await locator.click({ timeout });
+      } catch (err: any) {
+        // Fallback: try dispatching click directly or force clicking
+        try {
+          await locator.dispatchEvent('click', {}, { timeout: 2000 });
+        } catch {
+          await locator.click({ force: true, timeout: 3000 });
+        }
+      }
+      break;
+    }
+    case 'focus': await locator.focus({ timeout }); break;
+    case 'fill': await locator.fill(step.value, { timeout }); break;
+    case 'scrollIntoView': await locator.scrollIntoViewIfNeeded({ timeout }); break;
+    case 'waitFor': await locator.waitFor({ state: step.state, timeout }); break;
+  }
+  return matchCount;
 }

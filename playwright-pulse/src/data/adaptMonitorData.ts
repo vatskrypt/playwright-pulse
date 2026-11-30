@@ -246,7 +246,7 @@ function measuredNumberOrNull(metric?: MonitorMetric): number | null {
   return metric.median;
 }
 
-function adaptPerformance(
+export function adaptPerformance(
   report: MonitorBrowserPageReport
 ): ProductPerformance {
   const { vitals, navigation, footprint } = report;
@@ -325,7 +325,7 @@ function adaptPerformance(
   };
 }
 
-function adaptErrors(
+export function adaptErrors(
   pageReport: MonitorPageReport,
   report: MonitorBrowserPageReport
 ): PlaywrightErrorItem[] {

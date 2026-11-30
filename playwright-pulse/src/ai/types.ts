@@ -4,6 +4,8 @@ export interface AiGenerateInput {
   system: string;
   user: string;
   schema: JsonSchema;
+  signal?: AbortSignal;
+  image?: { mimeType: 'image/png'; data: string };
 }
 
 export interface AiProvider {
