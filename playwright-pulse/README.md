@@ -1,5 +1,9 @@
 # Playwright Pulse
 
+Complete documentation: [docs/README.md](docs/README.md).
+
+Documentation status: complete for implemented features, with platform and credential-dependent checks classified in [DOCUMENTATION_VERIFICATION.md](docs/DOCUMENTATION_VERIFICATION.md).
+
 Interactive web performance, Core Web Vitals, accessibility, and synthetic E2E observability dashboard for the VestMind monitoring suite (`../playwright-perf`).
 
 ## Key Capabilities
@@ -24,7 +28,7 @@ Interactive web performance, Core Web Vitals, accessibility, and synthetic E2E o
 
 ## Run Locally
 
-**Prerequisites:** Node.js 22+ and test results emitted by `../playwright-perf`.
+**Prerequisites:** Node.js 22.12.0 or newer and test results emitted by `../playwright-perf`.
 
 1. **Install dependencies:**
    ```bash
