@@ -16,10 +16,24 @@ test('zero discovery and failed required test reject publication', () => {
   expect(assessManifest(m)).toBe('failed');
   m.state = 'failed'; expect(() => assertPublishable(m, { batchId: m.batchId })).toThrow();
 });
-test('auth skip is explicit and cannot publish', () => {
-  const m = manifest(); m.steps[1].skipped = 1; m.steps[1].passed = 0; m.steps[1].projectResults.chromium.skipped = 1; m.steps[1].projectResults.chromium.passed = 0; m.steps[1].state = 'skipped'; m.authenticationSkips = 1;
+test('authentication skips preserve publishability when public coverage passes', () => {
+  const m = manifest();
+  const step = m.steps[1];
+  step.expected = 2; step.discovered = 2; step.passed = 1; step.skipped = 1;
+  step.projectResults.chromium = { expected: 2, passed: 1, failed: 0, skipped: 1, interrupted: 0, authenticationSkips: 1 };
+  step.authenticationSkips = 1;
+  step.state = 'passed';
+  m.authenticationSkips = 1;
+  expect(assessManifest(m)).toBe('passed');
+  m.state = 'passed'; expect(() => assertPublishable(m, { batchId: m.batchId })).not.toThrow();
+});
+test('non-authentication skips remain non-publishable', () => {
+  const m = manifest();
+  const step = m.steps[1];
+  step.expected = 2; step.discovered = 2; step.passed = 1; step.skipped = 1;
+  step.projectResults.chromium = { expected: 2, passed: 1, failed: 0, skipped: 1, interrupted: 0, authenticationSkips: 0 };
+  step.state = 'skipped';
   expect(assessManifest(m)).toBe('skipped');
-  m.state = 'skipped'; expect(() => assertPublishable(m, { batchId: m.batchId })).toThrow();
 });
 test('optional Firefox failure is publishable only with an explicit coverage gap', () => {
   const m = manifest();

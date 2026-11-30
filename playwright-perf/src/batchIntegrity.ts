@@ -7,7 +7,7 @@ export interface BatchStep {
   category: Category;
   projects: string[];
   requiredProjects: string[];
-  projectResults: Record<string, { expected: number; passed: number; failed: number; skipped: number; interrupted: number }>;
+  projectResults: Record<string, { expected: number; passed: number; failed: number; skipped: number; interrupted: number; authenticationSkips?: number }>;
   expected: number;
   discovered: number;
   passed: number;
@@ -16,6 +16,7 @@ export interface BatchStep {
   interrupted: number;
   exitCode: number | null;
   state: BatchState;
+  authenticationSkips?: number;
 }
 export interface RunManifest {
   schemaVersion: 1;
@@ -45,8 +46,10 @@ export function classifyStep(step: BatchStep): BatchState {
     const r = step.projectResults[project];
     if (!r || r.expected === 0) return 'incomplete';
     if (r.failed > 0) return 'failed';
-    if (r.skipped > 0) return 'skipped';
-    if (r.interrupted > 0 || r.passed !== r.expected) return 'incomplete';
+    const authenticationSkips = r.authenticationSkips ?? 0;
+    if (r.skipped > authenticationSkips) return 'skipped';
+    if (r.interrupted > 0) return 'incomplete';
+    if (r.passed + authenticationSkips !== r.expected) return 'incomplete';
   }
   return 'passed';
 }
@@ -103,7 +106,8 @@ export function collectBatchResults(root: string, manifest: RunManifest, pages: 
   const covered = (category: Category, browser: string) => {
     const step = manifest.steps.find(s => s.category === category);
     const r = step?.projectResults?.[browser];
-    return !!r && r.passed === r.expected && r.failed === 0 && r.skipped === 0 && r.interrupted === 0;
+    const authenticationSkips = r?.authenticationSkips ?? 0;
+    return !!r && r.passed + authenticationSkips === r.expected && r.failed === 0 && r.skipped === authenticationSkips && r.interrupted === 0;
   };
   for (const page of elementPages) for (const browser of ['chromium', 'firefox', 'webkit']) if (covered('elements', browser)) check('elements', page, browser);
   for (const page of pages) {

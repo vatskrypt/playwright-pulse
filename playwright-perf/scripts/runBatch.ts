@@ -118,7 +118,7 @@ try {
     step.discovered = count ? Number(count) : 0;
     for (const project of d.projects) {
       const expected = listing.stdout.split(/\r?\n/).filter(line => line.startsWith(`  [${project}] `)).length;
-      step.projectResults[project] = { expected, passed: 0, failed: 0, skipped: 0, interrupted: 0 };
+      step.projectResults[project] = { expected, passed: 0, failed: 0, skipped: 0, interrupted: 0, authenticationSkips: 0 };
     }
     if (listing.status !== 0 || step.discovered !== step.expected) {
       step.state = 'incomplete';
@@ -161,13 +161,19 @@ try {
         (suite.specs || []).reduce((n: number, spec: any) => n + (spec.tests || []).filter(matches).length, 0) +
         (suite.suites || []).reduce((n: number, child: any) => n + countMatchingTests(child, matches), 0);
       step.interrupted = Number(report.stats?.interrupted ?? (report.suites || []).reduce((n: number, suite: any) => n + countMatchingTests(suite, t => t.results?.some((r: any) => r.status === 'interrupted')), 0));
-      const countAuthSkips = (suite: any): number => countMatchingTests(suite, t => t.results?.some((r: any) => r.status === 'skipped') && /auth|session|storageState/i.test(JSON.stringify(t.annotations || []) + JSON.stringify(t.results || [])));
-      manifest.authenticationSkips += (report.suites || []).reduce((n: number, suite: any) => n + countAuthSkips(suite), 0);
+      const isAuthenticationSkip = (t: any): boolean => t.results?.some((r: any) => r.status === 'skipped') && /auth|session|storageState/i.test(JSON.stringify(t.annotations || []) + JSON.stringify(t.results || []));
+      const countAuthSkips = (suite: any): number => countMatchingTests(suite, isAuthenticationSkip);
+      const authenticationSkips = (report.suites || []).reduce((n: number, suite: any) => n + countAuthSkips(suite), 0);
+      step.authenticationSkips = authenticationSkips;
+      manifest.authenticationSkips += authenticationSkips;
       const recordProjects = (suite: any): void => {
         for (const spec of suite.specs || []) for (const t of spec.tests || []) {
           const project = step.projectResults[t.projectName];
           if (!project) { manifest.validationErrors.push(`${d.category}: unexpected project ${t.projectName}`); continue; }
-          if (t.status === 'skipped') project.skipped++;
+          if (t.status === 'skipped') {
+            project.skipped++;
+            if (isAuthenticationSkip(t)) project.authenticationSkips = (project.authenticationSkips ?? 0) + 1;
+          }
           else if (t.status === 'unexpected' || t.status === 'flaky') project.failed++;
           else if (t.results?.some((r: any) => r.status === 'interrupted')) project.interrupted++;
           else if (t.status === 'expected' && t.results?.some((r: any) => r.status === 'passed')) project.passed++;
