@@ -1,0 +1,299 @@
+{
+  "productId": "vest-monitor",
+  "flows": [
+    {
+      "id": "vest-monitor-chat-toggle-v1",
+      "name": "Open and close portfolio chat",
+      "mode": "auth",
+      "blockedWhen": [
+        {
+          "selector": "text=Nothing to watch yet",
+          "reason": "VestMonitor needs a portfolio before the chat flow is available"
+        }
+      ],
+      "actions": [
+        {
+          "id": "initial",
+          "name": "Confirm chat is closed",
+          "checks": [
+            {
+              "kind": "hidden",
+              "frame": "frame-pulse",
+              "selector": "#portfolio-chat"
+            },
+            {
+              "kind": "text",
+              "frame": "frame-pulse",
+              "selector": "button[aria-label=\"Chat with your portfolio\"][aria-controls=\"portfolio-chat\"]",
+              "attribute": "aria-expanded",
+              "pattern": "^false$"
+            }
+          ]
+        },
+        {
+          "id": "open",
+          "name": "Open chat panel",
+          "action": "click",
+          "approvalId": "vest-monitor-auth-chat",
+          "operation": "open panel",
+          "frame": "frame-pulse",
+          "selector": "button[aria-label=\"Chat with your portfolio\"][aria-controls=\"portfolio-chat\"]",
+          "checks": [
+            {
+              "kind": "visible",
+              "frame": "frame-pulse",
+              "selector": "#portfolio-chat"
+            },
+            {
+              "kind": "text",
+              "frame": "frame-pulse",
+              "selector": "button[aria-label=\"Chat with your portfolio\"][aria-controls=\"portfolio-chat\"]",
+              "attribute": "aria-expanded",
+              "pattern": "^true$"
+            }
+          ]
+        },
+        {
+          "id": "close",
+          "name": "Close chat panel",
+          "action": "click",
+          "approvalId": "vest-monitor-auth-chat",
+          "operation": "close panel",
+          "frame": "frame-pulse",
+          "selector": "button[aria-label=\"Chat with your portfolio\"][aria-controls=\"portfolio-chat\"]",
+          "checks": [
+            {
+              "kind": "hidden",
+              "frame": "frame-pulse",
+              "selector": "#portfolio-chat"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "id": "recorded-flow-b114c44f",
+      "revision": "842a4f3320d5599366e19dbf971af6e0eedf06928e62ddb81552eaae9e6da311",
+      "productId": "vest-monitor",
+      "name": "update cash",
+      "description": "Imported interaction recording with automatic locator matching",
+      "mode": "auth",
+      "source": "recorded",
+      "lifecycle": "reviewed",
+      "provenance": {
+        "recordingId": "vest-monitor.auth",
+        "note": "Recorded sequence with automatic DOM discovery resolution"
+      },
+      "parameters": [
+        {
+          "name": "updateCash",
+          "type": "string",
+          "purpose": "configurable",
+          "required": true,
+          "default": "13000"
+        }
+      ],
+      "generators": [],
+      "steps": [
+        {
+          "id": "recorded-1",
+          "name": "Click skip",
+          "recording": {
+            "index": 0,
+            "timestampMs": 6321
+          },
+          "risk": "read-only",
+          "action": {
+            "kind": "click",
+            "target": "div[role=\"dialog\"] >> role=button[name=\"Skip tour\"]",
+            "framePath": [
+              "iframe#frame-pulse"
+            ]
+          },
+          "expectedTransition": [
+            {
+              "target": "div[role=\"dialog\"] >> role=button[name=\"Skip tour\"]",
+              "framePath": [
+                "iframe#frame-pulse"
+              ],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              },
+              "kind": "hidden"
+            }
+          ],
+          "captures": [
+            {
+              "name": "currentValue",
+              "locator": {
+                "target": "#basicMonitor >> *:has-text(\"Total investments\") ~ strong.vmb-fig",
+                "framePath": [
+                  "iframe#frame-pulse"
+                ]
+              },
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "id": "recorded-2",
+          "name": "Click cash",
+          "recording": {
+            "index": 1,
+            "timestampMs": 14237
+          },
+          "risk": "read-only",
+          "action": {
+            "kind": "click",
+            "target": "button[data-vmb-tool=\"cash\"]",
+            "framePath": [
+              "iframe#frame-pulse"
+            ]
+          },
+          "expectedTransition": [
+            {
+              "target": "button[data-vmb-tool=\"cash\"]",
+              "framePath": [
+                "iframe#frame-pulse"
+              ],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              },
+              "kind": "visible"
+            }
+          ]
+        },
+        {
+          "id": "recorded-3",
+          "name": "Click amount",
+          "recording": {
+            "index": 2,
+            "timestampMs": 41625
+          },
+          "risk": "read-only",
+          "action": {
+            "kind": "click",
+            "target": "input[name=\"amount\"]",
+            "framePath": [
+              "iframe#frame-pulse"
+            ]
+          },
+          "expectedTransition": [
+            {
+              "target": "input[name=\"amount\"]",
+              "framePath": [
+                "iframe#frame-pulse"
+              ],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              },
+              "kind": "visible"
+            }
+          ],
+          "dependsOn": [
+            "recorded-1",
+            "recorded-2"
+          ],
+          "captures": [
+            {
+              "name": "currentAvailableCash",
+              "locator": {
+                "target": "#vmbSheetBody >> p:not(.vmb-quiet) >> nth=0",
+                "framePath": [
+                  "iframe#frame-pulse"
+                ]
+              },
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "id": "recorded-4",
+          "name": "Type into amount",
+          "recording": {
+            "index": 3,
+            "timestampMs": 42730
+          },
+          "risk": "read-only",
+          "action": {
+            "kind": "fill",
+            "target": "input[name=\"amount\"]",
+            "framePath": [
+              "iframe#frame-pulse"
+            ],
+            "value": {
+              "kind": "parameter",
+              "name": "updateCash"
+            }
+          },
+          "expectedTransition": [
+            {
+              "target": "input[name=\"amount\"]",
+              "framePath": [
+                "iframe#frame-pulse"
+              ],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              },
+              "kind": "visible"
+            }
+          ]
+        },
+        {
+          "id": "recorded-5",
+          "name": "Click Record cash",
+          "recording": {
+            "index": 4,
+            "timestampMs": 47210
+          },
+          "risk": "state-changing",
+          "action": {
+            "kind": "click",
+            "target": "button:has-text(\"Record cash\")",
+            "framePath": [
+              "iframe#frame-pulse"
+            ]
+          },
+          "expectedTransition": [
+            {
+              "target": "button:has-text(\"Record cash\")",
+              "framePath": [
+                "iframe#frame-pulse"
+              ],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              },
+              "kind": "visible"
+            }
+          ],
+          "captures": [],
+          "postconditions": [
+            {
+              "kind": "computed",
+              "target": "#basicMonitor >> *:has-text(\"Total investments\") ~ strong.vmb-fig",
+              "framePath": [
+                "iframe#frame-pulse"
+              ],
+              "expression": "captured.currentValue - captured.currentAvailableCash + parameter.updateCash",
+              "tolerance": 1,
+              "relativeTolerance": 0.005,
+              "criterion": {
+                "source": "mathematical-invariant",
+                "verified": true
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "auth"
+      ]
+    }
+  ]
+}

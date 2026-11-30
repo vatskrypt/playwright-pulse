@@ -1,0 +1,83 @@
+{
+  "productId": "vest-call",
+  "flows": [
+    {
+      "schemaVersion": 1,
+      "id": "recorded-flow-8422abb4",
+      "revision": "057dd5058105cd2fbf727a1c3a60978079885101c3d35a3b124dc88495d4c823",
+      "productId": "vest-call",
+      "collection": "Smoke Tests",
+      "name": "Recorded vest-call flow",
+      "description": "Imported interaction recording with automatic locator matching",
+      "mode": "public",
+      "source": "recorded",
+      "lifecycle": "reviewed",
+      "provenance": {
+        "recordingId": "vest-call.public",
+        "note": "Recorded sequence with automatic DOM discovery resolution"
+      },
+      "parameters": [],
+      "generators": [],
+      "steps": [
+        {
+          "id": "recorded-1",
+          "name": "Click Reliance",
+          "recording": {
+            "index": 0,
+            "timestampMs": 1420
+          },
+          "risk": "read-only",
+          "action": {
+            "kind": "click",
+            "target": "section#si-hero >> role=button[name=\"Reliance\"]",
+            "framePath": [],
+            "approvalId": "vest-call-public-reliance",
+            "operation": "click configured target"
+          },
+          "expectedTransition": [
+            {
+              "kind": "text",
+              "target": "#si-query",
+              "framePath": [],
+              "attribute": "value",
+              "pattern": {
+                "kind": "fixed",
+                "value": "Reliance"
+              },
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              }
+            },
+            {
+              "kind": "visible",
+              "target": "#si-analysis",
+              "framePath": [],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              }
+            }
+          ],
+          "assertions": [
+            {
+              "kind": "visible",
+              "target": "#si-identity",
+              "framePath": [],
+              "criterion": {
+                "source": "user-defined",
+                "verified": true
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "public",
+        "p0",
+        "smoke",
+        "hero-search"
+      ]
+    }
+  ]
+}

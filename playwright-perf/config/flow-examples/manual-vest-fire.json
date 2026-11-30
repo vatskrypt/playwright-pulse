@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "fire-heading",
+  "revision": "0c09323b3244ea0c8bef6e0ffa09c8a04312fde63512bf324203f0eb4ad24741",
+  "productId": "vest-fire",
+  "name": "FIRE heading",
+  "description": "Confirm the calculator heading is visible",
+  "mode": "public",
+  "source": "manual",
+  "lifecycle": "draft",
+  "parameters": [],
+  "generators": [],
+  "steps": [
+    {
+      "id": "heading",
+      "name": "Heading exists",
+      "risk": "read-only",
+      "assertions": [
+        {
+          "kind": "visible",
+          "target": "h1",
+          "criterion": {
+            "source": "user-defined",
+            "verified": true
+          }
+        }
+      ]
+    }
+  ]
+}

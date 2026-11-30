@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "stock-search-draft",
+  "revision": "7e65715dac75ab0b22d07ce96416c8c166b2f7ed2a1df5fbba8af3ae63a33d7e",
+  "productId": "vest-monitor",
+  "name": "Search a stock",
+  "description": "Recorded stock search awaiting functional requirements",
+  "mode": "auth",
+  "source": "recorded",
+  "lifecycle": "draft",
+  "provenance": {
+    "recordingId": "sanitized-stock-search",
+    "note": "Recorded sequence; source recorder can deduplicate repeated interactions"
+  },
+  "parameters": [
+    {
+      "name": "stockSymbol",
+      "type": "string",
+      "purpose": "configurable",
+      "default": "RELIANCE"
+    }
+  ],
+  "generators": [],
+  "steps": [
+    {
+      "id": "recorded-1",
+      "name": "Open search",
+      "recording": {
+        "index": 0,
+        "timestampMs": 5
+      },
+      "risk": "unknown",
+      "action": {
+        "kind": "click",
+        "target": "#open-search",
+        "framePath": []
+      }
+    },
+    {
+      "id": "recorded-2",
+      "name": "Type stock symbol",
+      "recording": {
+        "index": 1,
+        "timestampMs": 11
+      },
+      "risk": "unknown",
+      "action": {
+        "kind": "fill",
+        "target": "#stock-search",
+        "framePath": [
+          "iframe#frame-pulse"
+        ],
+        "value": {
+          "kind": "parameter",
+          "name": "stockSymbol"
+        }
+      },
+      "expectedTransition": [
+        {
+          "target": "#search-result",
+          "framePath": [
+            "iframe#frame-pulse"
+          ],
+          "criterion": {
+            "source": "observed",
+            "verified": false
+          },
+          "kind": "visible"
+        }
+      ]
+    }
+  ]
+}

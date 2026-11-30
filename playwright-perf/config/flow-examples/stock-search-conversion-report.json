@@ -1,0 +1,73 @@
+{
+  "validation": {
+    "valid": true,
+    "executable": false,
+    "errors": [],
+    "warnings": [
+      {
+        "field": "steps[0].risk",
+        "stepId": "recorded-1",
+        "code": "unsafe-or-unreviewed",
+        "explanation": "This action is not approved for production"
+      },
+      {
+        "field": "steps[0].action.approvalId",
+        "stepId": "recorded-1",
+        "code": "approval-needed",
+        "explanation": "Action has no external approval reference"
+      },
+      {
+        "field": "steps[0]",
+        "stepId": "recorded-1",
+        "code": "missing-acceptance",
+        "explanation": "Action has no functional acceptance criterion"
+      },
+      {
+        "field": "steps[1].risk",
+        "stepId": "recorded-2",
+        "code": "unsafe-or-unreviewed",
+        "explanation": "This action is not approved for production"
+      },
+      {
+        "field": "steps[1].action.approvalId",
+        "stepId": "recorded-2",
+        "code": "approval-needed",
+        "explanation": "Action has no external approval reference"
+      },
+      {
+        "field": "steps[1].expectedTransition[0].criterion",
+        "stepId": "recorded-2",
+        "code": "review-needed",
+        "explanation": "Acceptance criterion needs review"
+      }
+    ]
+  },
+  "issues": [
+    {
+      "field": "recording[0]",
+      "code": "missing-acceptance",
+      "explanation": "Add functional acceptance criteria from a reviewed source",
+      "stepId": "recorded-1"
+    },
+    {
+      "field": "recording[1].value",
+      "code": "parameter-suggested",
+      "explanation": "Stock symbol was made configurable; review intended input",
+      "stepId": "recorded-2"
+    },
+    {
+      "field": "recording[1].expectedState",
+      "code": "unverified-observation",
+      "explanation": "Inferred state is an unverified observation, not a functional requirement",
+      "stepId": "recorded-2"
+    },
+    {
+      "field": "recording[1]",
+      "code": "missing-acceptance",
+      "explanation": "Add functional acceptance criteria from a reviewed source",
+      "stepId": "recorded-2"
+    }
+  ],
+  "convertedCount": 2,
+  "recordingCount": 2
+}
