@@ -13,6 +13,38 @@ import { getAllPages, getPageById } from '../config.ts';
 import { approveDiscoveredElements, getDiscoveryStatus, type ElementToApprove } from '../discover/approval.ts';
 import { hasExplicitProductionOptIn, isVestMindProductionUrl } from '../productionGuard.ts';
 import { listInteractionApprovalEntries, prepareInteractionApproval, setInteractionApproval } from '../interactionApprovalStore.ts';
+import { PageAuditQueue, PageAuditStore } from '../pageAuditor/index.ts';
+import {
+  deleteManagedFlow,
+  discoverySelectors,
+  duplicateManagedFlow,
+  importRecording,
+  legacyFlowToDraft,
+  listRecordings,
+  renameManagedFlow,
+  reorderManagedFlows,
+  reviewManagedFlow,
+  saveManagedFlow,
+  suggestManagedChecks,
+  FlowManagementError,
+  defaultFlowPaths,
+  type FlowPaths,
+} from '../flowManagement.ts';
+import {
+  listFlows,
+  runFlow,
+  flowHistory,
+  deleteFlow,
+  isUnifiedFlow,
+  type AnyFlowDefinition,
+  type FlowRun,
+} from '../flows.ts';
+import { flowProductsFromPages, flowRevision, validateFlowDefinition } from '../flowValidation.ts';
+import { readJourneyApprovals, writeJourneyApproval, createJourneyApproval, journeyAccountScope, journeyApprovalIssues } from '../journeyApproval.ts';
+import { suggestApprovedMutations } from '../mutationEvidence.ts';
+import { diagnoseFlowRun } from '../aiFlowDiagnosis.ts';
+import { generateAiFlow } from '../aiFlowGeneration.ts';
+import type { FlowDefinitionV1 } from '../flowSchema.ts';
 
 type SpawnLike = typeof spawn;
 const ACTIONS = new Set(['test:elements', 'test:perf', 'test:a11y', 'discover', 'report', 'emit-dashboard', 'all']);
@@ -22,6 +54,411 @@ const REQUEST_KEYS = new Set(['action', 'pageId', 'runs', 'warmCache', 'project'
 export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
   const router = express.Router();
   router.use(express.json());
+  const pageAuditStore = new PageAuditStore({ rootDir: path.resolve(process.cwd(), 'results/page-auditor') });
+  const pageAudits = new PageAuditQueue(pageAuditStore, { evidenceRoot: path.resolve(process.cwd(), 'results/page-auditor/evidence') });
+  router.get('/page-auditor', (_req, res) => res.json({ success: true, audits: pageAudits.list() }));
+  router.get('/page-auditor/:auditId', (req, res) => { const audit = pageAudits.get(req.params.auditId); return audit ? res.json({ success: true, audit }) : res.status(404).json({ success: false, error: 'Audit not found' }); });
+  router.get('/page-auditor/:auditId/artifacts/*', (req, res) => {
+    const audit = pageAudits.get(req.params.auditId);
+    if (!audit) return res.status(404).json({ success: false, error: 'Audit not found' });
+    const requested = String((req.params as Record<string, string>)['0'] || '').replace(/^\/+/, '').replace(/\\/g, '/');
+    // The UI deliberately omits the audit-id prefix from the artifact URL. Resolve
+    // that safe suffix against the allow-listed paths recorded on the audit.
+    const relative = audit.artifacts.find((artifactPath) => {
+      const normalized = artifactPath.replace(/\\/g, '/');
+      return normalized === requested || normalized.endsWith(`/${requested}`);
+    });
+    if (!relative) return res.status(404).json({ success: false, error: 'Artifact not found' });
+    const artifact = pageAuditStore.readArtifact(relative);
+    if (!artifact) return res.status(404).json({ success: false, error: 'Artifact not found' });
+    if (typeof (res as any).sendFile === 'function') {
+      return (res as any).sendFile(artifact.path);
+    }
+    const ext = path.extname(artifact.path).toLowerCase();
+    const mime = ext === '.json' ? 'application/json; charset=utf-8' : ext === '.html' ? 'text/html; charset=utf-8' : 'application/octet-stream';
+    res.setHeader('Content-Type', mime);
+    return res.end(artifact.data);
+  });
+  router.post('/page-auditor', async (req, res) => { try { return res.status(202).json({ success: true, audit: await pageAudits.create(req.body || {}) }); } catch (err: any) { return res.status(400).json({ success: false, error: err?.message || String(err) }); } });
+  router.post('/page-auditor/:auditId/cancel', (req, res) => { const audit = pageAudits.cancel(req.params.auditId); return audit ? res.json({ success: true, audit }) : res.status(404).json({ success: false, error: 'Audit not found' }); });
+
+  // -------------------------------------------------------------
+  // Functional Flows Endpoints (/api/flows/*)
+  // -------------------------------------------------------------
+  const flowPaths: FlowPaths = defaultFlowPaths;
+  const flowResultsDir = path.resolve(process.cwd(), 'results/flows');
+
+  // Active Live Run Controller state
+  let currentRunController: {
+    paused: boolean;
+    assistRequested: boolean;
+    aborted: boolean;
+    flowId?: string;
+  } | null = null;
+
+  // GET /api/flows - List all products, active flows with history, and archived flows
+  router.get('/flows', (_req: Request, res: Response) => {
+    try {
+      const rawPages = JSON.parse(fs.readFileSync(flowPaths.pagesPath, 'utf8'));
+      const products = (Array.isArray(rawPages) ? rawPages : []).map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        modes: Object.keys(p.variants || {}).filter((m) => m === 'public' || m === 'auth'),
+      }));
+      const catalog = flowProductsFromPages(rawPages);
+      const allFlows = listFlows(flowPaths.flowsDir);
+      const configuredIds = new Set(allFlows.map((f) => f.id));
+
+      const flows = allFlows.map((flow) => {
+        const unified = !('actions' in flow);
+        const editorFlow: FlowDefinitionV1 = unified ? (flow as FlowDefinitionV1) : legacyFlowToDraft(flow);
+        const revision = 'revision' in flow ? flow.revision : flowRevision(flow);
+        const history = flowHistory(flow.id, flowResultsDir);
+        const validation = validateFlowDefinition(editorFlow, catalog);
+
+        // Journey / production approval check
+        const targetConfig = (Array.isArray(rawPages) ? rawPages : []).find((p: any) => p.id === flow.productId);
+        const targetUrl = targetConfig?.variants?.[flow.mode as 'public' | 'auth']?.url || '';
+        const storageState = targetConfig?.variants?.[flow.mode as 'public' | 'auth']?.storageState;
+        const accountScope = journeyAccountScope(storageState);
+        const journey = readJourneyApprovals().find((item) => item.flowId === flow.id && item.targetEnv === 'production');
+        const approvalIssues = isVestMindProductionUrl(targetUrl)
+          ? journeyApprovalIssues(editorFlow, journey, 'production', targetUrl, accountScope)
+          : [];
+
+        return {
+          id: flow.id,
+          name: flow.name,
+          productId: flow.productId,
+          collection: (flow as any).collection,
+          tags: (flow as any).tags,
+          mode: flow.mode,
+          schemaVersion: (flow as any).schemaVersion ?? 1,
+          revision,
+          currentRevision: revision,
+          editorFlow,
+          approvalStatus: approvalIssues.length === 0 ? 'approved' : 'blocked',
+          approvalIssues,
+          targetUrl,
+          accountScope,
+          journeyApproval: journey,
+          lifecycle: (flow as any).lifecycle || 'draft',
+          parameters: (flow as any).parameters || [],
+          validation,
+          history,
+          running: currentRunController?.flowId === flow.id && !currentRunController?.aborted,
+        };
+      });
+
+      // Scan archived flow run directories
+      const archived: { flowId: string; productId: string; history: FlowRun[] }[] = [];
+      if (fs.existsSync(flowResultsDir)) {
+        for (const dirName of fs.readdirSync(flowResultsDir)) {
+          if (!configuredIds.has(dirName)) {
+            const hist = flowHistory(dirName, flowResultsDir);
+            if (hist.length > 0) {
+              const productId = hist[0].productId || (products.find((p) => dirName.startsWith(p.id))?.id ?? '');
+              archived.push({ flowId: dirName, productId, history: hist });
+            }
+          }
+        }
+      }
+
+      return res.json({ products, flows, archived });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // GET /api/flows/recordings - List available DOM discovery recordings
+  router.get('/flows/recordings', (_req: Request, res: Response) => {
+    try {
+      const recordings = listRecordings(flowPaths);
+      return res.json({ recordings });
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 500;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // GET /api/flows/discovery?productId=...&mode=... - Candidate element selectors
+  router.get('/flows/discovery', (req: Request, res: Response) => {
+    try {
+      const productId = String(req.query?.productId || '');
+      const mode = (String(req.query?.mode || '') as 'public' | 'auth') || 'public';
+      if (!productId) return res.status(400).json({ error: 'productId is required' });
+      const selectors = discoverySelectors(productId, mode, flowPaths);
+      return res.json({ selectors });
+    } catch (err: any) {
+      console.error('[API /flows/discovery error]', err);
+      const status = err instanceof FlowManagementError ? err.status : 500;
+      return res.status(status).json({ error: err?.stack || err?.message || String(err), selectors: [] });
+    }
+  });
+
+  // GET /api/flows/mutation-evidence?flowId=... - Suggested approved mutations
+  router.get('/flows/mutation-evidence', (req: Request, res: Response) => {
+    try {
+      const flowId = String(req.query.flowId || '');
+      if (!flowId) return res.status(400).json({ error: 'flowId is required' });
+      const allFlows = listFlows(flowPaths.flowsDir);
+      const targetFlow = allFlows.find((f) => f.id === flowId);
+      if (!targetFlow) return res.status(404).json({ error: 'Flow not found' });
+      const unified: FlowDefinitionV1 = !('actions' in targetFlow) ? (targetFlow as FlowDefinitionV1) : legacyFlowToDraft(targetFlow);
+      const runs = flowHistory(flowId, flowResultsDir);
+      const report = suggestApprovedMutations(unified, runs);
+      return res.json(report);
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // GET /api/flows/artifact/* - Serve flow run screenshot, trace, or video artifact safely
+  router.get('/flows/artifact/*', (req: Request, res: Response) => {
+    try {
+      const requested = String((req.params as Record<string, string>)['0'] || '').replace(/^\/+/, '').replace(/\\/g, '/');
+      const resolved = path.resolve(flowResultsDir, requested);
+      // Containment guard: ensure requested path stays within flowResultsDir
+      if (!resolved.startsWith(flowResultsDir)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+      if (!fs.existsSync(resolved)) {
+        return res.status(404).json({ error: 'Artifact not found' });
+      }
+      if (typeof (res as any).sendFile === 'function') {
+        return (res as any).sendFile(resolved);
+      }
+      const ext = path.extname(resolved).toLowerCase();
+      const mime =
+        ext === '.json'
+          ? 'application/json; charset=utf-8'
+          : ext === '.png'
+          ? 'image/png'
+          : ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : ext === '.webm'
+          ? 'video/webm'
+          : ext === '.zip'
+          ? 'application/zip'
+          : 'application/octet-stream';
+      res.setHeader('Content-Type', mime);
+      return fs.createReadStream(resolved).pipe(res);
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/save - Save flow draft
+  router.post('/flows/save', (req: Request, res: Response) => {
+    try {
+      const { flow, expectedRevision } = req.body || {};
+      const result = saveManagedFlow(flow, expectedRevision ?? null, flowPaths);
+      return res.status(result.created ? 201 : 200).json(result);
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err), validation: err?.validation });
+    }
+  });
+
+  // POST /api/flows/validate - Validate flow definition
+  router.post('/flows/validate', (req: Request, res: Response) => {
+    try {
+      const { flow } = req.body || {};
+      const catalog = flowProductsFromPages(JSON.parse(fs.readFileSync(flowPaths.pagesPath, 'utf8')));
+      const validation = validateFlowDefinition(flow, catalog);
+      const revision = flow ? flowRevision(flow) : '';
+      return res.json({ flow: { ...flow, revision }, validation });
+    } catch (err: any) {
+      return res.status(400).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/review - Mark criteria reviewed
+  router.post('/flows/review', (req: Request, res: Response) => {
+    try {
+      const { flowId, expectedRevision } = req.body || {};
+      const reviewed = reviewManagedFlow(flowId, expectedRevision, flowPaths);
+      return res.json({ flow: reviewed });
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err), validation: err?.validation });
+    }
+  });
+
+  // POST /api/flows/rename - Rename flow
+  router.post('/flows/rename', (req: Request, res: Response) => {
+    try {
+      const { flowId, name, expectedRevision } = req.body || {};
+      const renamed = renameManagedFlow(flowId, name, expectedRevision, flowPaths);
+      return res.json({ flow: renamed });
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/duplicate - Duplicate flow
+  router.post('/flows/duplicate', (req: Request, res: Response) => {
+    try {
+      const { flowId } = req.body || {};
+      const copy = duplicateManagedFlow(flowId, flowPaths);
+      return res.status(201).json({ flow: copy });
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/reorder - Reorder flows for product
+  router.post('/flows/reorder', (req: Request, res: Response) => {
+    try {
+      const { productId, order, expectedOrder } = req.body || {};
+      const newOrder = reorderManagedFlows(productId, order, expectedOrder, flowPaths);
+      return res.json({ order: newOrder });
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/import - Import recording
+  router.post('/flows/import', (req: Request, res: Response) => {
+    try {
+      const { recordingId, flowId = `flow-${Date.now().toString(36)}` } = req.body || {};
+      const report = importRecording(recordingId, flowId, flowPaths);
+      return res.json(report);
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/suggest - Suggest checks from recording
+  router.post('/flows/suggest', (req: Request, res: Response) => {
+    try {
+      const { flow } = req.body || {};
+      const suggestions = suggestManagedChecks(flow, flowPaths);
+      return res.json(suggestions);
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/approve-journey - Create & persist journey approval
+  router.post('/flows/approve-journey', (req: Request, res: Response) => {
+    try {
+      const { flowId, expectedRevision, approvedBy, valueConstraints = [], allowedMutations = [] } = req.body || {};
+      const allFlows = listFlows(flowPaths.flowsDir);
+      const targetFlow = allFlows.find((f) => f.id === flowId);
+      if (!targetFlow) return res.status(404).json({ error: 'Flow not found' });
+      const unified: FlowDefinitionV1 = !('actions' in targetFlow) ? (targetFlow as FlowDefinitionV1) : legacyFlowToDraft(targetFlow);
+      if (unified.revision !== expectedRevision) return res.status(409).json({ error: 'Flow revision changed; reload before approving' });
+      const rawPages = JSON.parse(fs.readFileSync(flowPaths.pagesPath, 'utf8'));
+      const targetConfig = (Array.isArray(rawPages) ? rawPages : []).find((p: any) => p.id === unified.productId);
+      const targetUrl = targetConfig?.variants?.[unified.mode as 'public' | 'auth']?.url || '';
+      const storageState = targetConfig?.variants?.[unified.mode as 'public' | 'auth']?.storageState;
+      const account = journeyAccountScope(storageState);
+      const approval = createJourneyApproval(unified, approvedBy, targetUrl, account, valueConstraints, allowedMutations);
+      writeJourneyApproval(approval);
+      return res.json({ success: true, approval });
+    } catch (err: any) {
+      return res.status(400).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // POST /api/flows/run - Execute a flow
+  router.post('/flows/run', async (req: Request, res: Response) => {
+    try {
+      const { flowId, inputs = {}, headed = false } = req.body || {};
+      if (!flowId) return res.status(400).json({ error: 'flowId is required' });
+
+      currentRunController = {
+        paused: false,
+        assistRequested: false,
+        aborted: false,
+        flowId,
+      };
+
+      const controller = {
+        isPaused: () => currentRunController?.paused ?? false,
+        waitIfPaused: async () => {
+          while (currentRunController?.paused && !currentRunController?.aborted) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }
+        },
+        shouldAssistNow: () => currentRunController?.assistRequested ?? false,
+        clearAssistNow: () => {
+          if (currentRunController) currentRunController.assistRequested = false;
+        },
+        isAborted: () => currentRunController?.aborted ?? false,
+        abort: () => {
+          if (currentRunController) currentRunController.aborted = true;
+        },
+      };
+
+      const run = await runFlow(flowId, flowResultsDir, flowPaths.flowsDir, {
+        inputs,
+        headed,
+        controller,
+      });
+
+      currentRunController = null;
+      return res.json({ run });
+    } catch (err: any) {
+      currentRunController = null;
+      return res.status(400).json({ error: err?.message || String(err) });
+    }
+  });
+
+  // Live Run Controller endpoints
+  router.get('/flows/run/status', (_req: Request, res: Response) => {
+    return res.json({
+      active: currentRunController !== null && !currentRunController.aborted,
+      paused: currentRunController?.paused ?? false,
+      flowId: currentRunController?.flowId,
+    });
+  });
+
+  router.post('/flows/run/pause', (_req: Request, res: Response) => {
+    if (currentRunController) currentRunController.paused = true;
+    return res.json({ success: true, paused: true });
+  });
+
+  router.post('/flows/run/resume', (_req: Request, res: Response) => {
+    if (currentRunController) currentRunController.paused = false;
+    return res.json({ success: true, paused: false });
+  });
+
+  router.post('/flows/run/assist', (_req: Request, res: Response) => {
+    if (currentRunController) currentRunController.assistRequested = true;
+    return res.json({ success: true });
+  });
+
+  router.post('/flows/run/stop', (_req: Request, res: Response) => {
+    if (currentRunController) {
+      currentRunController.aborted = true;
+      currentRunController.paused = false;
+    }
+    return res.json({ success: true });
+  });
+
+  // DELETE /api/flows/:id - Delete flow definition
+  router.delete('/flows/:id', (req: Request, res: Response) => {
+    try {
+      const flowId = req.params.id;
+      const expectedRevision = (req.body?.expectedRevision || req.headers['if-match']) as string | undefined;
+      if (expectedRevision) {
+        deleteManagedFlow(flowId, expectedRevision, flowPaths);
+      } else {
+        deleteFlow(flowId, flowPaths.flowsDir);
+      }
+      return res.json({ success: true });
+    } catch (err: any) {
+      const status = err instanceof FlowManagementError ? err.status : 400;
+      return res.status(status).json({ error: err?.message || String(err) });
+    }
+  });
 
   // GET /api/interactions/:pageId?mode=public|auth - Review configured INP actions.
   router.get('/interactions/:pageId', (req: Request, res: Response) => {
