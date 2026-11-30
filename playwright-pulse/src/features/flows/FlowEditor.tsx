@@ -1719,7 +1719,7 @@ function AssertionCard({
             suggestions={stepSuggestions}
             productId={flow.productId}
             mode={flow.mode || 'auth'}
-            preconditions={flow.steps.slice(0, flow.steps.findIndex(s => (s.assertions || []).includes(value as any) || (s.expectedTransition || []).includes(value as any))).map(s => s.action).filter(Boolean)}
+              preconditions={flow.steps.slice(0, flow.steps.findIndex(s => (s.assertions || []).includes(value as any) || (s.expectedTransition || []).includes(value as any))).map(s => s.action).filter((action): action is FlowAction => Boolean(action)).map(action => ({ action: action.kind, target: action.target, framePath: action.framePath }))}
             onChange={next => patch(next)}
           />
 
@@ -4142,7 +4142,7 @@ export function FlowEditor({
                           options={selectors}
                           productId={flow.productId}
                           mode={flow.mode || 'auth'}
-                          preconditions={flow.steps.slice(0, safeStepIndex).map(s => s.action).filter(Boolean)}
+                          preconditions={flow.steps.slice(0, safeStepIndex).map(s => s.action).filter((action): action is FlowAction => Boolean(action)).map(action => ({ action: action.kind, target: action.target, framePath: action.framePath }))}
                           onChange={locator =>
                             updateCurrentStep({
                               captures: selectedStep.captures?.map((c, i) =>
@@ -4292,8 +4292,8 @@ export function FlowEditor({
                       // Auto-select all broad mutation groups by default so the user doesn't have to check them manually
                       const allKeys = new Set(broad.map(b => mutationKey(b.mutation)));
                       setSelectedMutations(allKeys);
-                      setMutationMaxCounts({});
-                      setMutationEvidenceNotice(`Grouped and populated ${broad.length} broad same-origin API service groups (${broad.map(b => `${b.mutation.method} ${b.mutation.pathPattern}`).join(', ')}). All groups auto-selected.`);
+                      setSelectedMutations(allKeys);
+                      setMutationEvidence(broad, prohibitedMutations, telemetryMutationCount, `Grouped and populated ${broad.length} broad same-origin API service groups (${broad.map(b => `${b.mutation.method} ${b.mutation.pathPattern}`).join(', ')}). All groups auto-selected.`);
                     }}>Use broad API groups</button>
                     <button type="button" className={smallBtnClass} disabled={detectingMutations} onClick={() => void detectMutationEvidence()}>
                       <Sparkles className="mr-1 inline h-3.5 w-3.5" />{detectingMutations ? 'Detecting…' : 'Detect from run evidence'}
@@ -4322,7 +4322,7 @@ export function FlowEditor({
                           </span>
                         </label>
                         {selected && <label className="mt-2 flex items-center gap-2 text-slate-600 dark:text-slate-300">Maximum requests allowed
-                          <input className={`${fieldClass} w-24`} type="number" min="1" step="1" placeholder="No limit" value={mutationMaxCounts[key] ?? ''} onChange={event => setMutationMaxCounts(current => ({ ...current, [key]: event.target.value }))} />
+                          <input className={`${fieldClass} w-24`} type="number" min="1" step="1" placeholder="No limit" value={mutationMaxCounts[key] ?? ''} onChange={event => setMutationMaxCount(key, event.target.value)} />
                         </label>}
                       </div>;
                     })}

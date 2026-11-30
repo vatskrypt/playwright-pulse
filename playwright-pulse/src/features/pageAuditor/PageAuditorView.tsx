@@ -126,8 +126,7 @@ type LighthouseCategory = { id: string; title: string; score: number | null };
 const METHOD_LABELS: Record<FixSavingMethod, string> = {
   measured: 'Measured',
   'upper-bound': 'Upper bound',
-  estimated: 'Estimated',
-  heuristic: 'Heuristic',
+  estimate: 'Estimated',
 };
 
 const api = import.meta.env.VITE_API_URL || '/api';
@@ -300,7 +299,7 @@ export function PageAuditorView() {
   // Compute Top 5 fixes
   const topFixesResult = useMemo(() => {
     if (!monitorData || !audit) return { hasRun: false, top5: [] as Fix[], more: [] as Fix[] };
-    const browserName = audit.config.profile === 'mobile' ? 'mobile-chromium' : 'chromium';
+    const browserName = 'chromium';
     return buildFixesForPage(
       audit.config.url,
       browserName,

@@ -73,6 +73,8 @@ export type Fix = {
   symptomOnly?: boolean;
 };
 
+export type FixSavingMethod = Fix['saving']['method'];
+
 export const BANNED_STRINGS = [
   'increases main-thread or network wait time',
   'reduce blocking work and defer non-critical resources',

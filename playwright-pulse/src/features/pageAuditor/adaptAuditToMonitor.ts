@@ -150,17 +150,14 @@ export function buildMonitorReportFromPageAudit(rawArtifact: any, auditConfig: a
   }
 
   const browserReport: MonitorBrowserPageReport = {
-    schemaVersion: 2,
-    generatedAt: rawArtifact?.capturedAt || new Date().toISOString(),
-    pageId: 'page-auditor-run',
-    pageName: rawArtifact?.title || auditConfig?.url || 'Page Auditor Run',
     browser: (auditConfig?.profile === 'mobile' ? 'webkit' : 'chromium') as any,
     browserVersion: 'Playwright synthetic',
-    device: auditConfig?.profile === 'mobile' ? 'Mobile (390x844)' : 'Desktop (1280x720)',
     runCount: 1,
+    lastRunAt: rawArtifact?.capturedAt || new Date().toISOString(),
+    warmCache: false,
     throttling: {
-      profile: auditConfig?.throttled ? 'throttled' : 'unthrottled',
       applied: Boolean(auditConfig?.throttled),
+      reason: auditConfig?.throttled ? 'Page Auditor throttled diagnostic profile' : 'Page Auditor unthrottled diagnostic profile',
     },
     vitals,
     navigation,

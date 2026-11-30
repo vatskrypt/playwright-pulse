@@ -1,7 +1,7 @@
 import { useReducer, useEffect, useCallback } from 'react';
 import type { FlowDefinitionV1, FlowStepV1 } from '../../../../playwright-perf/src/flowSchema.ts';
 import type { JourneyApproval, ApprovedNetworkMutation } from '../../../../playwright-perf/src/journeyApproval.ts';
-import type { MutationCandidate, MutationEvidenceReport } from '../../../../playwright-perf/src/journeyApprovalEvidence.ts';
+import type { MutationCandidate } from '../../../../playwright-perf/src/mutationEvidence.ts';
 
 export interface FlowEditorState {
   // Production Execution Safeguards & Journey Approval state
