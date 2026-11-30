@@ -12,7 +12,7 @@ import { executeUnifiedSteps, FlowExecutionError, productionFlowApprovalIssues, 
 import { isVestMindProductionUrl } from './productionGuard.ts';
 import { captureFunctionalSnapshot, installTemporalMonitor, type FunctionalStateSnapshot } from './discover/discovery.ts';
 import type { FlowDefinitionV1 } from './flowSchema.ts';
-import { readJourneyApprovals, journeyApprovalIssues, journeyAccountScope } from './journeyApproval.ts';
+import { readJourneyApprovals, journeyApprovalIssues, journeyAccountScope, isMutationPermitted, type JourneyApproval } from './journeyApproval.ts';
 
 export type FlowCheck = { kind: 'visible' | 'hidden' | 'text' | 'number' | 'consistent'; frame?: string; selector: string; attribute?: string; pattern?: string; min?: number; max?: number; otherSelector?: string; tolerance?: number; relativeTolerance?: number; unavailablePattern?: string };
 export type FlowStep = { id: string; name: string; action?: 'click'; selector?: string; frame?: string; approvalId?: string; operation?: string; checks: FlowCheck[] };
@@ -204,7 +204,8 @@ export async function runFlow(flowId: string, resultRoot = results, flowDir?: st
       if (!validation.executable) throw new FlowExecutionError('Flow requires reviewed functional acceptance criteria', 'invalid-definition');
     }
     const config = getPageById(flow.productId, pagesPath, flow.mode);
-    const journey = unified && isVestMindProductionUrl(config.url) ? readJourneyApprovals().find(item => item.flowId === flow.id && item.targetEnv === 'production') : undefined;
+    const journey: JourneyApproval | undefined = unified && isVestMindProductionUrl(config.url) ? readJourneyApprovals().find(item => item.flowId === flow.id && item.targetEnv === 'production') : undefined;
+    const journeyApproval = journey;
     if (unified && isVestMindProductionUrl(config.url)) {
       const issues = journey ? journeyApprovalIssues(flow as FlowDefinitionV1, journey, 'production', config.url, journeyAccountScope(config.storageState)) : productionFlowApprovalIssues(flow as FlowDefinitionV1, loadInteractionApprovals(options.approvalsPath ?? path.join(repo, 'INTERACTION_APPROVAL.json')));
       if (issues.length) throw new FlowExecutionError(`Production flow approval blocked: ${issues.join('; ')}`, 'approval');
@@ -240,7 +241,7 @@ export async function runFlow(flowId: string, resultRoot = results, flowDir?: st
       const url = route.request().url();
       if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
         // If production approval permits mutations for this URL, allow or safely abort without failing initial page load
-        if (journeyApproval && isMutationPermitted(method, url, journeyApproval.allowedMutations)) {
+        if (journeyApproval && isMutationPermitted(method, url, config.url, journeyApproval.allowedMutations).permitted) {
           return route.continue();
         }
         // If it is telemetry or analytics, silently abort
@@ -282,8 +283,8 @@ export async function runFlow(flowId: string, resultRoot = results, flowDir?: st
         journey,
         {
           interactiveAssist: options.interactiveAssist ?? (headless ? false : true),
-          onStepSelfHealed: options.onStepSelfHealed,
-          onProgress: options.onProgress,
+          onStepSelfHealed: options.onStepSelfHealed ? (update) => { if (update.target && update.framePath) options.onStepSelfHealed!({ stepId: update.stepId, target: update.target, framePath: update.framePath }); } : undefined,
+          onProgress: options.onProgress ? (progress) => options.onProgress!({ ...progress, status: progress.status === 'assisted' ? 'starting' : progress.status }) : undefined,
           controller: options.controller,
           onApiRequest: (req) => {
             const item: FlowApiRequest = {

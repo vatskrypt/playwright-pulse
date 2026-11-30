@@ -449,7 +449,7 @@ export async function executeUnifiedSteps(
                       assertionIndex: index,
                       assertionTarget: userClick.target,
                       assertionFramePath: userClick.framePath,
-                      assertionTextPattern: rule.kind === 'text' ? rule.pattern : undefined
+                      assertionTextPattern: rule.kind === 'text' && typeof rule.pattern === 'string' ? rule.pattern : undefined
                     });
                     try {
                       await checkUnifiedAssertion(page, rule, bindings);

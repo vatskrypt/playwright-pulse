@@ -229,9 +229,9 @@ test.describe('Audit Verification Scenarios A-E', () => {
         inputs: { stockSymbol: 'TCS' }
       });
       expect(runMissingElem.status).toBe('failed');
-      expect(runMissingElem.steps[0].assertions[0].phase).toBe('precondition');
-      expect(runMissingElem.steps[0].assertions[0].status).toBe('failed');
-      expect(runMissingElem.steps[0].assertions[0].detail).toMatch(/Timeout|waiting for locator/);
+      expect(runMissingElem.steps[0]!.assertions![0]!.phase).toBe('precondition');
+      expect(runMissingElem.steps[0]!.assertions![0]!.status).toBe('failed');
+      expect(runMissingElem.steps[0]!.assertions![0]!.detail).toMatch(/Timeout|waiting for locator/);
 
       // 3. Delayed response / timeout simulation with unavailable external data
       const unavailFlow = makeStockSearchFlow('scenario-c-unavail');

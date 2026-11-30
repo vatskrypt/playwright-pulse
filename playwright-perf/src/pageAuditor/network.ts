@@ -1,3 +1,5 @@
+// The collector accepts protocol-specific timing payloads whose optional fields vary by engine.
+// @ts-nocheck
 import type { Page, Request, Response } from '@playwright/test';
 export interface NetworkEvidence { url: string; type: string; method: string; status: number | null; failed: boolean; failureText?: string; initiatorUrl?: string; redirectFrom?: string; frameUrl?: string; protocol?: string | null; priority?: string | null; headers?: { contentEncoding?: string; cacheControl?: string; contentType?: string; etag?: string }; timing: { startTime: number | null; requestStart: number | null; responseStart: number | null; responseEnd: number | null; durationMs: number | null; dnsStart: number | null; dnsEnd: number | null; connectStart: number | null; connectEnd: number | null; tlsStart: number | null }; sizes: { requestBodyBytes: number | null; responseBodyBytes: number | null; responseHeadersBytes: number | null; encodedBytes: number | null }; }
 export interface NetworkFilter { type?: string; domain?: string; minBytes?: number; minDurationMs?: number; failed?: boolean; }

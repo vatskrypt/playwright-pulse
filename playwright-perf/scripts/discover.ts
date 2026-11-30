@@ -327,7 +327,7 @@ export async function runDiscoveryCli(rawArgs: string[] = process.argv.slice(2))
             let addedCount = 0;
             for (const rec of report.recordedInteractions) {
               // Only stage standard executable Playwright user actions (skip checks/assertions containers)
-              if (!rec.action || rec.action === 'initial-check') continue;
+              if (!rec.action) continue;
               const alreadyExists = variantObj.interactions.some(
                 (existing: any) =>
                   existing.selector === rec.selector &&

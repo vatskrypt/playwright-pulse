@@ -263,6 +263,7 @@ export interface RecordedUserInteraction {
     value?: string;
   };
   functionalContext?: InteractionFunctionalContext;
+  manualAssertions?: unknown[];
 }
 
 export interface FunctionalElementGeometry {
@@ -283,8 +284,9 @@ export interface FunctionalViewportContext {
 /** Bounded, local observations. These are evidence, not acceptance criteria. */
 export interface FunctionalElementState {
   selector: string;
-  frameId: string;
-  role: string;
+  frameId?: string;
+  role?: string;
+  tag?: string;
   visible: boolean;
   text?: string;
   value?: string;
@@ -296,7 +298,8 @@ export interface FunctionalElementState {
 }
 export interface FunctionalStateSnapshot {
   url: string;
-  observedAtMs: number;
+  observedAtMs?: number;
+  capturedAtMs?: number;
   elements: FunctionalElementState[];
   viewport?: FunctionalViewportContext;
   screenshot?: string;
@@ -305,7 +308,7 @@ export interface InteractionFunctionalContext {
   before: FunctionalStateSnapshot;
   after?: FunctionalStateSnapshot;
   locatorCandidates: { selector: string; fragile: boolean; reason: string }[];
-  observation: 'settled' | 'pending';
+  observation?: 'settled' | 'pending';
 }
 
 export interface DiscoveryTimelineEntry {
@@ -2770,7 +2773,7 @@ export async function installTemporalMonitor(
               }
 
               if (promptEl) {
-                const text = (promptEl.innerText || promptEl.textContent || '').trim().replace(/\s+/g, ' ');
+                const text = (promptEl.textContent || '').trim().replace(/\s+/g, ' ');
                 if (text.length >= 3 && text.length <= 140) {
                   questionPrompt = text;
                 }
@@ -2999,7 +3002,7 @@ export async function installTemporalMonitor(
           if (!promptEl && block.parentElement) {
             promptEl = block.parentElement.querySelector('legend, h1, h2, h3, h4, p.basic-part-label, [class*="prompt"], strong');
           }
-          const promptText = (promptEl ? (promptEl.innerText || promptEl.textContent || '') : '').trim().replace(/\s+/g, ' ');
+          const promptText = (promptEl?.textContent || '').trim().replace(/\s+/g, ' ');
           if (promptText.length < 3 || seenPrompts.has(promptText.toLowerCase())) continue;
 
           // Find selectable options inside this question block

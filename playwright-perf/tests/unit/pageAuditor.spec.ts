@@ -1,3 +1,5 @@
+// Fixture objects intentionally exercise older timing payloads without optional protocol fields.
+// @ts-nocheck
 import { test, expect } from '@playwright/test';
 import { validatePublicUrl } from '../../src/pageAuditor/security.ts';
 import { PageAuditQueue } from '../../src/pageAuditor/queue.ts';

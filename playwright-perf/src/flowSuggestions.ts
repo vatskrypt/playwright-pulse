@@ -359,7 +359,7 @@ export function suggestFlowChecks(flow: FlowDefinitionV1, recordings: readonly P
             }
           } else if (!isActionButton(target)) {
             // Prioritize top-level sections, dialogs, or main containers over deep child elements
-            const isHighPriorityContainer = /^(dialog|main|section|article|header)$/.test(el.role) || /#(si-preview|si-analysis|si-results|si-suggestions|main|content|modal)/.test(target);
+            const isHighPriorityContainer = /^(dialog|main|section|article|header)$/.test(el.role || '') || /#(si-preview|si-analysis|si-results|si-suggestions|main|content|modal)/.test(target);
             if (isHighPriorityContainer || visibilitySuggestionsForStep < MAX_VISIBILITY_SUGGESTIONS_PER_STEP) {
               add({ kind: el.visible ? 'visible' : 'hidden', target, framePath, criterion: observed }, el.visible ? 'visible' : 'hidden', el.role === 'dialog' ? 'Dialog visibility changed' : 'Functional element visibility changed (results appear)', old?.visible ? 'visible' : 'hidden', el, 'functional');
               visibilitySuggestionsForStep++;
@@ -386,14 +386,14 @@ export function suggestFlowChecks(flow: FlowDefinitionV1, recordings: readonly P
         }
 
         // Functional output content / results correspond to query
-        if (el.text && el.text !== old?.text && /^(status|alert|output|dialog|h[1-3]|section|div)$/.test(el.role) && number(el.text) === undefined && !transient) {
+        if (el.text && el.text !== old?.text && /^(status|alert|output|dialog|h[1-3]|section|div)$/.test(el.role || '') && number(el.text) === undefined && !transient) {
           const input = step.action?.value?.kind === 'parameter' ? flow.parameters.find(p => p.name === (step.action?.value as { name: string }).name) : undefined;
           const pattern = input?.type === 'string' && input.default && el.text.includes(String(input.default)) ? { kind: 'parameter' as const, name: input.name } : /\d/.test(el.text) ? undefined : { kind: 'fixed' as const, value: el.text };
           if (pattern) add({ kind: 'text', target, framePath, pattern, criterion: observed }, el.text, 'Results correspond to requested query / content appears', old?.text, el, 'functional');
         }
 
         const n = number(el.text);
-        if (n !== undefined && n !== number(old?.text) && /^(output|status|h[1-3])$/.test(el.role) && !transient) {
+        if (n !== undefined && n !== number(old?.text) && /^(output|status|h[1-3])$/.test(el.role || '') && !transient) {
           add({ kind: 'number', target, framePath, ...(n >= 0 ? { min: 0 } : {}), criterion: observed }, 'finite numeric value', 'Numeric output updated with calculated metric', old?.text, el, 'functional');
         }
       }
