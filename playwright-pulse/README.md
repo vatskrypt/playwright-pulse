@@ -34,13 +34,7 @@ Interactive web performance, Core Web Vitals, accessibility, and synthetic E2E o
    ```bash
    npm install
    ```
-2. **Configure environment (optional):**
-   Copy `.env.example` to `.env` and set your dashboard passcode:
-   ```env
-   DASHBOARD_PASSCODE="vestmind2026"
-   # DASHBOARD_AUTH_DISABLED="true" # Optional: bypass lock screen locally
-   ```
-3. **Sync aggregated dashboard data from `../playwright-perf`:**
+2. **Sync aggregated dashboard data from `../playwright-perf`:**
    ```bash
    npm run sync-data
    ```
