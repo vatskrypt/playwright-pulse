@@ -4,25 +4,27 @@ This guide covers local setup and the main workflows in the VestMind Monitoring 
 
 ## Install and start locally
 
-From PowerShell at the repository root:
+From the repository root, the two projects are `playwright-perf/` and `playwright-pulse/`. From a terminal (PowerShell, bash, or zsh) at the repository root:
 
-```powershell
-cd C:\files\apps\vestmind-testing-dash\playwright-perf
+```bash
+cd playwright-perf
 npm install
 npx playwright install chromium
 ```
 
+> On Linux, you may need `npx playwright install --with-deps chromium` to install required system libraries.
+
 Start the backend/API in one terminal:
 
-```powershell
-cd C:\files\apps\vestmind-testing-dash\playwright-perf
+```bash
+cd playwright-perf
 npm run server
 ```
 
 Start the dashboard in another terminal:
 
-```powershell
-cd C:\files\apps\vestmind-testing-dash\playwright-pulse
+```bash
+cd playwright-pulse
 npm install
 npm run dev
 ```
@@ -49,9 +51,9 @@ The local **Control Center** exposes these settings:
 - **Auth Session / MODE**: `public` tests public pages, `auth` uses the configured saved session, and `both` runs both variants where configured. Expired auth state causes authenticated checks to be skipped or fail preflight; sign in again and save a fresh session.
 - **Samples / RUNS**: repeat performance samples (1–10). More runs take longer and help stabilize summaries.
 - **Warm Cache / WARM_CACHE**: `0` starts from a cold cache; use the warm option only when intentionally measuring repeat-visit behavior.
-- **Headed Window**: opens a visible browser for observation and debugging; headless runs without a visible window.
+- **Headed Window**: opens a visible browser for observation and debugging; headless runs without a visible window. On Linux servers or CI without a display, use `xvfb-run` or stay headless.
 
-In **1. Tests**, select a stage or **Full Suite**, then click a command to preview it. Press **Ctrl+Enter** or use the run control to start the previewed local command. **Copy Terminal Command** copies it for manual execution. Full Monitoring Run runs the configured monitoring stages; Performance focuses on repeated performance samples; Core Vitals focuses on Web Vitals. **Configure Stages** lets you choose which stages to run. Watch the live terminal output for progress and errors; use **Copy log** or **Save log** to retain it.
+In **1. Tests**, select a stage or **Full Suite**, then click a command to preview it. Press **Ctrl+Enter** (**Cmd+Enter** on macOS) or use the run control to start the previewed local command. **Copy Terminal Command** copies it for manual execution. Full Monitoring Run runs the configured monitoring stages; Performance focuses on repeated performance samples; Core Vitals focuses on Web Vitals. **Configure Stages** lets you choose which stages to run. Watch the live terminal output for progress and errors; use **Copy log** or **Save log** to retain it.
 
 In **2. Discovery & Auth**, the two DOM tools serve different purposes:
 
@@ -68,7 +70,7 @@ You can also build the auth state directly from a current session token, without
    npm run auth:build
    ```
 
-This creates `.auth/vest.json` in `playwright-perf` and syncs copies to the workspace root and `playwright-pulse`. The token must be current and authorized. Treat the token and generated files as credentials; never paste them into chat, commit them, or share them. This method writes local storage entries. If authentication also depends on cookies or other browser state, use the Chrome **Save Auth** flow instead.
+This creates `.auth/vest.json` in `playwright-perf` and syncs copies to the workspace root and `playwright-pulse`. The token must be current and authorized. `.auth/vest.json` is gitignored on all platforms; on macOS/Linux, consider restricting permissions (`chmod 600 .auth/vest.json`). Treat the token and generated files as credentials; never paste them into chat, commit them, or share them. This method writes local storage entries. If authentication also depends on cookies or other browser state, use the Chrome **Save Auth** flow instead.
 
 Discovered selectors are suggestions/evidence, not proof that a control is safe to activate or that a test is complete. Review selector, page and state context before adding discovery results to checks.
 
