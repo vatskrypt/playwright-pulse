@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "batchId": "batch-2026-11-23T02-58-05-460Z-f6b5f643",
-  "startedAt": "2026-11-23T02:58:05.523Z",
-  "endedAt": "2026-11-23T03:38:36.045Z",
-  "gitCommit": "1dda824db32e7b985e6401f1db7a1b8f305c6eea",
+  "batchId": "batch-2026-12-01T05-05-13-879Z-bd9b908a",
+  "startedAt": "2026-12-01T05:05:13.887Z",
+  "endedAt": "2026-12-01T05:06:00.958Z",
+  "gitCommit": "b1ac1fb709daac792e53d2fe098f3f8f514d269d",
   "referenceProfile": {
     "project": "chromium",
     "cpuRate": 4,
@@ -19,95 +19,58 @@
     {
       "category": "performance",
       "projects": [
-        "chromium",
-        "chromium-unthrottled",
-        "firefox",
-        "webkit"
-      ],
-      "requiredProjects": [
-        "chromium",
-        "chromium-unthrottled"
-      ],
-      "projectResults": {
-        "chromium": {
-          "expected": 60,
-          "passed": 60,
-          "failed": 0,
-          "skipped": 0,
-          "interrupted": 0
-        },
-        "chromium-unthrottled": {
-          "expected": 60,
-          "passed": 60,
-          "failed": 0,
-          "skipped": 0,
-          "interrupted": 0
-        },
-        "firefox": {
-          "expected": 60,
-          "passed": 60,
-          "failed": 0,
-          "skipped": 0,
-          "interrupted": 0
-        },
-        "webkit": {
-          "expected": 60,
-          "passed": 60,
-          "failed": 0,
-          "skipped": 0,
-          "interrupted": 0
-        }
-      },
-      "expected": 240,
-      "discovered": 240,
-      "passed": 240,
-      "failed": 0,
-      "skipped": 0,
-      "interrupted": 0,
-      "exitCode": 0,
-      "state": "passed"
-    },
-    {
-      "category": "accessibility",
-      "projects": [
-        "chromium",
-        "firefox",
-        "webkit"
+        "chromium"
       ],
       "requiredProjects": [
         "chromium"
       ],
       "projectResults": {
         "chromium": {
-          "expected": 12,
-          "passed": 12,
+          "expected": 6,
+          "passed": 6,
           "failed": 0,
           "skipped": 0,
-          "interrupted": 0
-        },
-        "firefox": {
-          "expected": 12,
-          "passed": 12,
-          "failed": 0,
-          "skipped": 0,
-          "interrupted": 0
-        },
-        "webkit": {
-          "expected": 12,
-          "passed": 12,
-          "failed": 0,
-          "skipped": 0,
-          "interrupted": 0
+          "interrupted": 0,
+          "authenticationSkips": 0
         }
       },
-      "expected": 36,
-      "discovered": 36,
-      "passed": 36,
+      "expected": 6,
+      "discovered": 6,
+      "passed": 6,
       "failed": 0,
       "skipped": 0,
       "interrupted": 0,
       "exitCode": 0,
-      "state": "passed"
+      "state": "passed",
+      "authenticationSkips": 0
+    },
+    {
+      "category": "accessibility",
+      "projects": [
+        "chromium"
+      ],
+      "requiredProjects": [
+        "chromium"
+      ],
+      "projectResults": {
+        "chromium": {
+          "expected": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "interrupted": 0,
+          "authenticationSkips": 0
+        }
+      },
+      "expected": 6,
+      "discovered": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "interrupted": 0,
+      "exitCode": 0,
+      "state": "passed",
+      "authenticationSkips": 0
     }
   ],
   "missingResults": [],
@@ -120,7 +83,7 @@
   "scheduling": {
     "policy": "round-robin",
     "seed": 0,
-    "runs": 5
+    "runs": 1
   },
   "warmup": {
     "runsPerPage": 1,
