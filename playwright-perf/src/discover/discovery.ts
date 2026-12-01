@@ -2584,6 +2584,9 @@ export async function installTemporalMonitor(
 
     const notifyHudStep = (rawName: string, kind: string) => {
       try {
+        if (typeof (window as any).__vestmindRecordAction === 'function') {
+          (window as any).__vestmindRecordAction();
+        }
         if ((window as any).__vestmindHud?.addStep) {
           (window as any).__vestmindHud.addStep(rawName, kind);
         } else if (window.top && (window.top as any).__vestmindHud?.addStep) {
@@ -3184,11 +3187,15 @@ export async function discoverPageElements(
         | { type: 'assertion'; stepIndex: number; assertionIndex: number }
       > = [];
 
+      await page.exposeFunction('__vestmindRecordAction', () => {
+        undoStack.push({ type: 'action' });
+      }).catch(() => {});
+
       await page.exposeFunction('__vestmindAddAssertion', async (assertion: any) => {
         console.log(`[Recorder HUD] Assertion captured from browser:`, assertion);
-        await page.evaluate((a) => {
+        const added = await page.evaluate((a) => {
           const monitor = (window as any).__vestmindTemporalMonitor;
-          if (!monitor) return;
+          if (!monitor) return false;
           if (!Array.isArray(monitor.recordedInteractions)) {
             monitor.recordedInteractions = [];
           }
@@ -3224,15 +3231,19 @@ export async function discoverPageElements(
               frame: a.frame,
               criterion: { source: 'user-defined', verified: true }
             });
+            return true;
           }
-        }, assertion).catch(() => {});
+          return false;
+        }, assertion).catch(() => false);
 
-        // Track assertion on undo stack
-        undoStack.push({
-          type: 'assertion',
-          stepIndex: -1, // resolved dynamically from last step
-          assertionIndex: -1
-        });
+        // Track assertion on undo stack only if it was actually added
+        if (added) {
+          undoStack.push({
+            type: 'assertion',
+            stepIndex: -1, // resolved dynamically from last step
+            assertionIndex: -1
+          });
+        }
       }).catch(() => {});
 
       await page.exposeFunction('__vestmindUndoStep', async () => {
