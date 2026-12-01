@@ -443,6 +443,73 @@ export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
     return res.json({ success: true });
   });
 
+  // Live Browser Recording endpoints (/api/flows/record/*)
+  let activeRecordProcess: ReturnType<SpawnLike> | null = null;
+  let activeRecordMeta: { productId: string; mode: string } | null = null;
+  const playwrightPerfRoot = path.resolve(import.meta.dirname, '../..');
+
+  router.post('/flows/record/start', (req: Request, res: Response) => {
+    try {
+      const { productId, mode = 'public', watchMinutes = 5 } = req.body || {};
+      if (!productId) return res.status(400).json({ error: 'productId is required' });
+      if (activeRecordProcess) {
+        return res.status(409).json({ error: 'A recording session is already active' });
+      }
+      const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+      const args = [
+        'tsx',
+        'scripts/discover.ts',
+        '--page',
+        String(productId),
+        '--mode',
+        String(mode),
+        '--interactive',
+        '--watch-mins',
+        String(watchMinutes),
+      ];
+      const child = spawnProcess(npxCmd, args, {
+        cwd: playwrightPerfRoot,
+        stdio: 'pipe',
+        shell: process.platform === 'win32',
+      });
+      activeRecordProcess = child;
+      activeRecordMeta = { productId: String(productId), mode: String(mode) };
+      child.on('exit', () => {
+        if (activeRecordProcess === child) {
+          activeRecordProcess = null;
+          activeRecordMeta = null;
+        }
+      });
+      child.on('error', () => {
+        if (activeRecordProcess === child) {
+          activeRecordProcess = null;
+          activeRecordMeta = null;
+        }
+      });
+      return res.json({ success: true, pid: child.pid });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || String(err) });
+    }
+  });
+
+  router.get('/flows/record/status', (_req: Request, res: Response) => {
+    return res.json({
+      active: activeRecordProcess !== null,
+      ...(activeRecordMeta || {}),
+    });
+  });
+
+  router.post('/flows/record/stop', (_req: Request, res: Response) => {
+    if (activeRecordProcess) {
+      try {
+        activeRecordProcess.kill();
+      } catch {}
+      activeRecordProcess = null;
+      activeRecordMeta = null;
+    }
+    return res.json({ success: true });
+  });
+
   // DELETE /api/flows/:id - Delete flow definition
   router.delete('/flows/:id', (req: Request, res: Response) => {
     try {
