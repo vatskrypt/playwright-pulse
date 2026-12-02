@@ -38,6 +38,7 @@ import {
   isUnifiedFlow,
   type AnyFlowDefinition,
   type FlowRun,
+  type FlowRunProgress,
 } from '../flows.ts';
 import { flowProductsFromPages, flowRevision, validateFlowDefinition } from '../flowValidation.ts';
 import { readJourneyApprovals, writeJourneyApproval, createJourneyApproval, journeyAccountScope, journeyApprovalIssues } from '../journeyApproval.ts';
@@ -94,6 +95,8 @@ export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
     assistRequested: boolean;
     aborted: boolean;
     flowId?: string;
+    headed: boolean;
+    logs: FlowRunProgress[];
   } | null = null;
 
   // GET /api/flows - List all products, active flows with history, and archived flows
@@ -378,6 +381,8 @@ export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
         assistRequested: false,
         aborted: false,
         flowId,
+        headed,
+        logs: [],
       };
 
       const controller = {
@@ -401,6 +406,7 @@ export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
         inputs,
         headed,
         controller,
+        onProgress: progress => currentRunController?.logs.push(progress),
       });
 
       currentRunController = null;
@@ -414,9 +420,13 @@ export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
   // Live Run Controller endpoints
   router.get('/flows/run/status', (_req: Request, res: Response) => {
     return res.json({
-      active: currentRunController !== null && !currentRunController.aborted,
-      paused: currentRunController?.paused ?? false,
-      flowId: currentRunController?.flowId,
+      status: currentRunController ? {
+        active: !currentRunController.aborted,
+        paused: currentRunController.paused,
+        flowId: currentRunController.flowId,
+        headed: currentRunController.headed,
+        logs: currentRunController.logs
+      } : null,
     });
   });
 
@@ -508,6 +518,137 @@ export function createApiRouter(spawnProcess: SpawnLike = spawn): Router {
       activeRecordMeta = null;
     }
     return res.json({ success: true });
+  });
+
+  // POST /api/flows/test-selector - Test a selector (and optional candidates) against a live page
+  router.post('/flows/test-selector', async (req: Request, res: Response) => {
+    let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+    try {
+      const { selector, candidates = [], framePath = [], productId = 'vest-studio', mode = 'auth' } = req.body || {};
+      if (!selector) return res.status(400).json({ success: false, error: 'selector is required' });
+
+      const rawPages = JSON.parse(fs.readFileSync(flowPaths.pagesPath, 'utf8'));
+      const targetConfig = (Array.isArray(rawPages) ? rawPages : []).find((p: any) => p.id === productId);
+      const variant = targetConfig?.variants?.[mode as 'public' | 'auth'];
+      const targetUrl = variant?.url;
+      if (!targetUrl) {
+        return res.status(404).json({ success: false, error: `No URL configured for ${productId} (${mode})` });
+      }
+
+      const storageStatePath = variant?.storageState
+        ? path.resolve(playwrightPerfRoot, variant.storageState)
+        : undefined;
+      const hasStorage = storageStatePath && fs.existsSync(storageStatePath);
+
+      browser = await chromium.launch({ headless: true });
+      const context = await browser.newContext(hasStorage ? { storageState: storageStatePath } : {});
+      const page = await context.newPage();
+      await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
+      await page.waitForTimeout(1000);
+
+      let scope: any = page;
+      for (const frameSel of Array.isArray(framePath) ? framePath : []) {
+        if (frameSel) scope = scope.frameLocator(frameSel);
+      }
+
+      const inspectOne = async (sel: string) => {
+        const loc = scope.locator(sel);
+        const count = await loc.count();
+        let visibleCount = 0;
+        const elements: Array<{ tag: string; className: string; text: string; visible: boolean }> = [];
+        const limit = Math.min(count, 5);
+        for (let i = 0; i < limit; i++) {
+          const item = loc.nth(i);
+          const visible = await item.isVisible().catch(() => false);
+          if (visible) visibleCount++;
+          const info = await item
+            .evaluate((el: Element) => ({
+              tag: el.tagName.toLowerCase(),
+              className: typeof (el as HTMLElement).className === 'string' ? (el as HTMLElement).className : '',
+              text: (el.textContent || '').trim().slice(0, 80),
+            }))
+            .catch(() => ({ tag: 'unknown', className: '', text: '' }));
+          elements.push({ ...info, visible });
+        }
+        return { count, visibleCount, unique: count === 1, elements };
+      };
+
+      const main = await inspectOne(String(selector));
+      const candidateResults: Record<string, any> = {};
+      for (const cand of Array.isArray(candidates) ? candidates.slice(0, 8) : []) {
+        if (cand && typeof cand === 'string') {
+          try {
+            candidateResults[cand] = { selector: cand, ...(await inspectOne(cand)) };
+          } catch {}
+        }
+      }
+
+      return res.json({
+        success: true,
+        count: main.count,
+        visibleCount: main.visibleCount,
+        unique: main.unique,
+        isStrictModeSafe: main.unique,
+        elements: main.elements,
+        candidateResults,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || String(err) });
+    } finally {
+      if (browser) await browser.close().catch(() => {});
+    }
+  });
+
+  // POST /api/flows/interactive-pick - Launch headed browser for Alt+Click / Shift+Click element picking
+  router.post('/flows/interactive-pick', async (req: Request, res: Response) => {
+    let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+    try {
+      const { productId = 'vest-studio', mode = 'auth' } = req.body || {};
+      const rawPages = JSON.parse(fs.readFileSync(flowPaths.pagesPath, 'utf8'));
+      const targetConfig = (Array.isArray(rawPages) ? rawPages : []).find((p: any) => p.id === productId);
+      const variant = targetConfig?.variants?.[mode as 'public' | 'auth'];
+      const targetUrl = variant?.url;
+      if (!targetUrl) {
+        return res.status(404).json({ success: false, error: `No URL configured for ${productId} (${mode})` });
+      }
+
+      const storageStatePath = variant?.storageState
+        ? path.resolve(playwrightPerfRoot, variant.storageState)
+        : undefined;
+      const hasStorage = storageStatePath && fs.existsSync(storageStatePath);
+
+      browser = await chromium.launch({ headless: false });
+      const context = await browser.newContext(hasStorage ? { storageState: storageStatePath } : {});
+      const page = await context.newPage();
+      await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+
+      const picked = await page.evaluate(() => {
+        return new Promise<{ target: string; framePath: string[] }>((resolve) => {
+          const handler = (e: MouseEvent) => {
+            if (!e.altKey && !e.shiftKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+            document.removeEventListener('click', handler, true);
+            const el = e.target as HTMLElement | null;
+            if (!el) return resolve({ target: 'body', framePath: [] });
+            const testId = el.getAttribute('data-testid');
+            if (testId) return resolve({ target: `[data-testid="${testId}"]`, framePath: [] });
+            if (el.id) return resolve({ target: `#${el.id}`, framePath: [] });
+            const role = el.getAttribute('role') || (el.tagName === 'BUTTON' ? 'button' : el.tagName === 'A' ? 'link' : '');
+            const name = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+            if (role && name) return resolve({ target: `role=${role}[name="${name}"]`, framePath: [] });
+            return resolve({ target: el.tagName.toLowerCase(), framePath: [] });
+          };
+          document.addEventListener('click', handler, true);
+        });
+      });
+
+      return res.json({ success: true, result: picked });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || String(err) });
+    } finally {
+      if (browser) await browser.close().catch(() => {});
+    }
   });
 
   // DELETE /api/flows/:id - Delete flow definition

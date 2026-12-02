@@ -321,7 +321,7 @@ function validatePageConfig(page: any, index: number, filePath: string): PageCon
         `Provide an array of interaction steps ({ name, action, selector, value?, waitMs? }).`
       );
     }
-    const validActions = ['click', 'type', 'hover', 'scroll', 'press'];
+    const validActions = ['click', 'type', 'hover', 'scroll', 'press', 'initial-check'];
     for (let j = 0; j < page.interactions.length; j++) {
       const step = page.interactions[j];
       if (!step || typeof step !== 'object') {
