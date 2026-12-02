@@ -27,7 +27,8 @@ import {
   Clock,
   X,
   Globe2,
-  Lock
+  Lock,
+  GripVertical
 } from 'lucide-react';
 import { FlowEditor } from './FlowEditor';
 import { flowStepLabel } from './flowStepLabel';
@@ -660,6 +661,7 @@ export function FlowsView({
   const [editorIssues, setEditorIssues] = useState<FlowIssue[]>([]);
   const [editorApproval, setEditorApproval] = useState<string>();
   const [previewRun, setPreviewRun] = useState<Run | undefined>();
+  const [activeExecutionRun, setActiveExecutionRun] = useState<Run | undefined>();
   const [diagnosingRun, setDiagnosingRun] = useState<string | null>(null);
   const [maintenanceBase, setMaintenanceBase] = useState<FlowDefinitionV1>();
   const [recordings, setRecordings] = useState<Recording[]>([]);
@@ -669,15 +671,31 @@ export function FlowsView({
   const [managing, setManaging] = useState(false);
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [recordingActive, setRecordingActive] = useState(false);
+  const recordingFinalizeRef = useRef(false);
   const [flowSearch, setFlowSearch] = useState('');
   const [previewFlowId, setPreviewFlowId] = useState<string | null>(null);
   const [sidebarView, setSidebarView] = useState<'flows' | 'steps'>('flows');
   const [wideEditorView, setWideEditorView] = useState(false);
   const [showCreationOptions, setShowCreationOptions] = useState(false);
+  const [journeySearch, setJourneySearch] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(''), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
   useEffect(() => {
     if (sidebarView === 'steps' && editor) setShowCreationOptions(false);
   }, [sidebarView, editor?.id]);
   const [selectedStepIndex, setSelectedStepIndex] = useState(0);
+  const [draggedJourneyStep, setDraggedJourneyStep] = useState<number | null>(null);
+  useEffect(() => {
+    if (!editor || !editorDirty) return;
+    try {
+      localStorage.setItem(`flow-draft-${editor.id}`, JSON.stringify({ timestamp: new Date().toISOString(), flow: editor }));
+    } catch {
+      // Browser storage can be unavailable; the unsaved editor state remains in memory.
+    }
+  }, [editor, editorDirty]);
   const [stepNavigationRequest, setStepNavigationRequest] = useState(0);
   const [renamingFlow, setRenamingFlow] = useState<Flow | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -688,7 +706,7 @@ export function FlowsView({
     flowId: string;
     headed: boolean;
     paused: boolean;
-    logs: Array<{ timestamp: string; stepIndex: number; totalSteps: number; stepId: string; stepName: string; status: string; detail?: string }>;
+    logs: Array<{ timestamp?: string; stepIndex: number; totalSteps: number; stepId: string; stepName: string; status: string; detail?: string; assertion?: { phase: string; index: number; kind: string; status: string; detail?: string } }>;
   } | null>(null);
   const liveLogsRef = useRef<HTMLDivElement | null>(null);
   const [liveLogsAutoScroll, setLiveLogsAutoScroll] = useState(true);
@@ -831,9 +849,11 @@ export function FlowsView({
     void refresh();
   }, []);
 
-  const run = async (flow: Flow, options: { headed?: boolean; inputs?: Record<string, string | number | boolean> } = {}) => {
+  const run = async (flow: Flow, options: { headed?: boolean; inputs?: Record<string, string | number | boolean>; embedded?: boolean } = {}) => {
     setRunning(flow.id);
-    setLiveDrawerOpen(true);
+    setLiveStatus(null);
+    setActiveExecutionRun({ id: `pending-${flow.id}`, startedAt: new Date().toISOString(), status: 'running', steps: flow.editorFlow.steps.map(step => ({ id: step.id, name: step.name, status: 'pending' })) });
+    setLiveDrawerOpen(!options.embedded);
     setError('');
     setNotice('');
     try {
@@ -851,8 +871,10 @@ export function FlowsView({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || `Run failed (${response.status})`);
+      setActiveExecutionRun(data.run);
       await refresh();
     } catch (cause) {
+      setActiveExecutionRun(current => current ? { ...current, status: 'failed', reason: cause instanceof Error ? cause.message : String(cause) } : current);
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setRunning(null);
@@ -1008,7 +1030,9 @@ export function FlowsView({
     if (!contentType.toLowerCase().includes('json')) {
       throw new Error(`Server returned unexpected response for ${pathname} (${response.status})`);
     }
-    const data = await response.json();
+    const raw = await response.text();
+    let data: any = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Server returned invalid JSON for ${pathname} (${response.status})`); }
     if (!response.ok) {
       if (data.validation) setEditorValidation(data.validation);
       throw new Error(data.error || `Request failed (${response.status})`);
@@ -1140,6 +1164,7 @@ export function FlowsView({
     setError('');
     setNotice('');
     setRecordingActive(true);
+    recordingFinalizeRef.current = false;
     try {
       const mode = selectedProduct.modes.includes(activeMode)
         ? activeMode
@@ -1184,7 +1209,8 @@ export function FlowsView({
   }, [recordingActive, selectedProduct]);
 
   const stopRecordingAndImport = async () => {
-    if (!selectedProduct) return;
+    if (!selectedProduct || recordingFinalizeRef.current) return;
+    recordingFinalizeRef.current = true;
     setManaging(true);
     setError('');
     try {
@@ -1198,6 +1224,7 @@ export function FlowsView({
         : 'public';
       const recordingId = `${selectedProduct.id}.${mode}`;
       const data = await api('/api/flows/import', { recordingId });
+      if (!data?.flow?.id) throw new Error('Recording import completed without creating a flow. The recording was preserved; retry import from the saved recording list.');
       setEditor(data.flow);
       setSidebarView('steps');
       setEditorRevision(null);
@@ -1213,6 +1240,7 @@ export function FlowsView({
       setRecordingActive(false);
     } finally {
       setManaging(false);
+      recordingFinalizeRef.current = false;
     }
   };
 
@@ -1275,6 +1303,32 @@ export function FlowsView({
     setNotice(`AI-generated flow "${result.flow.name}" loaded into unified editor. Review expectations and approvals before running.`);
   };
 
+  useEffect(() => {
+    if (!editorDirty || !editor) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [editorDirty, editor]);
+
+  const exitEditorToAllFlows = async () => {
+    if (editorDirty && editor) {
+      if (window.confirm('You have an unsaved flow draft. Save draft before returning to All flows?')) {
+        await saveEditor();
+      } else if (!window.confirm('Discard unsaved changes and return to All flows?')) {
+        return;
+      }
+    }
+    setEditor(null);
+    setFlowUrl(null);
+    setSidebarView('flows');
+    setDismissedEditorFor(selectedProduct.id);
+    setPreviewRun(undefined);
+    setMaintenanceBase(undefined);
+  };
+
   const edit = (flow: Flow) => {
     setPreviewFlowId(null);
     setDismissedEditorFor(null);
@@ -1288,6 +1342,8 @@ export function FlowsView({
     setEditorApproval(flow.approvalStatus);
     setImportOpen(false);
     setMaintenanceBase(undefined);
+    setActiveExecutionRun(undefined);
+    setLiveStatus(null);
   };
 
   const openFlow = (flow: Flow) => {
@@ -1457,8 +1513,8 @@ export function FlowsView({
 
   return (
     <section className="space-y-6 text-slate-900 dark:text-slate-100">
-      {/* Top Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Top Header Bar — keep the editor focused once a journey is open. */}
+      {!(sidebarView === 'steps' && editor) && <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Flows</h1>
           <p className="text-sm text-slate-500">Choose a page to inspect, create or run its functional user journeys.</p>
@@ -1504,7 +1560,7 @@ export function FlowsView({
             <Play className="h-4 w-4 fill-current" /> Run all flows ({runnableFlows.length})
           </button>
         </div>
-      </div>
+      </div>}
 
       {!(sidebarView === 'steps' && editor && !showCreationOptions && !recordingActive) && <section aria-label="Create a new journey" className="space-y-4 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-teal-50/50 p-5 shadow-sm dark:border-slate-700 dark:from-[#14283d] dark:via-[#12243a] dark:to-[#101e31] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1538,8 +1594,10 @@ export function FlowsView({
       </section>}
 
       {/* Notifications / Errors */}
-      {error && <p role="alert" className="rounded-lg bg-rose-100 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
-      {notice && <p role="status" className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">{notice}</p>}
+      {(error || notice) && <div className="pointer-events-none fixed right-4 top-20 z-[var(--layer-dropdown)] flex w-[min(92vw,420px)] flex-col gap-2" aria-live="polite">
+        {error && <div role="alert" className="pointer-events-auto rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-lg dark:border-rose-900/60 dark:bg-rose-950/80 dark:text-rose-200"><div className="flex items-start justify-between gap-3"><span>{error}</span><button type="button" aria-label="Dismiss error" onClick={() => setError('')} className="text-xs font-semibold">Dismiss</button></div></div>}
+        {notice && <div role="status" className="pointer-events-auto rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-lg dark:border-emerald-900/60 dark:bg-emerald-950/80 dark:text-emerald-200">{notice}</div>}
+      </div>}
 
       {/* AI Modal Panel */}
       {aiOpen && <AiGenerationPanel products={products} selectedProductId={selectedProduct?.id ?? ''} onGenerated={acceptGenerated} onClose={() => setAiOpen(false)} />}
@@ -1598,27 +1656,28 @@ export function FlowsView({
       </div>}
 
       {/* Page-level workspace: choose a flow at left, edit steps in the center, review readiness at right. */}
-      {selectedProduct && <div className={`grid min-w-0 items-start gap-4 ${sidebarView === 'steps' && editor && wideEditorView ? '' : 'xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)]'}`}>
-        {!(sidebarView === 'steps' && editor && wideEditorView) && <aside aria-label={sidebarView === 'steps' && editor ? 'Journey steps' : 'Flows on selected page'} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      {selectedProduct && <div className={`grid min-w-0 items-start gap-4 transition-[grid-template-columns] duration-1000 ease-out ${sidebarView === 'steps' && editor && wideEditorView ? 'xl:grid-cols-[0px_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]'}`}>
+        <aside
+          aria-label={sidebarView === 'steps' && editor ? 'Journey steps' : 'Flows on selected page'}
+          className={`min-w-0 rounded-xl border border-slate-200 bg-slate-50/90 p-4 transition-[opacity,transform,max-width,padding,border-color] duration-1000 ease-out dark:border-slate-800 dark:bg-slate-900/80 xl:sticky xl:top-4 xl:h-[calc(100vh-7rem)] xl:overflow-y-auto xl:self-start ${
+            sidebarView === 'steps' && editor && wideEditorView
+              ? 'pointer-events-none max-w-0 -translate-x-3 border-transparent p-0 opacity-0'
+              : 'max-w-[320px] translate-x-0 opacity-100'
+          }`}
+        >
           {sidebarView === 'steps' && editor ? <nav aria-label="Steps in selected flow" className="space-y-3">
             <div className="xl:sticky xl:top-4 xl:z-10 flex items-center justify-between gap-2 bg-white py-2 dark:bg-slate-900">
-              <button type="button" onClick={() => { setEditor(null); setFlowUrl(null); setSidebarView('flows'); setDismissedEditorFor(selectedProduct.id); setPreviewRun(undefined); setMaintenanceBase(undefined); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-teal-300"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />All flows</button>
-              <button
-                type="button"
-                onClick={() => setStepNavigationRequest(v => v + 100000)}
-                className="inline-flex items-center gap-1 rounded bg-teal-500 px-2 py-1 text-xs font-bold text-slate-950 hover:bg-teal-400"
-                title="Add new step"
-              >
-                <Plus className="h-3 w-3" aria-hidden="true" />
-                Add step
-              </button>
+              <button type="button" onClick={() => { void exitEditorToAllFlows(); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-teal-300"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />All flows</button>
             </div>
             <div className="border-b border-slate-200 pb-3 dark:border-slate-700"><div className="flex items-start justify-between gap-2"><h2 className="min-w-0 break-words text-sm font-bold text-slate-900 dark:text-slate-100">{editor.name || 'Untitled flow'}</h2>{selectedFlows.find(flow => flow.id === editor.id) && <button type="button" onClick={() => startRename(selectedFlows.find(flow => flow.id === editor.id)!)} aria-label={`Rename ${editor.name}`} title="Rename flow" className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:hover:bg-slate-700 dark:hover:text-teal-300"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /></button>}</div><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Journey steps ({editor.steps.length})</p></div>
-            <div className="space-y-2">{editor.steps.map((step, index) => {
+            <input aria-label="Search journey steps" value={journeySearch} onChange={event => setJourneySearch(event.target.value)} placeholder="Search steps" className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
+            <div className="space-y-1">{editor.steps.map((step, index) => {
+              if (journeySearch.trim() && !flowStepLabel(step, index, editor.steps[index + 1]).toLowerCase().includes(journeySearch.trim().toLowerCase())) return null;
               const checks = [...(step.preconditions ?? []), ...(step.expectedTransition ?? []), ...(step.assertions ?? []), ...(step.postconditions ?? [])];
               const selected = index === Math.min(selectedStepIndex, Math.max(0, editor.steps.length - 1));
-              return <button key={step.id} type="button" aria-pressed={selected} title={step.name} onClick={() => { setSelectedStepIndex(index); setStepNavigationRequest(value => value + 1); }} className={`w-full rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${selected ? 'border-teal-500 bg-teal-50 dark:border-teal-400 dark:bg-teal-950/30' : 'border-slate-200 bg-slate-50/40 hover:border-teal-300 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-teal-600'}`}><span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Step {String(index + 1).padStart(2, '0')}</span><span className="mt-1 block break-words text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">{flowStepLabel(step, index, editor.steps[index + 1])}</span><span className="mt-1 flex flex-wrap gap-1 text-xs text-slate-500 dark:text-slate-400"><span className="rounded bg-slate-200 px-1.5 py-0.5 capitalize dark:bg-slate-700">{step.action?.kind ?? 'Checks only'}</span><span className={`rounded px-1.5 py-0.5 ${checks.some(check => !check.criterion.verified) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-slate-200 dark:bg-slate-700'}`}>{checks.length} {checks.length === 1 ? 'check' : 'checks'}{checks.some(check => !check.criterion.verified) ? ' · review' : ''}</span></span></button>;
+              return <button key={step.id} type="button" draggable aria-pressed={selected} title={`${step.name}. Drag to reorder`} onDragStart={() => setDraggedJourneyStep(index)} onDragEnd={() => setDraggedJourneyStep(null)} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (draggedJourneyStep !== null && draggedJourneyStep !== index) { const moving = editor.steps[draggedJourneyStep]; if (window.confirm(`Move “${moving?.name || `Step ${draggedJourneyStep + 1}`}” to position ${index + 1}?`)) { const steps = [...editor.steps]; const [moved] = steps.splice(draggedJourneyStep, 1); steps.splice(index, 0, moved); setEditor({ ...editor, steps }); setEditorDirty(true); setEditorValidation(undefined); setSelectedStepIndex(index); } } setDraggedJourneyStep(null); }} onClick={() => { setSelectedStepIndex(index); setStepNavigationRequest(value => value + 1); }} className={`flex min-h-10 w-full items-center gap-2 rounded-md border px-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${draggedJourneyStep === index ? 'opacity-50' : ''} ${selected ? 'border-teal-500 bg-teal-50 dark:border-teal-400 dark:bg-teal-950/30' : 'border-transparent hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-700 dark:hover:bg-slate-800/60'}`}><GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-slate-300" /><span className="w-5 shrink-0 text-xs font-semibold text-slate-400">{String(index + 1).padStart(2, '0')}</span><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">{step.action?.kind === 'click' ? <MousePointer className="h-3.5 w-3.5" /> : step.action?.kind === 'waitFor' ? <Clock className="h-3.5 w-3.5" /> : step.action ? <Terminal className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}</span><span className="min-w-0 flex-1 line-clamp-2 text-sm font-medium leading-5 text-slate-900 dark:text-slate-100">{flowStepLabel(step, index, editor.steps[index + 1])}</span>{checks.length > 0 && <span className={`shrink-0 text-xs ${checks.some(check => !check.criterion.verified) ? 'text-amber-600' : 'text-slate-400'}`}>{checks.length}{checks.some(check => !check.criterion.verified) ? '!' : ''}</span>}</button>;
             })}</div>
+            <button type="button" onClick={() => document.querySelector<HTMLButtonElement>('[data-flow-add-step]')?.click()} className="mt-1 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 text-sm font-medium text-teal-700 hover:border-teal-400 hover:bg-teal-50 dark:border-slate-700 dark:text-teal-300 dark:hover:bg-teal-950/20"><Plus className="h-4 w-4" />Add step</button>
             {!editor.steps.length && <p className="rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-500 dark:border-slate-700">No steps yet. Use Add step in the editor.</p>}
           </nav> : <>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2026,14 +2085,31 @@ export function FlowsView({
                                   {last?.status ?? (canRunFlow(flow) ? 'Ready' : flow.approvalStatus === 'blocked' ? 'Blocked' : 'Draft')}
                                 </span>
 
-                                <details className="relative">
+                                <details
+                                  className="relative open:z-50"
+                                  onToggle={(e) => {
+                                    const details = e.currentTarget;
+                                    const menu = details.querySelector('[data-flow-menu]') as HTMLElement | null;
+                                    const summary = details.querySelector('summary');
+                                    if (!menu || !summary) return;
+                                    if (details.open) {
+                                      const rect = summary.getBoundingClientRect();
+                                      const menuHeight = menu.offsetHeight || 240;
+                                      const spaceBelow = window.innerHeight - rect.bottom;
+                                      const top = spaceBelow < menuHeight + 12 ? Math.max(8, rect.top - menuHeight - 4) : rect.bottom + 4;
+                                      menu.style.position = 'fixed';
+                                      menu.style.top = `${top}px`;
+                                      menu.style.left = `${Math.max(8, rect.right - 196)}px`;
+                                    }
+                                  }}
+                                >
                                   <summary
                                     aria-label={`Actions for ${flow.name}`}
                                     className="cursor-pointer list-none rounded p-1 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
                                   >
                                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                                   </summary>
-                                  <div className="absolute right-0 z-20 mt-1 flex w-44 flex-col rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                                  <div data-flow-menu className="fixed z-50 flex w-48 flex-col rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-xl dark:border-slate-700 dark:bg-slate-800">
                                     <button
                                       type="button"
                                       onClick={() => void run(flow)}
@@ -2163,8 +2239,8 @@ export function FlowsView({
             })()}
           </div>
           </>}
-        </aside>}
-        <div className="min-w-0">
+        </aside>
+        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
           {sidebarView === 'steps' && editor ? (
             <FlowEditor
               key={editor.id}
@@ -2185,19 +2261,23 @@ export function FlowsView({
               journeyApproval={flows.find(flow => flow.id === editor.id)?.journeyApproval}
               saved={!!editorRevision && !editorDirty}
               busy={busy}
-              notice={notice}
-              error={error}
+              notice={undefined}
+              error={undefined}
               legacy={editorLegacy}
               modes={products.find(product => product.id === editor.productId)?.modes ?? []}
               previewRun={previewRun}
-              onChange={flow => { setEditor(flow); setEditorDirty(true); setEditorValidation(undefined); setPreviewRun(undefined); }}
+              executionRun={activeExecutionRun}
+              liveStatus={liveStatus}
+              running={running === editor.id}
+              onChange={flow => { setEditor(flow); setEditorDirty(true); setEditorValidation(undefined); setPreviewRun(undefined); setActiveExecutionRun(undefined); }}
               onSave={() => void saveEditor()}
               onValidate={() => void validateEditor()}
               onVerify={() => void verifyEditor()}
               onRun={options => { const current = flows.find(flow => flow.id === editor.id); if (current) void run(current, options); }}
+              onResetRun={() => { setActiveExecutionRun(undefined); setLiveStatus(null); }}
               onReview={() => void reviewEditor()}
               onApproveJourney={(approvedBy, valueConstraints, allowedMutations) => { void (async () => { if (!editorRevision) return; setManaging(true); setError(''); try { await api('/api/flows/approve-journey', { flowId: editor.id, expectedRevision: editorRevision, approvedBy, valueConstraints, allowedMutations }); setEditorApproval('approved'); await refresh(); setNotice('Journey revision approved for production.'); } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setManaging(false); } })(); }}
-              onClose={() => { setEditor(null); setFlowUrl(null); setSidebarView('flows'); setDismissedEditorFor(selectedProduct.id); setPreviewRun(undefined); setMaintenanceBase(undefined); }}
+              onClose={() => { void exitEditorToAllFlows(); }}
             />
           ) : summaryDefinition ? (
             <FlowSummary
@@ -2224,7 +2304,7 @@ export function FlowsView({
       {/* Flows Listing for Selected Product */}
       {selectedProduct && (
         <section className="min-w-0 space-y-4">
-          <details className="rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900"><summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200">Run history</summary><div className="mt-3 space-y-4">
+          {!(sidebarView === 'steps' && editor) && <details className="rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900"><summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200">Run history</summary><div className="mt-3 space-y-4">
           {selectedFlows.length === 0 && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm dark:border-slate-800 dark:bg-slate-900">
               <Layers className="h-8 w-8 mx-auto text-slate-400 mb-2" />
@@ -2456,7 +2536,7 @@ export function FlowsView({
                 ))}
             </section>
           )}
-          </div></details>
+          </div></details>}
         </section>
       )}
 

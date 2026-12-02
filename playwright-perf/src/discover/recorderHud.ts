@@ -5,8 +5,9 @@
 
 export const RECORDER_HUD_SCRIPT = `
 (function() {
+  if (window !== window.top) return;
   function initHud() {
-    if (window.__vestmindRecorderHudInstalled) return;
+    if (window.__vestmindRecorderHudInstalled || document.getElementById('vestmind-recorder-dock-host')) return;
     if (!document.body && !document.documentElement) {
       setTimeout(initHud, 50);
       return;
